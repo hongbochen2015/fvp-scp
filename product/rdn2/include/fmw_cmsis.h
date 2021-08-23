@@ -47,6 +47,14 @@ typedef enum IRQn {
         53, /* Consolidated PPU Interrupt for cores 97-128, 225-256 */
     PPU_CLUSTERS_IRQ = 54, /* Consolidated clusters PPU */
     MHU_AP_SEC_IRQ = 83, /* MHU secure IRQ between SCP and AP */
+    DMC0_COMBINED_ERR_INT_IRQ = 174, /* DMC0 combined error interrupt */
+    DMC1_COMBINED_ERR_INT_IRQ = 176, /* DMC1 combined error interrupt */
+    DMC2_COMBINED_ERR_INT_IRQ = 178, /* DMC2 combined error interrupt */
+    DMC3_COMBINED_ERR_INT_IRQ = 180, /* DMC3 combined error interrupt */
+    DMC4_COMBINED_ERR_INT_IRQ = 182, /* DMC4 combined error interrupt */
+    DMC5_COMBINED_ERR_INT_IRQ = 184, /* DMC5 combined error interrupt */
+    DMC6_COMBINED_ERR_INT_IRQ = 186, /* DMC6 combined error interrupt */
+    DMC7_COMBINED_ERR_INT_IRQ = 188, /* DMC7 combined error interrupt */
 
     IRQn_MAX = INT16_MAX,
 } IRQn_Type;
