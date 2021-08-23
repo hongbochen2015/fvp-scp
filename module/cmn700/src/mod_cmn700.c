@@ -180,12 +180,12 @@ static void process_node_hnf(struct cmn700_hnf_reg *hnf)
 
         /* Configure sub-region entry */
         if (get_hnsam_range_comp_en_mode(hnf)) {
+            hnf->SAM_MEMREGION_END_ADDR[region_sub_count] =
+                ((base + region->size - 1));
             hnf->SAM_MEMREGION[region_sub_count] = region->node_id |
                 ((base / SAM_GRANULARITY)
                  << CMN700_HNF_SAM_MEMREGION_BASE_POS) |
                 CMN700_HNF_SAM_MEMREGION_VALID;
-            hnf->SAM_MEMREGION_END_ADDR[region_sub_count] =
-                ((base + region->size - 1));
         } else {
             hnf->SAM_MEMREGION[region_sub_count] = region->node_id |
                 (sam_encode_region_size(region->size)
