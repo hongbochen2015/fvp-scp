@@ -1,6 +1,6 @@
 /*
  * Arm SCP/MCP Software
- * Copyright (c) 2020-2021, Arm Limited and Contributors. All rights reserved.
+ * Copyright (c) 2020-2022, Arm Limited and Contributors. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  */
@@ -62,5 +62,28 @@
  */
 #define SCP_SCMI_FAST_CHANNEL_BASE \
     (SCP_SDS_NONSECURE_BASE + SCP_SDS_NONSECURE_SIZE)
+
+/*
+ * Memory region definitions.
+ */
+#define ARM_TZC_DRAM1_SIZE     (0x01000000)
+#define ARM_SCP_TZC_DRAM1_SIZE (0x00200000)
+#define ARM_EL3_TZC_DRAM1_SIZE (0x00200000)
+
+#define PLAT_SP_IMAGE_NS_BUF_BASE (0xFF600000)
+#define PLAT_SP_IMAGE_NS_BUF_SIZE (0x00010000)
+
+#define ARM_SCP_TZC_DRAM1_BASE \
+    (ARM_DRAM1_BASE + ARM_DRAM1_SIZE - ARM_SCP_TZC_DRAM1_SIZE)
+#define ARM_EL3_TZC_DRAM1_BASE (ARM_SCP_TZC_DRAM1_BASE - ARM_EL3_TZC_DRAM1_SIZE)
+
+#define ARM_AP_TZC_DRAM1_BASE \
+    (ARM_DRAM1_BASE + ARM_DRAM1_SIZE - ARM_TZC_DRAM1_SIZE)
+#define ARM_EL3_TZC_DRAM1_END \
+    (ARM_EL3_TZC_DRAM1_BASE + ARM_EL3_TZC_DRAM1_SIZE - 1U)
+
+#define ARM_NS_DRAM1_BASE ARM_DRAM1_BASE
+#define ARM_NS_DRAM1_SIZE (ARM_DRAM1_SIZE - ARM_TZC_DRAM1_SIZE)
+#define ARM_NS_DRAM1_END  (ARM_NS_DRAM1_BASE + ARM_NS_DRAM1_SIZE - 1U)
 
 #endif /* SCP_SOFTWARE_MMAP_H */
