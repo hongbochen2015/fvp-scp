@@ -1,6 +1,6 @@
 /*
  * Arm SCP/MCP Software
- * Copyright (c) 2020-2023, Arm Limited and Contributors. All rights reserved.
+ * Copyright (c) 2020-2024, Arm Limited and Contributors. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  */
@@ -313,6 +313,9 @@ struct mod_cmn700_ccg_config {
 
     /*! SMP Mode */
     bool smp_mode;
+
+    /*! CXL Mem enabled */
+    bool cxl_mem;
 
     /*!
      * \brief CCLA to CCLA direct connect mode

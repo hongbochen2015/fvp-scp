@@ -1,6 +1,6 @@
 /*
  * Arm SCP/MCP Software
- * Copyright (c) 2021-2022, Arm Limited and Contributors. All rights reserved.
+ * Copyright (c) 2021-2024, Arm Limited and Contributors. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  *
@@ -17,6 +17,11 @@
 
 int ccg_setup(
     const unsigned int chip_id,
+    struct cmn700_device_ctx *ctx,
+    const struct mod_cmn700_ccg_config *ccg_config);
+
+int ccg_setup_for_remote_mem(
+    uint64_t size,
     struct cmn700_device_ctx *ctx,
     const struct mod_cmn700_ccg_config *ccg_config);
 

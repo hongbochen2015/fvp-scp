@@ -8,6 +8,15 @@
 #ifndef CONFIG_CMN700_H
 #define CONFIG_CMN700_H
 
+/* CCIX Related macros */
+#define CHIP_0 0
+#define CHIP_1 1
+#define CHIP_2 2
+#define CHIP_3 3
+
+#define RNF_PER_CHIP 8
+#define CHIP_COUNT   4
+
 /* CCG ports available on the variant 2. */
 enum rdn2cfg2_cmn700_ccg_port {
     CCG_PORT_0,
