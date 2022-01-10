@@ -10,6 +10,7 @@
 
 #include <internal/cmn700_ctx.h>
 
+#include <mod_cxl.h>
 #include <mod_timer.h>
 
 #include <fwk_assert.h>
@@ -661,6 +662,78 @@ static int enable_and_start_ccg_link_up_sequence(
     return FWK_SUCCESS;
 }
 
+int ccg_setup_for_remote_mem(
+    uint64_t size,
+    struct cmn700_device_ctx *ctx,
+    const struct mod_cmn700_ccg_config *ccg_config)
+{
+    uint64_t reg_val;
+    unsigned int index;
+    unsigned int ccg_ldid;
+    struct cmn700_hnf_reg *hnf_reg;
+    struct cmn700_ccg_ra_reg *ccg_ra_reg;
+
+    cmn700_ccg_ctx.is_prog_for_port_agg = false;
+    /* Enable CXSA */
+    ccg_ldid = get_ldid(ctx, cmn700_ccg_ctx.is_prog_for_port_agg);
+    ccg_ra_reg = ctx->ccg_ra_reg_table[ccg_ldid].ccg_ra_reg;
+
+    for (index = 0; index < ctx->hnf_count; index++) {
+        /* Programming sequence to enable CXL.mem regions inside HNSAM */
+
+        hnf_reg = (struct cmn700_hnf_reg *)ctx->hnf_node[index];
+
+        /* Configuring CCG SA node IDs for HTGs in the HNSAM */
+        reg_val = hnf_reg->HNF_SAM_CCG_SA_NODEID_REG[0];
+        reg_val &= ~(CMN700_HNF_SAM_CCG_SA_NODEID_MASK);
+        reg_val |= get_node_id(ccg_ra_reg);
+        hnf_reg->HNF_SAM_CCG_SA_NODEID_REG[0] = reg_val;
+
+        /* CXSA/CXLSA aggregated SA selection function */
+        hnf_reg->HNF_SAM_HTG_CFG3_MEMREGION[0] |=
+            (CMN700_HNF_SAM_HTG_MODE_CXSA <<
+            CMN700_HNF_SAM_HTG_SN_MODE_POS);
+
+        /* 64B interleaved */
+        reg_val = hnf_reg->HNF_SAM_HTG_CFG3_MEMREGION[0];
+        reg_val &= ~(CMN700_HNF_SAM_HTG_SA_DEVICE_INTERLEAVE_CNTL_MASK <<
+               CMN700_HNF_SAM_HTG_SA_DEVICE_INTERLEAVE_CNTL_POS);
+        hnf_reg->HNF_SAM_HTG_CFG3_MEMREGION[0] |= reg_val;
+
+        /* 1 CXSA/CXLSA port used */
+        reg_val = hnf_reg->HNF_SAM_HTG_CFG3_MEMREGION[0];
+        reg_val &= ~(CMN700_HNF_SAM_HTG_SA_PORTS_CNT_MASK <<
+               CMN700_HNF_SAM_HTG_SA_PORTS_CNT_POS);
+        hnf_reg->HNF_SAM_HTG_CFG3_MEMREGION[0] |= reg_val;
+
+        /* htg_region_end_addr[51:20] = end address of HTG region */
+        reg_val = ccg_config->ra_mmap_table[0].base +
+              (size - 1);
+        reg_val &= ~(CMN700_HNF_SAM_HTG_REGION_ADDR_RES_MASK);
+        hnf_reg->HNF_SAM_HTG_CFG2_MEMREGION[0] |= reg_val;
+
+        /* htg_region_base_addr[51:20] = start address of HTG region */
+        reg_val = ccg_config->ra_mmap_table[0].base;
+        reg_val &= ~(CMN700_HNF_SAM_HTG_REGION_ADDR_RES_MASK);
+        hnf_reg->HNF_SAM_HTG_CFG1_MEMREGION[0] |= reg_val;
+
+        /* Configuring HTG region as Valid */
+        hnf_reg->HNF_SAM_HTG_CFG1_MEMREGION[0] |=
+            (UINT64_C(0x1) << CMN700_HNF_SAM_HTG_REGION_VALID_POS);
+    }
+
+    /*
+     * Program the CXRA SAM with the address range and the corresponding
+     * remote HAID.
+     */
+    program_ccg_ra_sam_addr_region(ctx, ccg_config);
+
+    update_cxl_mem_region(ccg_config->ra_mmap_table[0].base,
+                          ccg_config->ra_mmap_table[0].size);
+
+    return FWK_SUCCESS;
+}
+
 int ccg_setup(
     const unsigned int chip_id,
     struct cmn700_device_ctx *ctx,
@@ -695,9 +768,14 @@ int ccg_setup(
         /* Set the global config data */
         config = ccg_config;
 
-        if (ccg_config->smp_mode) {
-            enable_smp_mode(ctx, ccg_config);
-        }
+        /* If the CCG port config is for remote CXL mem, then following
+         * port configuration sequence is not necessary, so return from
+         * this point.
+         */
+        if (ccg_config->cxl_mem == true)
+            return FWK_SUCCESS;
+
+        enable_smp_mode(ctx, ccg_config);
 
         /*
          * In order to assign unique AgentIDs across multiple chips, chip_id is
@@ -817,6 +895,9 @@ int ccg_exchange_protocol_credit(
     struct cmn700_ccg_ra_reg *ccg_ra_reg;
     struct cmn700_ccg_ha_reg *ccg_ha_reg;
 
+    if (ccg_config->cxl_mem == true)
+        return FWK_SUCCESS;
+
     cmn700_ccg_ctx.is_prog_for_port_agg = false;
 
     do {
@@ -861,6 +942,9 @@ int ccg_enter_system_coherency(
     struct cmn700_ccg_ha_reg *ccg_ha_reg;
 
     cmn700_ccg_ctx.is_prog_for_port_agg = false;
+
+    if (ccg_config->cxl_mem == true)
+        return FWK_SUCCESS;
 
     do {
         config = ccg_config;
@@ -918,6 +1002,9 @@ int ccg_enter_dvm_domain(
     struct cmn700_ccg_ra_reg *ccg_ra_reg;
 
     cmn700_ccg_ctx.is_prog_for_port_agg = false;
+
+    if (ccg_config->cxl_mem == true)
+        return FWK_SUCCESS;
 
     do {
         config = ccg_config;
