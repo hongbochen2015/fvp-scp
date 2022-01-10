@@ -40,8 +40,10 @@ list(PREPEND SCP_MODULE_PATHS
      "${CMAKE_CURRENT_LIST_DIR}/../module/pcie_integ_ctrl")
 list(PREPEND SCP_MODULE_PATHS
      "${CMAKE_CURRENT_LIST_DIR}/../../module/pcie_setup")
- list(PREPEND SCP_MODULE_PATHS
+list(PREPEND SCP_MODULE_PATHS
      "${CMAKE_SOURCE_DIR}/module/pcie_discovery")
+list(PREPEND SCP_MODULE_PATHS
+     "${CMAKE_SOURCE_DIR}/module/cxl")
 
 # The order of the modules in the following list is the order in which the
 # modules are initialized, bound, started during the pre-runtime phase.
@@ -73,6 +75,7 @@ list(APPEND SCP_MODULES "scmi-system-power")
 list(APPEND SCP_MODULES "pcie_discovery")
 list(APPEND SCP_MODULES "pcie-setup")
 list(APPEND SCP_MODULES "pcie_integ_ctrl")
+list(APPEND SCP_MODULES "cxl")
 list(APPEND SCP_MODULES "platform-system")
 list(APPEND SCP_MODULES "sp805")
 list(APPEND SCP_MODULES "psu")
