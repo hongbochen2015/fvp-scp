@@ -190,6 +190,14 @@ struct cmn700_hnf_reg {
             uint8_t   RESERVED6[0x3C00 - 0x1C08];
     FWK_RW  uint64_t
         HNF_RN_CLUSTER_PHYSID[HNF_RN_CLUSTER_MAX][HNF_RN_PHYIDS_REG_MAX];
+            uint8_t   RESERVED7[0x5400 - 0x4C00];
+    FWK_RW  uint64_t  HNF_SAM_HTG_CFG1_MEMREGION[8];
+            uint8_t   RESERVED8[0x5480 - 0x5440];
+    FWK_RW  uint64_t  HNF_SAM_HTG_CFG2_MEMREGION[8];
+            uint8_t   RESERVED9[0x5500 - 0x54C0];
+    FWK_RW  uint64_t  HNF_SAM_HTG_CFG3_MEMREGION[8];
+            uint8_t   RESERVED10[0x5700 - 0x5540];
+    FWK_RW  uint64_t  HNF_SAM_CCG_SA_NODEID_REG[4];
 };
 
 /*
@@ -418,6 +426,18 @@ struct cmn700_mxp_reg {
 #define CMN700_PPU_PWPR_OPMODE_HAM      UINT64_C(0x0000000000000020)
 #define CMN700_PPU_PWPR_OPMODE_FAM      UINT64_C(0x0000000000000030)
 #define CMN700_PPU_PWPR_DYN_EN          UINT64_C(0x0000000000000100)
+
+/* Used by HNSAM HTG configuration */
+#define CMN700_HNF_SAM_HTG_REGION_VALID_POS                63
+#define CMN700_HNF_SAM_HTG_REGION_ADDR_RES_MASK            UINT64_C(0xfffff)
+#define CMN700_HNF_SAM_HTG_SA_DEVICE_INTERLEAVE_CNTL_MASK  UINT64_C(0xf)
+#define CMN700_HNF_SAM_HTG_SA_DEVICE_INTERLEAVE_CNTL_POS   32
+#define CMN700_HNF_SAM_HTG_SA_PORTS_CNT_MASK               UINT64_C(0x7)
+#define CMN700_HNF_SAM_HTG_SA_PORTS_CNT_POS                40
+#define CMN700_HNF_SAM_HTG_SN_MODE_MASK                    UINT64_C(0x7)
+#define CMN700_HNF_SAM_HTG_SN_MODE_POS                     25
+#define CMN700_HNF_SAM_HTG_MODE_CXSA                       UINT64_C(0x7)
+#define CMN700_HNF_SAM_CCG_SA_NODEID_MASK                  UINT64_C(0x7FF)
 
 /* Mesh and Node ID mapping */
 #define CMN700_MESH_X_MAX 12

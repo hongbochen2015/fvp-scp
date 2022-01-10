@@ -583,6 +583,14 @@ static int cmn700_setup_rnsam_ccg_regions(void)
             region->base + region->size - 1,
             mmap_type_name[region->type]);
 
+        /* If the region is for extended memory area like CXL.Mem
+         * and connected through CCG then the region shouldn't be
+         * marked as Non-Hash region. CXL.Mem region should be part
+         * of Hashed cache group area.
+         */
+        if (config->ccg_config_table[idx].cxl_mem == true)
+            continue;
+
         for (count = 0; count < ctx->internal_rnsam_count; count++) {
             rnsam = ctx->internal_rnsam_table[count];
 
@@ -1097,6 +1105,26 @@ static int map_io_region(uint64_t base, size_t size, uint32_t node_id)
     return FWK_SUCCESS;
 }
 
+static int map_ccg_for_cxl_mem(uint64_t size)
+{
+    uint32_t idx;
+    const struct mod_cmn700_config *config = ctx->config;
+    const struct mod_cmn700_ccg_config *ccg_config;
+
+    cmn700_rnsam_stall();
+
+    /* Do configuration of CCG Node for mapping remote CXL Mem area. */
+    for (idx = 0; idx < config->ccg_table_count; idx++) {
+        ccg_config = &(config->ccg_config_table[idx]);
+        if (ccg_config->cxl_mem == true)
+            ccg_setup_for_remote_mem(size, ctx, ccg_config);
+    }
+
+    cmn700_rnsam_unstall();
+
+    return FWK_SUCCESS;
+}
+
 /*
  * Framework handlers
  */
@@ -1235,6 +1263,7 @@ static int cmn700_process_notification(
 
 static struct mod_cmn700_memmap_rnsam_api memmap_rnsam_api = {
     .map_io_region = map_io_region,
+    .map_ccg_for_cxl_mem = map_ccg_for_cxl_mem,
 };
 
 static int cmn700_process_bind_request(

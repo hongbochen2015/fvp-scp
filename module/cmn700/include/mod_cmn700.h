@@ -314,6 +314,9 @@ struct mod_cmn700_ccg_config {
     /*! SMP Mode */
     bool smp_mode;
 
+    /*! CXL Mem enabled */
+    bool cxl_mem;
+
     /*!
      * \brief CCLA to CCLA direct connect mode
      *
@@ -430,6 +433,13 @@ struct mod_cmn700_memmap_rnsam_api {
      * \return FWK_E_DATA if mapping region is invalid
      */
     int (*map_io_region)(uint64_t base, size_t size, uint32_t node_id);
+    /*!
+     * \brief Configure CCG and HNF SAM for mapping Host address space to
+     *        access CXL Mem region.
+     *
+     * \param size Mapping memory region size
+     */
+    int (*map_ccg_for_cxl_mem)(uint64_t size);
 };
 
 /*!
