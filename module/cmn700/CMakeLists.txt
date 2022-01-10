@@ -1,6 +1,6 @@
 #
 # Arm SCP/MCP Software
-# Copyright (c) 2021-2023, Arm Limited and Contributors. All rights reserved.
+# Copyright (c) 2021-2024, Arm Limited and Contributors. All rights reserved.
 #
 # SPDX-License-Identifier: BSD-3-Clause
 #
@@ -17,4 +17,4 @@ target_sources(
                                  "${CMAKE_CURRENT_SOURCE_DIR}/src/cmn700_ccg.c")
 
 target_link_libraries(${SCP_MODULE_TARGET}
-    PRIVATE module-clock module-timer module-sds module-system-info)
+    PRIVATE module-clock module-timer module-sds module-system-info module-cxl)
