@@ -286,6 +286,35 @@ static const struct mod_cmn700_mem_region_map mmap[] = {
     },
 };
 
+#if (PLATFORM_VARIANT == 1)
+static const struct mod_cmn700_ccg_config ccg_config_table_chip_0[] = {
+    {
+        .remote_rnf_count = 0,
+        .remote_mmap_table = {
+            .base = UINT64_C(0x3fe00000000),
+            .size = UINT64_C(8) * FWK_GIB,
+            .type = MOD_CMN700_REGION_TYPE_CCG,
+        },
+        .ra_mmap_table = {
+            {
+                .base = UINT64_C(0x3fe00000000),
+                .size = UINT64_C(8) * FWK_GIB,
+                .remote_haid = 0,
+            },
+            { 0 }
+        },
+        .remote_agentid_to_linkid_map = {
+            {
+                .remote_agentid_start = (RNF_PER_CHIP * CHIP_0),
+                .remote_agentid_end = (RNF_PER_CHIP * CHIP_0)
+            },
+        },
+        .smp_mode = false,
+        .cxl_mem  = true,
+    },
+};
+#endif
+
 #if (PLATFORM_VARIANT == 2)
 /* Multichip Related configuration data */
 
@@ -670,7 +699,7 @@ static const struct fwk_element cmn700_device_table[] = {
                               .snf_count = FWK_ARRAY_SIZE(snf_table),
                               .mmap_table = mmap,
                               .mmap_count = FWK_ARRAY_SIZE(mmap),
-#if (PLATFORM_VARIANT == 2)
+#if ((PLATFORM_VARIANT == 2) || (PLATFORM_VARIANT == 1))
                               .ccg_config_table = ccg_config_table_chip_0,
                               .ccg_table_count =
                                   FWK_ARRAY_SIZE(ccg_config_table_chip_0),
