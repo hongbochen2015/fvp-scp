@@ -42,6 +42,8 @@ list(PREPEND SCP_MODULE_PATHS
      "${CMAKE_SOURCE_DIR}/module/pcie_enumeration")
 list(PREPEND SCP_MODULE_PATHS
      "${CMAKE_CURRENT_LIST_DIR}/../module/pcie_integ_ctrl")
+list(PREPEND SCP_MODULE_PATHS
+     "${CMAKE_SOURCE_DIR}/module/cxl")
 
 # The order of the modules in the following list is the order in which the
 # modules are initialized, bound, started during the pre-runtime phase.
@@ -63,6 +65,7 @@ list(APPEND SCP_MODULES "cmn700")
 list(APPEND SCP_MODULES "apcontext")
 list(APPEND SCP_MODULES "pcie_enumeration")
 list(APPEND SCP_MODULES "tzc400")
+list(APPEND SCP_MODULES "cxl")
 list(APPEND SCP_MODULES "ppu-v1")
 list(APPEND SCP_MODULES "system-power")
 list(APPEND SCP_MODULES "mhu2")
