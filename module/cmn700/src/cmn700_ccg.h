@@ -20,6 +20,11 @@ int ccg_setup(
     struct cmn700_device_ctx *ctx,
     const struct mod_cmn700_ccg_config *ccg_config);
 
+int ccg_setup_for_remote_mem(
+    uint64_t size,
+    struct cmn700_device_ctx *ctx,
+    const struct mod_cmn700_ccg_config *ccg_config);
+
 int ccg_exchange_protocol_credit(
     struct cmn700_device_ctx *ctx,
     const struct mod_cmn700_ccg_config *ccg_config);

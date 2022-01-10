@@ -45,6 +45,14 @@ struct interface_cmn_memmap_rnsam_api {
      * \return One of the standard framework status codes
      */
     int (*map_io_region)(uint64_t base, size_t size, uint32_t node_id);
+
+    /*!
+     * \brief Configure CCG and HNF SAM for mapping Host address space to
+     *        access CXL Mem region.
+     *
+     * \param size Mapping memory region size
+     */
+    int (*map_ccg_for_cxl_mem)(uint64_t size);
 };
 
 /*!

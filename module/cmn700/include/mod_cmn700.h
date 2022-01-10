@@ -314,6 +314,9 @@ struct mod_cmn700_ccg_config {
     /*! SMP Mode */
     bool smp_mode;
 
+    /*! CXL Mem enabled */
+    bool cxl_mem;
+
     /*!
      * \brief CCLA to CCLA direct connect mode
      *
