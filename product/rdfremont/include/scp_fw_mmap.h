@@ -1,0 +1,36 @@
+/*
+ * Arm SCP/MCP Software
+ * Copyright (c) 2023, Arm Limited and Contributors. All rights reserved.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+#ifndef SCP_FW_MMAP_H
+#define SCP_FW_MMAP_H
+
+#include "scp_css_mmap.h"
+
+#include <fwk_macros.h>
+
+#include <stdint.h>
+
+/*
+ * Shared SRAM (0x00000000) in the AP memory map is mapped in the SCP address
+ * translation window 0 (0x60000000 - 0x9FFFFFFF) at the offset 0x10000000
+ * via ATU configuration.
+ */
+#define AP_SHARED_SRAM_OFFSET (0x10000000)
+
+/* Shared SRAM */
+#define SCP_SHARED_RAM_BASE \
+    (SCP_ADDRESS_TRANSLATION_WINDOW0_BASE + AP_SHARED_SRAM_OFFSET)
+
+/* SCP trusted SRAM */
+#define SCP_TRUSTED_RAM_BASE (SCP_SHARED_RAM_BASE)
+#define SCP_TRUSTED_RAM_SIZE (4 * FWK_KIB)
+
+/* SCP non-trusted SRAM */
+#define SCP_NONTRUSTED_RAM_BASE (SCP_SHARED_RAM_BASE + SCP_TRUSTED_RAM_SIZE)
+#define SCP_NON_TRUSTED_RAM_SIZE (4 * FWK_KIB)
+
+#endif /* SCP_FW_MMAP_H */
