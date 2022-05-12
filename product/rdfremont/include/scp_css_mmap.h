@@ -22,4 +22,12 @@
 
 #define SCP_ADDRESS_TRANSLATION_WINDOW0_BASE (0x60000000)
 
+/*
+ * Cluster Utility Memory space (0x2_0000_0000 - 0x2_0FFF_FFFF) in the AP
+ * memory map is mapped in the SCP address translation window 0 from
+ * 0x6000_0000 to 0x6FFF_FFFF via ATU configuration.
+ */
+#define SCP_PIK_CLUSTER_BASE(n) \
+    (SCP_ADDRESS_TRANSLATION_WINDOW0_BASE + (n * 0x200000) + 0x80000)
+
 #endif /* SCP_CSS_MMAP_H */
