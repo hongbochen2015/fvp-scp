@@ -36,6 +36,7 @@ typedef enum IRQn {
     SysTick_IRQn = -1,
 
     REFCLK_GTIMER_IRQ = 32, /* SCP REFCLK Physical Timer */
+    MHU3_AP2SCP_IRQ_S = 83, /* MHUv3 secure IRQ between SCP and AP */
 
     IRQn_MAX = INT16_MAX,
 } IRQn_Type;
