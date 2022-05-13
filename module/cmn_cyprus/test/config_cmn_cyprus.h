@@ -113,9 +113,9 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[] = {
     {
         /*
          * Non Secure NOR Flash 0/1
-         * Map: 0x10_5000_0000 - 0x10_57FF_FFFF (128 MB)
+         * Map: 0x06_0000_0000 - 0x06_07FF_FFFF (128 MB)
          */
-        .base = UINT64_C(0x1050000000),
+        .base = UINT64_C(0x0600000000),
         .size = UINT64_C(128) * FWK_MIB,
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
         .node_id = NODE_ID_HND,
@@ -123,9 +123,9 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[] = {
     {
         /*
          * Ethernet Controller PL91x
-         * Map: 0x10_5C00_0000 - 0x10_5FFF_FFFF (64 MB)
+         * Map: 0x06_0C00_0000 - 0x06_0FFF_FFFF (64 MB)
          */
-        .base = UINT64_C(0x105C000000),
+        .base = UINT64_C(0x060C000000),
         .size = UINT64_C(64) * FWK_MIB,
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
         .node_id = NODE_ID_HND,
