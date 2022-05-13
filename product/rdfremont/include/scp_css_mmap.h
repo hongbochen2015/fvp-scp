@@ -44,4 +44,9 @@
 #define SCP_CORE_PPU_BASE(n) \
     (SCP_ADDRESS_TRANSLATION_WINDOW0_BASE + ((n*2 + 1) * 0x100000) + 0x80000)
 
+#define SCP_ADDRESS_TRANSLATION_WINDOW1_BASE (0xA0000000)
+
+/* CMN config space is mapped in the SCP address translation window 1 */
+#define SCP_CMN_BASE (SCP_ADDRESS_TRANSLATION_WINDOW1_BASE)
+
 #endif /* SCP_CSS_MMAP_H */
