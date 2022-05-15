@@ -63,4 +63,8 @@
 /* CMN config space is mapped in the SCP address translation window 1 */
 #define SCP_CMN_BASE (SCP_ADDRESS_TRANSLATION_WINDOW1_BASE)
 
+#define SCP_LCP_EXT_CTRL_BLOCK(n)    (0x60000000 + (0x200000 * n) + 0x70000)
+#define SCP_LCP_CONTROL_BLOCK(n)    (0x60000000 + (0x200000 * n) + 0x21000)
+#define SCP_LCP_CPU_WAIT_OFFSET     0x120
+
 #endif /* SCP_CSS_MMAP_H */

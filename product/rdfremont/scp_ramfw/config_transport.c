@@ -13,6 +13,7 @@
 
 #include <mod_atu.h>
 #include <mod_mhu3.h>
+#include <mod_platform_system.h>
 #include <mod_transport.h>
 
 #include <fwk_element.h>
@@ -61,6 +62,28 @@ static const struct fwk_element transport_element_table[] = {
                     FWK_MODULE_IDX_MHU3,
                     SCP_PLATFORM_MHU_DEVICE_IDX_SCP_RSS_S,
                     0),
+            .driver_api_id =
+                FWK_ID_API_INIT(
+                    FWK_MODULE_IDX_MHU3,
+                    MOD_MHU3_API_IDX_TRANSPORT_DRIVER),
+        }),
+    },
+    [SCP_PLATFORM_TRANSPORT_IDX_SYSTEM] = {
+        .name = "PLATFORM_SYSTEM_TRANSPORT",
+        .data = &((
+            struct mod_transport_channel_config) {
+            .transport_type = MOD_TRANSPORT_CHANNEL_TRANSPORT_TYPE_NONE,
+            .policies = MOD_TRANSPORT_POLICY_NONE,
+            .channel_type = MOD_TRANSPORT_CHANNEL_TYPE_COMPLETER,
+            .signal_api_id =
+                FWK_ID_API_INIT(
+                    FWK_MODULE_IDX_PLATFORM_SYSTEM,
+                    MOD_PLATFORM_SYSTEM_API_IDX_TRANSPORT_SIGNAL),
+            .driver_id =
+                FWK_ID_SUB_ELEMENT_INIT(
+                    FWK_MODULE_IDX_MHU3,
+                    SCP_PLATFORM_MHU_DEVICE_IDX_SCP_RSS_S,
+                    1),
             .driver_api_id =
                 FWK_ID_API_INIT(
                     FWK_MODULE_IDX_MHU3,

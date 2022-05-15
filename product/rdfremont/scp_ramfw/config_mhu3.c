@@ -29,6 +29,8 @@ struct mod_mhu3_channel_config
     scp2rss_s_dbch_config[] = {
         /* PBX CH 0, FLAG 0, MBX CH 0, FLAG 0 */
         MOD_MHU3_INIT_DBCH(0, 0, 0, 0),
+        /* PBX CH 1, FLAG 0, MBX CH 1, FLAG 0 */
+        MOD_MHU3_INIT_DBCH(1, 0, 1, 0),
     };
 
 static const struct fwk_element element_table[] = {
@@ -44,7 +46,7 @@ static const struct fwk_element element_table[] = {
     },
     [SCP_PLATFORM_MHU_DEVICE_IDX_SCP_RSS_S] = {
         .name = "SCP2RSS_S_MHU_DBCH",
-        .sub_element_count = 1,
+        .sub_element_count = 2,
         .data = &(struct mod_mhu3_device_config) {
             .irq = (unsigned int) MHU3_RSS2SCP_IRQ_S,
             .in = SCP_RSS2SCP_MHUV3_RCV_S_BASE,
