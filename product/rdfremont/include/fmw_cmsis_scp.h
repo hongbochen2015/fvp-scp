@@ -36,6 +36,15 @@ typedef enum IRQn {
     SysTick_IRQn = -1,
 
     REFCLK_GTIMER_IRQ = 32, /* SCP REFCLK Physical Timer */
+    PPU_CORES0_IRQ =
+        50, /* Consolidated PPU Interrupt for cores 1-32, 129-160 */
+    PPU_CORES1_IRQ =
+        51, /* Consolidated PPU Interrupt for cores 33-64, 161-192 */
+    PPU_CORES2_IRQ =
+        52, /* Consolidated PPU Interrupt for cores 65-96, 193-224 */
+    PPU_CORES3_IRQ =
+        53, /* Consolidated PPU Interrupt for cores 97-128, 225-256 */
+    PPU_CLUSTERS0_IRQ = 59, /* Consolidate PPU Interrupt for clusters 1-32, 129-160 */
     MHU3_AP2SCP_IRQ_S = 83, /* MHUv3 secure IRQ between SCP and AP */
     MHU3_RSS2SCP_IRQ_S = 86, /* MHUv3 secure IRQ between SCP and RSS */
 
