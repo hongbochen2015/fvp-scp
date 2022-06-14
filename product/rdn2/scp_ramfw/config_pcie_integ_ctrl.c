@@ -16,27 +16,53 @@
 #include <fwk_module.h>
 #include <fwk_module_idx.h>
 
+#define CHIP_ADDRESS_SPACE_SIZE        (UINT64_C(64) * FWK_TIB)
+#define CHIP_ADDRESS_SPACE_OFFSET(idx) (idx * CHIP_ADDRESS_SPACE_SIZE)
+#define CHIP_ECAM_BASE_ADDRESS(idx) \
+    (0x1010000000ULL + CHIP_ADDRESS_SPACE_OFFSET(idx))
+#define CHIP_MMIOL_BASE_ADDRESS(idx) \
+    (0x4000000000ULL + CHIP_ADDRESS_SPACE_OFFSET(idx))
+/* PCIe ECAM and MMIO addresses */
+#define CHIP_PCIE_ECAM_SIZE   (0x40000000UL)
+#define CHIP_PCIE_MMIOH_SIZE  (0x4000000000ULL)
+#define CHIP_PCIE_BUS_SIZE    256
+#define CHIP_PCIE_MMIOL_SIZE  (0x8000000UL)
+#define CHIP0_PCIE_MMIOL_BASE (0x60000000UL)
+#define CHIP1_PCIE_MMIOL_BASE (CHIP0_PCIE_MMIOL_BASE + CHIP_PCIE_MMIOL_SIZE)
+#define CHIP2_PCIE_MMIOL_BASE (CHIP1_PCIE_MMIOL_BASE + CHIP_PCIE_MMIOL_SIZE)
+#define CHIP3_PCIE_MMIOL_BASE (CHIP2_PCIE_MMIOL_BASE + CHIP_PCIE_MMIOL_SIZE)
+#define CHIP_MEMMAP(idx) \
+    { \
+        .chip_address_space = CHIP_ADDRESS_SPACE_SIZE, \
+        .mmap = { \
+            .ecam1 = { \
+                .start = CHIP_ECAM_BASE_ADDRESS(idx), \
+                .size = CHIP_PCIE_ECAM_SIZE, \
+            }, \
+            .mmiol = { \
+                .start = CHIP##idx##_PCIE_MMIOL_BASE, \
+                .size = CHIP_PCIE_MMIOL_SIZE, \
+            }, \
+            .mmioh = { \
+                .start = CHIP_MMIOL_BASE_ADDRESS(idx), \
+                .size = CHIP_PCIE_MMIOH_SIZE \
+            }, \
+            .bus = { \
+                .start = 0, \
+                .size = CHIP_PCIE_BUS_SIZE \
+            } \
+        } \
+    }
+
 #define RD_N2_PCIE_INTEG_START_ADDR(index, base, size) (base + (size * index))
 
-#define IO_MACRO_ELEMENT_CONFIG( \
-    _idx, _pcie_integ_ctrl_reg_base, _ecam_size, _mmiol_size, _mmioh_size) \
+#define IO_MACRO_PCIE_ELEMENT_CONFIG(idx, pcie_integ_ctrl_reg_base) \
     { \
-        .name = "IO Macro " #_idx, \
-        .data = &((struct mod_pcie_integ_ctrl_config) { \
-            .reg_base = _pcie_integ_ctrl_reg_base, \
-            .x16_ecam_mmio_mmap = { \
-                .valid = true, \
-                .allow_ns_access = true, \
-                .ecam1_start_addr = RD_N2_PCIE_INTEG_START_ADDR(_idx, \
-                    AP_PCIE_ECAM_BASE, _ecam_size), \
-                .ecam1_size = _ecam_size, \
-                .mmiol_start_addr = RD_N2_PCIE_INTEG_START_ADDR(_idx, \
-                    AP_PCIE_MMIOL_BASE, _mmiol_size), \
-                .mmiol_size = _mmiol_size, \
-                .mmioh_start_addr = RD_N2_PCIE_INTEG_START_ADDR(_idx, \
-                    AP_PCIE_MMIOH_BASE, _mmioh_size), \
-                .mmioh_size = _mmioh_size, \
-            }, \
+        .name = "IO Macro " #idx, \
+        .data = &((struct mod_pcie_integ_ctrl_config){ \
+            .reg_base = pcie_integ_ctrl_reg_base, \
+            .type = MOD_PCIE_INTEG_CTRL_DEV_PCIE, \
+            .x16 = { .valid = true, .allow_ns_access = true }, \
             .clock_id = FWK_ID_NONE_INIT, \
         }) \
     }
@@ -48,71 +74,65 @@
 #endif
 
 static const struct fwk_element pcie_integ_ctrl_element_table[] = {
-    IO_MACRO_ELEMENT_CONFIG(
-        0,
-        PCIE_INTEG_CTRL_REG_BASE(0),
-        AP_PCIE_ECAM_SIZE_PER_RC,
-        AP_PCIE_MMIOL_SIZE_PER_RC,
-        AP_PCIE_MMIOH_SIZE_PER_RC),
+    IO_MACRO_PCIE_ELEMENT_CONFIG(0, PCIE_INTEG_CTRL_REG_BASE(0)),
 
 #if (PLATFORM_VARIANT == 0 || PLATFORM_VARIANT == 3)
-    IO_MACRO_ELEMENT_CONFIG(
-        1,
-        PCIE_INTEG_CTRL_REG_BASE(1),
-        AP_PCIE_ECAM_SIZE_PER_RC,
-        AP_PCIE_MMIOL_SIZE_PER_RC,
-        AP_PCIE_MMIOH_SIZE_PER_RC),
+    IO_MACRO_PCIE_ELEMENT_CONFIG(1, PCIE_INTEG_CTRL_REG_BASE(1)),
 
-    IO_MACRO_ELEMENT_CONFIG(
-        2,
-        PCIE_INTEG_CTRL_REG_BASE(2),
-        AP_PCIE_ECAM_SIZE_PER_RC,
-        AP_PCIE_MMIOL_SIZE_PER_RC,
-        AP_PCIE_MMIOH_SIZE_PER_RC),
+    IO_MACRO_PCIE_ELEMENT_CONFIG(2, PCIE_INTEG_CTRL_REG_BASE(2)),
 
-    IO_MACRO_ELEMENT_CONFIG(
-        3,
-        PCIE_INTEG_CTRL_REG_BASE(3),
-        AP_PCIE_ECAM_SIZE_PER_RC,
-        AP_PCIE_MMIOL_SIZE_PER_RC,
-        AP_PCIE_MMIOH_SIZE_PER_RC),
+    IO_MACRO_PCIE_ELEMENT_CONFIG(3, PCIE_INTEG_CTRL_REG_BASE(3)),
 #endif
     {
         .name = "Non-PCIe IO Macro",
         .data = &((struct mod_pcie_integ_ctrl_config) {
             .reg_base = NON_PCIE_IO_MACRO_REG_BASE,
+            .type = MOD_PCIE_INTEG_CTRL_DEV_NON_PCIE,
             /* PL011_UART0 (64 KB) and MEM0 (4 MB) */
-            .x4_0_ecam_mmio_mmap = {
+            .x4_0 = {
                 .valid = true,
                 .allow_ns_access = true,
-                .mmioh_start_addr = 0x1080000000,
-                .mmioh_size = 0x410000,
+                .non_pcie_io_macro_region = {
+                    .start = 0x1080000000,
+                    .size = 0x410000,
+                },
             },
-            /* PL330_DMA0_NS (64 KB) and PL330_DMA0_S (64 KB) */
-            .x4_1_ecam_mmio_mmap = {
+            /* PL330_DMA0_NS (64 KB) and PL330_DMA0_NS (64 KB) */
+            .x4_1 = {
                 .valid = true,
                 .allow_ns_access = true,
-                .mmioh_start_addr = 0x1090000000,
-                .mmioh_size = 0x20000,
+                .non_pcie_io_macro_region = {
+                   .start = 0x1090000000,
+                   .size = 0x20000,
+                },
             },
             /* PL011_UART1 (64 KB) */
-            .x8_ecam_mmio_mmap = {
+            .x8 = {
                 .valid = true,
                 .allow_ns_access = true,
-                .mmioh_start_addr = 0x10A0000000,
-                .mmioh_size = 0x10000,
+                .non_pcie_io_macro_region = {
+                   .start = 0x10A0000000,
+                   .size = 0x10000,
+                },
             },
-            /* PL330_DMA0_NS (64 KB), PL330_DMA0_S(64 KB) and MEM1 (4 MB) */
-            .x16_ecam_mmio_mmap = {
+            /* PL330_DMA0_NS (64 KB), PL330_DMA0_NS(64 KB) and MEM1 (4 MB) */
+            .x16 = {
                 .valid = true,
                 .allow_ns_access = true,
-                .mmioh_start_addr = 0x10B0000000,
-                .mmioh_size = 0x420000,
+                .non_pcie_io_macro_region = {
+                    .start = 0x10B0000000,
+                    .size = 0x420000
+                }
             },
             .clock_id = FWK_ID_NONE_INIT,
         }),
     },
 
+    { 0 }
+};
+
+static const struct mod_pcie_integ_ctrl_resource_info resource_info[] = {
+    CHIP_MEMMAP(0),
     { 0 }
 };
 
@@ -123,5 +143,6 @@ static const struct fwk_element *pcie_integ_get_element_table(
 }
 
 struct fwk_module_config config_pcie_integ_ctrl = {
+    .data = resource_info,
     .elements = FWK_MODULE_DYNAMIC_ELEMENTS(pcie_integ_get_element_table),
 };
