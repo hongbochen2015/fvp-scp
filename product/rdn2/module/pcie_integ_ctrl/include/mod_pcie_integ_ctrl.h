@@ -34,9 +34,37 @@
  */
 
 /*!
- * \brief ECAM1, 32-bit and 64-bit MMIO space start and end address
+ * \brief Type of device attached to PCIe integration controller.
  */
-struct pcie_ecam_mmio_mmap {
+enum mod_pcie_integ_ctrl_dev_type {
+    MOD_PCIE_INTEG_CTRL_DEV_PCIE,
+    MOD_PCIE_INTEG_CTRL_DEV_NON_PCIE
+};
+
+/*!
+ * \brief Defines base address and size of carveout.
+ */
+struct mod_pcie_integ_ctrl_carveout {
+    /*! Start of the carveout */
+    uint64_t start;
+    /*! Size of the carveout */
+    uint64_t size;
+};
+
+/*!
+ * \brief Defines regions for ECAM, MMIOL, MMIOH and Bus.
+ */
+struct mod_pcie_integ_ctrl_mmap {
+    struct mod_pcie_integ_ctrl_carveout ecam1;
+    struct mod_pcie_integ_ctrl_carveout mmiol;
+    struct mod_pcie_integ_ctrl_carveout mmioh;
+    struct mod_pcie_integ_ctrl_carveout bus;
+};
+
+/*!
+ * \brief configuration for a single end point and memory map for non io macro.
+ */
+struct mod_pcie_integ_ctrl_ep_config {
     /*! Valid flag to indicate if the mapping is valid to program */
     bool valid;
 
@@ -47,23 +75,18 @@ struct pcie_ecam_mmio_mmap {
      */
     bool allow_ns_access;
 
-    /*! ECAM1 start address */
-    uint64_t ecam1_start_addr;
+    /*! Memory map capturing region info for the non pcie IO macro. */
+    struct mod_pcie_integ_ctrl_carveout non_pcie_io_macro_region;
+};
 
-    /*! ECAM1 end address */
-    uint64_t ecam1_size;
+/*!
+ * \brief Module configuration data used for per chip resource allocation. */
+struct mod_pcie_integ_ctrl_resource_info {
+    /*! Address space size assigned to each chip. */
+    uint64_t chip_address_space;
 
-    /*! 32-bit MMIO space start address */
-    uint64_t mmiol_start_addr;
-
-    /*! 32-bit MMIO space end address */
-    uint64_t mmiol_size;
-
-    /*! 64-bit MMIO space start address */
-    uint64_t mmioh_start_addr;
-
-    /*! 64-bit MMIO space end address */
-    uint64_t mmioh_size;
+    /*! Memory map information for each of the root complex in IO macro. */
+    struct mod_pcie_integ_ctrl_mmap mmap;
 };
 
 /*!
@@ -74,17 +97,27 @@ struct mod_pcie_integ_ctrl_config {
     /*! Register base of IO Macro instance */
     uintptr_t reg_base;
 
-    /*! ECAM and MMIO memory map for x4_0 */
-    struct pcie_ecam_mmio_mmap x4_0_ecam_mmio_mmap;
+    /*! Type of the device that is attached to the PCIe integration controller.
+     *
+     *  For PCIe device mmio carveouts size and address will be generated during
+     *  runtime.
+     *
+     *  For Non-PCIe device carveout size and address will be fixed during
+     *  compile time.
+     */
+    enum mod_pcie_integ_ctrl_dev_type type;
 
-    /*! ECAM and MMIO memory map for x4_1 */
-    struct pcie_ecam_mmio_mmap x4_1_ecam_mmio_mmap;
+    /*! End point config for x4_0 */
+    struct mod_pcie_integ_ctrl_ep_config x4_0;
 
-    /*! ECAM and MMIO memory map for x8 */
-    struct pcie_ecam_mmio_mmap x8_ecam_mmio_mmap;
+    /*! End point config for x4_1 */
+    struct mod_pcie_integ_ctrl_ep_config x4_1;
 
-    /*! ECAM and MMIO memory map for x16 */
-    struct pcie_ecam_mmio_mmap x16_ecam_mmio_mmap;
+    /*! End point config for x8 */
+    struct mod_pcie_integ_ctrl_ep_config x8;
+
+    /*! End point config for x16 */
+    struct mod_pcie_integ_ctrl_ep_config x16;
 
     /*! Identifier of the clock this module depends on */
     fwk_id_t clock_id;
