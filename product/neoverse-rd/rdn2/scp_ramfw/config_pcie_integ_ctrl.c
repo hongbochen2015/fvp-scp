@@ -17,30 +17,25 @@
 #include <fwk_module_idx.h>
 
 #define RD_N2_PCIE_INTEG_START_ADDR(index, base, size) (base + (size * index))
-#define RD_N2_PCIE_INTEG_END_ADDR(index, base, size) \
-    (base + (size * (index + 1ULL)) - 1ULL)
 
 #define IO_MACRO_ELEMENT_CONFIG( \
-    idx, pcie_integ_ctrl_reg_base, ecam_size, mmiol_size, mmioh_size) \
+    _idx, _pcie_integ_ctrl_reg_base, _ecam_size, _mmiol_size, _mmioh_size) \
     { \
-        .name = "IO Macro " #idx, \
+        .name = "IO Macro " #_idx, \
         .data = &((struct mod_pcie_integ_ctrl_config) { \
-            .reg_base = pcie_integ_ctrl_reg_base, \
+            .reg_base = _pcie_integ_ctrl_reg_base, \
             .x16_ecam_mmio_mmap = { \
                 .valid = true, \
                 .allow_ns_access = true, \
-                .ecam1_start_addr = RD_N2_PCIE_INTEG_START_ADDR(idx, \
-                    AP_PCIE_ECAM_BASE, ecam_size), \
-                .ecam1_end_addr = RD_N2_PCIE_INTEG_END_ADDR(idx, \
-                    AP_PCIE_ECAM_BASE, ecam_size), \
-                .mmiol_start_addr = RD_N2_PCIE_INTEG_START_ADDR (idx, \
-                    AP_PCIE_MMIOL_BASE, mmiol_size), \
-                .mmiol_end_addr = RD_N2_PCIE_INTEG_END_ADDR(idx, \
-                    AP_PCIE_MMIOL_BASE, mmiol_size), \
-                .mmioh_start_addr = RD_N2_PCIE_INTEG_START_ADDR(idx, \
-                    AP_PCIE_MMIOH_BASE, mmioh_size), \
-                .mmioh_end_addr = RD_N2_PCIE_INTEG_END_ADDR(idx, \
-                    AP_PCIE_MMIOH_BASE, mmioh_size), \
+                .ecam1_start_addr = RD_N2_PCIE_INTEG_START_ADDR(_idx, \
+                    AP_PCIE_ECAM_BASE, _ecam_size), \
+                .ecam1_size = _ecam_size, \
+                .mmiol_start_addr = RD_N2_PCIE_INTEG_START_ADDR(_idx, \
+                    AP_PCIE_MMIOL_BASE, _mmiol_size), \
+                .mmiol_size = _mmiol_size, \
+                .mmioh_start_addr = RD_N2_PCIE_INTEG_START_ADDR(_idx, \
+                    AP_PCIE_MMIOH_BASE, _mmioh_size), \
+                .mmioh_size = _mmioh_size, \
             }, \
             .clock_id = FWK_ID_NONE_INIT, \
         }) \
@@ -91,28 +86,28 @@ static const struct fwk_element pcie_integ_ctrl_element_table[] = {
                 .valid = true,
                 .allow_ns_access = true,
                 .mmioh_start_addr = 0x1080000000,
-                .mmioh_end_addr = 0x108040FFFF,
+                .mmioh_size = 0x410000,
             },
             /* PL330_DMA0_NS (64 KB) and PL330_DMA0_S (64 KB) */
             .x4_1_ecam_mmio_mmap = {
                 .valid = true,
                 .allow_ns_access = true,
                 .mmioh_start_addr = 0x1090000000,
-                .mmioh_end_addr = 0x109001FFFF,
+                .mmioh_size = 0x20000,
             },
             /* PL011_UART1 (64 KB) */
             .x8_ecam_mmio_mmap = {
                 .valid = true,
                 .allow_ns_access = true,
                 .mmioh_start_addr = 0x10A0000000,
-                .mmioh_end_addr = 0x10A000FFFF,
+                .mmioh_size = 0x10000,
             },
             /* PL330_DMA0_NS (64 KB), PL330_DMA0_S(64 KB) and MEM1 (4 MB) */
             .x16_ecam_mmio_mmap = {
                 .valid = true,
                 .allow_ns_access = true,
                 .mmioh_start_addr = 0x10B0000000,
-                .mmioh_end_addr = 0x10B041FFFF,
+                .mmioh_size = 0x420000,
             },
             .clock_id = FWK_ID_NONE_INIT,
         }),

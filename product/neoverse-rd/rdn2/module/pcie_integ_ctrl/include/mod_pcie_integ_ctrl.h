@@ -1,6 +1,6 @@
 /*
  * Arm SCP/MCP Software
- * Copyright (c) 2021, Arm Limited and Contributors. All rights reserved.
+ * Copyright (c) 2021-2022, Arm Limited and Contributors. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  *
@@ -51,19 +51,19 @@ struct pcie_ecam_mmio_mmap {
     uint64_t ecam1_start_addr;
 
     /*! ECAM1 end address */
-    uint64_t ecam1_end_addr;
+    uint64_t ecam1_size;
 
     /*! 32-bit MMIO space start address */
     uint64_t mmiol_start_addr;
 
     /*! 32-bit MMIO space end address */
-    uint64_t mmiol_end_addr;
+    uint64_t mmiol_size;
 
     /*! 64-bit MMIO space start address */
     uint64_t mmioh_start_addr;
 
     /*! 64-bit MMIO space end address */
-    uint64_t mmioh_end_addr;
+    uint64_t mmioh_size;
 };
 
 /*!
