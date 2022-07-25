@@ -56,11 +56,11 @@
 
 #define RD_N2_PCIE_INTEG_START_ADDR(index, base, size) (base + (size * index))
 
-#define IO_MACRO_PCIE_ELEMENT_CONFIG(idx, pcie_integ_ctrl_reg_base) \
+#define IO_MACRO_PCIE_ELEMENT_CONFIG(idx) \
     { \
         .name = "IO Macro " #idx, \
         .data = &((struct mod_pcie_integ_ctrl_config){ \
-            .reg_base = pcie_integ_ctrl_reg_base, \
+            .reg_base = PCIE_INTEG_CTRL_REG_BASE(idx), \
             .type = MOD_PCIE_INTEG_CTRL_DEV_PCIE, \
             .x16 = { .valid = true, .allow_ns_access = true }, \
             .clock_id = FWK_ID_NONE_INIT, \
@@ -74,14 +74,14 @@
 #endif
 
 static const struct fwk_element pcie_integ_ctrl_element_table[] = {
-    IO_MACRO_PCIE_ELEMENT_CONFIG(0, PCIE_INTEG_CTRL_REG_BASE(0)),
+    IO_MACRO_PCIE_ELEMENT_CONFIG(0),
 
 #if (PLATFORM_VARIANT == 0 || PLATFORM_VARIANT == 3)
-    IO_MACRO_PCIE_ELEMENT_CONFIG(1, PCIE_INTEG_CTRL_REG_BASE(1)),
+    IO_MACRO_PCIE_ELEMENT_CONFIG(1),
 
-    IO_MACRO_PCIE_ELEMENT_CONFIG(2, PCIE_INTEG_CTRL_REG_BASE(2)),
+    IO_MACRO_PCIE_ELEMENT_CONFIG(2),
 
-    IO_MACRO_PCIE_ELEMENT_CONFIG(3, PCIE_INTEG_CTRL_REG_BASE(3)),
+    IO_MACRO_PCIE_ELEMENT_CONFIG(3),
 #endif
     {
         .name = "Non-PCIe IO Macro",
