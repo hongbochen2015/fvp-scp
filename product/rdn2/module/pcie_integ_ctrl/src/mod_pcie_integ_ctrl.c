@@ -15,6 +15,7 @@
 #include <mod_cmn700.h>
 #include <mod_pcie_enumeration.h>
 #include <mod_pcie_integ_ctrl.h>
+#include <mod_sds.h>
 #include <mod_system_info.h>
 
 #include <fwk_assert.h>
@@ -54,9 +55,34 @@ struct mod_pcie_integ_ctrl_ctx {
 
     /* APIs to configure CMN700 moudle */
     const struct mod_cmn700_memmap_rnsam_api *memmap_rnsam_api;
+
+    /* APIs to program PCIe memory map configuration info in SDS. */
+    struct mod_sds_api *sds_api;
+
+    /*
+     * Points to the end point memory map region configuration passed via SDS
+     * for each integration controller present on the system.
+     */
+    struct mod_pcie_integ_ctrl_ep_sds_info *sds_info;
 };
 
 static struct mod_pcie_integ_ctrl_ctx pcie_integ_ctrl_ctx;
+
+static int pcie_integ_ctrl_update_sds(
+    int index,
+    const struct mod_pcie_integ_ctrl_config *config)
+{
+    int status;
+    static uint32_t offset = 0;
+
+    status = pcie_integ_ctrl_ctx.sds_api->struct_write(
+        config->sds_struct_id,
+        offset,
+        &pcie_integ_ctrl_ctx.sds_info[index],
+        sizeof(struct mod_pcie_integ_ctrl_ep_sds_info));
+    offset += sizeof(struct mod_pcie_integ_ctrl_ep_sds_info);
+    return status;
+}
 
 static void allocate_ecam_address(
     struct mod_pcie_integ_ctrl_mmap *mmap,
@@ -329,9 +355,9 @@ static int map_region_in_cmn700(
 }
 
 static int pcie_integ_ctrl_configure_pcie_controller(
+    unsigned int index,
     const struct mod_pcie_integ_ctrl_config *config)
 {
-    struct mod_pcie_integ_ctrl_mmap mmap = { 0 };
     struct pcie_ctrl_reg *pcie_integ_ctrl_reg;
     struct mod_pcie_integ_ctrl_resource_info *res_info;
     uint64_t ecam_start;
@@ -347,7 +373,11 @@ static int pcie_integ_ctrl_configure_pcie_controller(
     res_info = &pcie_integ_ctrl_ctx.resource_info[chip_id];
 
     pcie_integ_ctrl_reg = (struct pcie_ctrl_reg *)(config->reg_base);
+    struct mod_pcie_integ_ctrl_ep_mmap *mmap =
+        &pcie_integ_ctrl_ctx.sds_info[index].mmap;
 
+    pcie_integ_ctrl_ctx.sds_info[index].segment =
+        pcie_integ_ctrl_ctx.system_info->chip_id;
     status = map_region_in_cmn700(
         res_info->mmap.ecam1.start, res_info->mmap.ecam1.size, config->node_id);
     if (status != FWK_SUCCESS) {
@@ -364,37 +394,37 @@ static int pcie_integ_ctrl_configure_pcie_controller(
     /* Configure address routing on x4_0 */
     if (config->x4_0.valid) {
         discover_and_configure_pcie_device(
-            &pcie_integ_ctrl_reg->pcie_ctrl_x4_0, &config->x4_0, &mmap);
-        ecam_size += mmap.ecam1.size;
-        mmiol_size += mmap.mmiol.size;
-        mmioh_size += mmap.mmioh.size;
+            &pcie_integ_ctrl_reg->pcie_ctrl_x4_0, &config->x4_0, &mmap->x4_0);
+        ecam_size += mmap->x4_0.ecam1.size;
+        mmiol_size += mmap->x4_0.mmiol.size;
+        mmioh_size += mmap->x4_0.mmioh.size;
     }
 
     /* Configure address routing on x4_1 */
     if (config->x4_1.valid) {
         discover_and_configure_pcie_device(
-            &pcie_integ_ctrl_reg->pcie_ctrl_x4_1, &config->x4_1, &mmap);
-        ecam_size += mmap.ecam1.size;
-        mmiol_size += mmap.mmiol.size;
-        mmioh_size += mmap.mmioh.size;
+            &pcie_integ_ctrl_reg->pcie_ctrl_x4_1, &config->x4_1, &mmap->x4_1);
+        ecam_size += mmap->x4_1.ecam1.size;
+        mmiol_size += mmap->x4_1.mmiol.size;
+        mmioh_size += mmap->x4_1.mmioh.size;
     }
 
     /* Configure address routing on x8 */
     if (config->x8.valid) {
         discover_and_configure_pcie_device(
-            &pcie_integ_ctrl_reg->pcie_ctrl_x8, &config->x8, &mmap);
-        ecam_size += mmap.ecam1.size;
-        mmiol_size += mmap.mmiol.size;
-        mmioh_size += mmap.mmioh.size;
+            &pcie_integ_ctrl_reg->pcie_ctrl_x8, &config->x8, &mmap->x8);
+        ecam_size += mmap->x8.ecam1.size;
+        mmiol_size += mmap->x8.mmiol.size;
+        mmioh_size += mmap->x8.mmioh.size;
     }
 
     /* Configure address routing on x16 */
     if (config->x16.valid) {
         discover_and_configure_pcie_device(
-            &pcie_integ_ctrl_reg->pcie_ctrl_x16, &config->x16, &mmap);
-        ecam_size += mmap.ecam1.size;
-        mmiol_size += mmap.mmiol.size;
-        mmioh_size += mmap.mmioh.size;
+            &pcie_integ_ctrl_reg->pcie_ctrl_x16, &config->x16, &mmap->x16);
+        ecam_size += mmap->x16.ecam1.size;
+        mmiol_size += mmap->x16.mmiol.size;
+        mmioh_size += mmap->x16.mmioh.size;
     }
 
     if (ecam_size != 0) {
@@ -433,7 +463,7 @@ static int configure_pcie_ecam_mmio_space(
     FWK_LOG_INFO(MOD_NAME "Configuring PCIe integ ctrl reg set: %d", index);
 
     if (config->type == MOD_PCIE_INTEG_CTRL_DEV_PCIE) {
-        status = pcie_integ_ctrl_configure_pcie_controller(config);
+        status = pcie_integ_ctrl_configure_pcie_controller(index, config);
     } else {
         pcie_integ_ctrl_configure_non_pcie_device(config);
     }
@@ -478,6 +508,8 @@ static int pcie_integ_ctrl_init(
 
     pcie_integ_ctrl_ctx.config_table = fwk_mm_calloc(
         element_count, sizeof(struct mod_pcie_integ_ctrl_config **));
+    pcie_integ_ctrl_ctx.sds_info = fwk_mm_calloc(
+        element_count, sizeof(struct mod_pcie_integ_ctrl_ep_sds_info));
 
     return FWK_SUCCESS;
 }
@@ -523,6 +555,12 @@ static int pcie_integ_ctrl_start(fwk_id_t id)
     /* Register the element for clock state notifications */
     status = fwk_notification_subscribe(
         mod_clock_notification_id_state_changed, config->clock_id, id);
+    if (status != FWK_SUCCESS) {
+        return status;
+    }
+
+    status = fwk_notification_subscribe(
+        mod_sds_notification_id_initialized, fwk_module_id_sds, id);
 
     return status;
 }
@@ -567,6 +605,16 @@ static int pcie_integ_ctrl_bind(fwk_id_t id, unsigned int round)
         FWK_ID_MODULE(FWK_MODULE_IDX_CMN700),
         FWK_ID_API(FWK_MODULE_IDX_CMN700, 0),
         &pcie_integ_ctrl_ctx.memmap_rnsam_api);
+    if (status != FWK_SUCCESS) {
+        return status;
+    }
+
+    if (pcie_integ_ctrl_ctx.sds_api == NULL) {
+        status = fwk_module_bind(
+            FWK_ID_MODULE(FWK_MODULE_IDX_SDS),
+            FWK_ID_API(FWK_MODULE_IDX_SDS, 0),
+            &pcie_integ_ctrl_ctx.sds_api);
+    }
 
     return status;
 }
@@ -579,10 +627,24 @@ static int pcie_integ_ctrl_process_notification(
     struct clock_notification_params *params;
     int status;
 
-    fwk_assert(
-        fwk_id_is_equal(event->id, mod_clock_notification_id_state_changed));
     fwk_assert(fwk_id_is_type(event->target_id, FWK_ID_TYPE_ELEMENT));
 
+    if (fwk_id_is_equal(event->id, mod_sds_notification_id_initialized)) {
+        config = get_config(event->target_id);
+        if (config->type == MOD_PCIE_INTEG_CTRL_DEV_PCIE) {
+            status = pcie_integ_ctrl_update_sds(
+                fwk_id_get_element_idx(event->target_id), config);
+            if (status != FWK_SUCCESS) {
+                return status;
+            }
+        }
+        /* Unsubscribe to the notification */
+        return fwk_notification_unsubscribe(
+            event->id, event->source_id, event->target_id);
+    }
+
+    fwk_assert(
+        fwk_id_is_equal(event->id, mod_clock_notification_id_state_changed));
     params = (struct clock_notification_params *)event->params;
 
     if (params->new_state == MOD_CLOCK_STATE_RUNNING) {

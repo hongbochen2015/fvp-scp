@@ -13,10 +13,12 @@
 #    define AP_PCIE_ECAM_SIZE_PER_RC  (64ULL * FWK_MIB)
 #    define AP_PCIE_MMIOL_SIZE_PER_RC (128 * FWK_MIB)
 #    define AP_PCIE_MMIOH_SIZE_PER_RC (64ULL * FWK_GIB)
+#    define NUM_PCIE_INTEG_CTRL       4
 #elif (PLATFORM_VARIANT == 1 || PLATFORM_VARIANT == 2)
 #    define AP_PCIE_ECAM_SIZE_PER_RC  (256ULL * FWK_MIB)
 #    define AP_PCIE_MMIOL_SIZE_PER_RC (512 * FWK_MIB)
 #    define AP_PCIE_MMIOH_SIZE_PER_RC (256ULL * FWK_GIB)
+#    define NUM_PCIE_INTEG_CTRL       1
 #endif
 
 #endif /* PLATFORM_DEF_H */
