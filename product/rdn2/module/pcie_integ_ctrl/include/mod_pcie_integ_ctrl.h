@@ -62,6 +62,25 @@ struct mod_pcie_integ_ctrl_mmap {
 };
 
 /*!
+ * \brief Placeholder to put ECAM, MMIOL, MMIOH and Bus number info for each x16
+ * x8, x4_1, and x4_0.
+ */
+struct mod_pcie_integ_ctrl_ep_mmap {
+    struct mod_pcie_integ_ctrl_mmap x4_0;
+    struct mod_pcie_integ_ctrl_mmap x4_1;
+    struct mod_pcie_integ_ctrl_mmap x8;
+    struct mod_pcie_integ_ctrl_mmap x16;
+};
+
+/*!
+ * \brief End point configuration to be passed to the next stage binary via SDS.
+ */
+struct mod_pcie_integ_ctrl_ep_sds_info {
+    struct mod_pcie_integ_ctrl_ep_mmap mmap;
+    uint64_t segment;
+};
+
+/*!
  * \brief configuration for a single end point and memory map for non io macro.
  */
 struct mod_pcie_integ_ctrl_ep_config {
@@ -124,6 +143,11 @@ struct mod_pcie_integ_ctrl_config {
 
     /*! ID of the node in the CMN mesh configuration */
     unsigned int node_id;
+
+    /*!
+     * Identifier of the SDS structure to place PCIE mmap info.
+     */
+    uint32_t sds_struct_id;
 };
 
 /*!
