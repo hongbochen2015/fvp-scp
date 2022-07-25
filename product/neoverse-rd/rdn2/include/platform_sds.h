@@ -8,8 +8,11 @@
 #ifndef PLATFORM_SDS_H
 #define PLATFORM_SDS_H
 
+#include "platform_def.h"
+
 #include <platform_core.h>
 
+#include <mod_pcie_integ_ctrl.h>
 #include <mod_sds.h>
 
 #include <stdint.h>
@@ -27,6 +30,7 @@ enum platform_sds_struct_id {
     PLATFORM_SDS_RESET_SYNDROME = SDS_STRUCT_ID(5),
     PLATFORM_SDS_FEATURE_AVAILABILITY = SDS_STRUCT_ID(6),
     PLATFORM_SDS_ISOLATED_CPU_MPID_LIST = SDS_STRUCT_ID(128),
+    PLATFORM_SDS_PCIE_MMAP = SDS_STRUCT_ID(129),
 };
 
 enum platform_sds_region_idx {
@@ -41,7 +45,8 @@ enum platform_sds_ram_idx {
     PLATFORM_SDS_RESET_SYNDROME_IDX,
     PLATFORM_SDS_FEATURE_AVAILABILITY_IDX,
     PLATFORM_SDS_ISOLATED_CPU_MPID_LIST_IDX,
-    PLATFORM_SDS_IDX_COUNT
+    PLATFORM_SDS_PCIE_MMAP_IDX,
+    PLATFORM_SDS_IDX_COUNT,
 };
 
 /*
@@ -53,6 +58,8 @@ enum platform_sds_ram_idx {
 #define PLATFORM_SDS_PLATFORM_ID_SIZE          8
 #define PLATFORM_SDS_RESET_SYNDROME_SIZE       4
 #define PLATFORM_SDS_FEATURE_AVAILABILITY_SIZE 4
+#define PLATFORM_SDS_PCIE_MMAP_SIZE \
+    (NUM_PCIE_INTEG_CTRL * sizeof(struct mod_pcie_integ_ctrl_ep_sds_info))
 
 /*
  * Max size of structure listing the MPID of the isolated CPUs.

@@ -40,4 +40,5 @@ target_sources(${SCP_MODULE_TARGET}
 
 target_link_libraries(${SCP_MODULE_TARGET}
     PRIVATE module-sds module-clock module-power-domain module-ppu-v1
-            module-scmi module-system-power module-apremap module-system-info)
+            module-scmi module-system-power module-apremap module-system-info
+            module-pcie_integ_ctrl)
