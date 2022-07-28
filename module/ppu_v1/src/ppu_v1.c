@@ -8,6 +8,7 @@
 #include "ppu_v1.h"
 
 #include <fwk_assert.h>
+#include <fwk_log.h>
 #include <fwk_status.h>
 
 #include <stddef.h>
@@ -69,6 +70,34 @@ int ppu_v1_set_power_mode(
     status = ppu_v1_request_power_mode(ppu, ppu_mode);
     if (status != FWK_SUCCESS)
         return status;
+
+    if (ppu_mode == PPU_V1_MODE_OFF) {
+        volatile uint8_t *msg[] = {
+                (volatile uint8_t *)0xA4000F00,
+                (volatile uint8_t *)0xA4000F01,
+                (volatile uint8_t *)0xA4000F02,
+                (volatile uint8_t *)0xA4000F03,
+                (volatile uint8_t *)0xA4000F04,
+                (volatile uint8_t *)0xA4000F05,
+                (volatile uint8_t *)0xA4000F06,
+                (volatile uint8_t *)0xA4000F07,
+                (volatile uint8_t *)0xA4000F08,
+                (volatile uint8_t *)0xA4000F09,
+                (volatile uint8_t *)0xA4000F0A,
+                (volatile uint8_t *)0xA4000F0B,
+                (volatile uint8_t *)0xA4000F0C,
+                (volatile uint8_t *)0xA4000F0D,
+                (volatile uint8_t *)0xA4000F0E,
+                (volatile uint8_t *)0xA4000F0F,
+        };
+
+        if (((uint32_t)ppu & 0xFFFFF) == 0x80000) {
+            unsigned int core_pos = (unsigned int)((uint32_t)ppu >> 20 & 0xFF);
+            *msg[core_pos] = 0xA5;
+
+	    FWK_LOG_INFO("core%d write magic number 0xA5 to addr %p\n", core_pos, msg[core_pos]);
+        }
+    }
 
     if (timer_ctx == NULL) {
         while ((ppu->PWSR &
