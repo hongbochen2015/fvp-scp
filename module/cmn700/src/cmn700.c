@@ -295,7 +295,7 @@ void configure_region(
 
     if ((!prog_start_and_end_addr) && ((base % size) != 0)) {
         FWK_LOG_ERR(
-            MOD_NAME "Base: 0x%" PRIx64 " should align with Size: 0x%" PRIx64,
+            MOD_NAME "Base: 0x%llx should align with Size: 0x%llx",
             base,
             size);
         fwk_unexpected();

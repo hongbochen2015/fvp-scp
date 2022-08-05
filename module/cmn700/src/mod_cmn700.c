@@ -570,7 +570,7 @@ static int cmn700_setup_sam(struct cmn700_rnsam_reg *rnsam)
              * Configure memory region
              */
             FWK_LOG_INFO(
-                MOD_NAME "  [0x%" PRIx64 " - 0x%" PRIx64 "] %s",
+                MOD_NAME "  [0x%llx - 0x%llx] %s",
                 base,
                 base + region->size - 1,
                 mmap_type_name[region->type]);
@@ -606,7 +606,7 @@ static int cmn700_setup_sam(struct cmn700_rnsam_reg *rnsam)
              * Configure memory region
              */
             FWK_LOG_INFO(
-                MOD_NAME "  [0x%" PRIx64 " - 0x%" PRIx64 "] %s",
+                MOD_NAME "  [0x%llx - 0x%llx] %s",
                 base,
                 region->base + region->size - 1,
                 mmap_type_name[region->type]);
@@ -675,7 +675,7 @@ static int cmn700_setup_sam(struct cmn700_rnsam_reg *rnsam)
 
         case MOD_CMN700_REGION_TYPE_SYSCACHE_SUB:
             FWK_LOG_INFO(
-                MOD_NAME "  [0x%" PRIx64 " - 0x%" PRIx64 "] %s",
+                MOD_NAME "  [0x%llx - 0x%llx] %s",
                 base,
                 region->base + region->size - 1,
                 mmap_type_name[region->type]);
@@ -694,7 +694,7 @@ static int cmn700_setup_sam(struct cmn700_rnsam_reg *rnsam)
         region = &config->ccg_config_table[idx].remote_mmap_table;
 
         FWK_LOG_INFO(
-            MOD_NAME "  [0x%" PRIx64 " - 0x%" PRIx64 "] %s",
+            MOD_NAME "  [0x%llx - 0x%llx] %s",
             region->base,
             region->base + region->size - 1,
             mmap_type_name[region->type]);
