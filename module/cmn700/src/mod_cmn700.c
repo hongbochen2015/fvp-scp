@@ -531,65 +531,112 @@ bool is_hnf_inside_rect(
     return false;
 }
 
-static int cmn700_setup_sam(struct cmn700_rnsam_reg *rnsam)
+static void cmn700_setup_system_cache_group_node_id(
+    struct cmn700_rnsam_reg *rnsam,
+    const struct mod_cmn700_mem_region_map *region,
+    uint32_t region_idx)
 {
-    unsigned int bit_pos;
-    unsigned int cxra_ldid;
-    unsigned int cxra_node_id;
-    unsigned int group;
-    unsigned int hnf_count;
-    unsigned int hnf_count_in_scg;
-    unsigned int hnf_count_per_cluster;
-    unsigned int hnf_cluster_count;
-    unsigned int hnf_nodeid;
-    unsigned int hn_nodeid_reg_bits_idx = 0;
-    unsigned int logical_id;
-    unsigned int region_idx;
-    unsigned int region_io_count = 0;
-    unsigned int region_sys_count = 0;
-    unsigned int scg_regions_enabled[MAX_SCG_COUNT] = { 0, 0, 0, 0 };
-    uint64_t base;
-    const struct mod_cmn700_mem_region_map *region;
+    uint8_t logical_id;
+    uint32_t group;
+    uint32_t bit_pos;
+    uint32_t hnf_count_in_scg = 0;
+    uint32_t hnf_nodeid;
+    uint32_t hn_nodeid_reg_bits_idx = 0;
     const struct mod_cmn700_config *config = ctx->config;
-    const struct mod_cmn700_hierarchical_hashing *hier_hash_cfg;
 
-    FWK_LOG_INFO(MOD_NAME "Configuring SAM for node %d", get_node_id(rnsam));
+    for (logical_id = 0; logical_id < ctx->hnf_count; logical_id++) {
+        hnf_nodeid = get_node_id((void *)ctx->hnf_node[logical_id]);
 
-    (void)mmap_type_name;
+        if ((config->hnf_cal_mode) && ((hnf_nodeid % 2) == 1)) {
+            /* Ignore odd node ids if cal mode is set */
+            continue;
+        }
 
-    for (region_idx = 0; region_idx < config->mmap_count; region_idx++) {
-        region = &config->mmap_table[region_idx];
+        group =
+            hn_nodeid_reg_bits_idx / CMN700_HNF_CACHE_GROUP_ENTRIES_PER_GROUP;
 
-        /* Offset the base with chip address space base on chip-id */
-        base =
-            ((uint64_t)(ctx->config->chip_addr_space * chip_id) + region->base);
+        bit_pos = CMN700_HNF_CACHE_GROUP_ENTRY_BITS_WIDTH *
+            ((hn_nodeid_reg_bits_idx %
+              (CMN700_HNF_CACHE_GROUP_ENTRIES_PER_GROUP)));
 
+        if (is_hnf_inside_rect(hnf_node_pos[logical_id], region)) {
+            if (config->hnf_cal_mode) {
+                /*
+                 * If CAL mode is set, add only even numbered hnd node
+                 * to sys_cache_grp_hn_nodeid registers.
+                 */
+                if ((hnf_nodeid % 2) == 0) {
+                    rnsam->SYS_CACHE_GRP_HN_NODEID[group] +=
+                        (uint64_t)hnf_nodeid << bit_pos;
+                    rnsam->SYS_CACHE_GRP_SN_NODEID[group] +=
+                        ((uint64_t)config->snf_table[logical_id]) << bit_pos;
+                    hnf_count_in_scg++;
+                    hn_nodeid_reg_bits_idx++;
+                }
+            } else {
+                rnsam->SYS_CACHE_GRP_HN_NODEID[group] += (uint64_t)hnf_nodeid
+                    << bit_pos;
+                rnsam->SYS_CACHE_GRP_SN_NODEID[group] +=
+                    ((uint64_t)config->snf_table[logical_id]) << bit_pos;
+                hnf_count_in_scg++;
+                hn_nodeid_reg_bits_idx++;
+            }
+        }
+    }
+
+    rnsam->SYS_CACHE_GRP_HN_COUNT |= ((uint64_t)hnf_count_in_scg)
+        << CMN700_RNSAM_SYS_CACHE_GRP_HN_CNT_POS(region_idx);
+}
+
+static int cmn700_program_rnsam(const struct mod_cmn700_mem_region_map *region)
+{
+    uint8_t idx;
+    uint64_t base;
+    uint32_t group;
+    uint32_t bit_pos;
+    uint32_t region_idx;
+    struct cmn700_rnsam_reg *rnsam;
+
+    /* Offset the base with chip address space base on chip-id */
+    base = ((uint64_t)(ctx->config->chip_addr_space * chip_id) + region->base);
+
+    if (region->type == MOD_CMN700_REGION_TYPE_SYSCACHE_SUB) {
+        /* System cache sub-regions are handled by HN-Fs */
+        return FWK_SUCCESS;
+    }
+
+    switch (region->type) {
+    case MOD_CMN700_MEM_REGION_TYPE_IO:
+        region_idx = ctx->region_count.io++;
+        break;
+
+    case MOD_CMN700_MEM_REGION_TYPE_SYSCACHE:
+        region_idx = ctx->region_count.sys++;
+        break;
+
+    default:
+        fwk_unexpected();
+        return FWK_E_DATA;
+    };
+
+    for (idx = 0; idx < ctx->internal_rnsam_count; idx++) {
+        rnsam = ctx->internal_rnsam_table[idx];
         switch (region->type) {
         case MOD_CMN700_MEM_REGION_TYPE_IO:
-            /*
-             * Configure memory region
-             */
-            FWK_LOG_INFO(
-                MOD_NAME "  [0x%llx - 0x%llx] %s",
-                base,
-                base + region->size - 1,
-                mmap_type_name[region->type]);
-
             configure_region(
                 rnsam,
-                region_io_count,
+                region_idx,
                 base,
                 region->size,
                 SAM_NODE_TYPE_HN_I,
                 SAM_TYPE_NON_HASH_MEM_REGION);
-
             /*
              * Configure target node
              */
-            group = region_io_count /
-                CMN700_RNSAM_NON_HASH_TGT_NODEID_ENTRIES_PER_GROUP;
+            group =
+                region_idx / CMN700_RNSAM_NON_HASH_TGT_NODEID_ENTRIES_PER_GROUP;
             bit_pos = CMN700_RNSAM_NON_HASH_TGT_NODEID_ENTRY_BITS_WIDTH *
-                (region_io_count %
+                (region_idx %
                  CMN700_RNSAM_NON_HASH_TGT_NODEID_ENTRIES_PER_GROUP);
 
             rnsam->NON_HASH_TGT_NODEID[group] &=
@@ -598,89 +645,22 @@ static int cmn700_setup_sam(struct cmn700_rnsam_reg *rnsam)
                 (region->node_id & CMN700_RNSAM_NON_HASH_TGT_NODEID_ENTRY_MASK)
                 << bit_pos;
 
-            region_io_count++;
             break;
 
         case MOD_CMN700_MEM_REGION_TYPE_SYSCACHE:
-            /*
-             * Configure memory region
-             */
-            FWK_LOG_INFO(
-                MOD_NAME "  [0x%llx - 0x%llx] %s",
-                base,
-                region->base + region->size - 1,
-                mmap_type_name[region->type]);
-
             configure_region(
                 rnsam,
-                region_sys_count,
+                region_idx,
                 base,
                 region->size,
                 SAM_NODE_TYPE_HN_F,
                 SAM_TYPE_SYS_CACHE_GRP_REGION);
 
             /* Mark corresponding region as enabled */
-            fwk_assert(region_sys_count < MAX_SCG_COUNT);
-            scg_regions_enabled[region_sys_count] = 1;
+            fwk_assert(region_idx < MAX_SCG_COUNT);
+            ctx->scg_regions_enabled[region_idx] = 1;
+            cmn700_setup_system_cache_group_node_id(rnsam, region, region_idx);
 
-            region_sys_count++;
-
-            hnf_count_in_scg = 0;
-            for (logical_id = 0; logical_id < ctx->hnf_count; logical_id++) {
-                hnf_nodeid = get_node_id((void *)ctx->hnf_node[logical_id]);
-
-                if ((config->hnf_cal_mode) && (hnf_nodeid % 2 == 1)) {
-                    /* No need include odd node ids if cal mode is set */
-                    continue;
-                }
-
-                group = hn_nodeid_reg_bits_idx /
-                    CMN700_HNF_CACHE_GROUP_ENTRIES_PER_GROUP;
-
-                bit_pos = CMN700_HNF_CACHE_GROUP_ENTRY_BITS_WIDTH *
-                    ((hn_nodeid_reg_bits_idx %
-                      (CMN700_HNF_CACHE_GROUP_ENTRIES_PER_GROUP)));
-
-                if (is_hnf_inside_rect(hnf_node_pos[logical_id], region)) {
-                    if (config->hnf_cal_mode) {
-                        /*
-                         * If CAL mode is set, add only even numbered hnd node
-                         * to sys_cache_grp_hn_nodeid registers.
-                         */
-                        if (hnf_nodeid % 2 == 0) {
-                            rnsam->SYS_CACHE_GRP_HN_NODEID[group] +=
-                                (uint64_t)hnf_nodeid << bit_pos;
-                            rnsam->SYS_CACHE_GRP_SN_NODEID[group] +=
-                                ((uint64_t)config->snf_table[logical_id])
-                                << bit_pos;
-                            hnf_count_in_scg++;
-                            hn_nodeid_reg_bits_idx++;
-                        }
-                    } else {
-                        rnsam->SYS_CACHE_GRP_HN_NODEID[group] +=
-                            (uint64_t)hnf_nodeid << bit_pos;
-                        rnsam->SYS_CACHE_GRP_SN_NODEID[group] +=
-                            ((uint64_t)config->snf_table[logical_id])
-                            << bit_pos;
-                        hnf_count_in_scg++;
-                        hn_nodeid_reg_bits_idx++;
-                    }
-                }
-            }
-
-            rnsam->SYS_CACHE_GRP_HN_COUNT |= ((uint64_t)hnf_count_in_scg)
-                << CMN700_RNSAM_SYS_CACHE_GRP_HN_CNT_POS(region_sys_count - 1);
-
-            break;
-
-        case MOD_CMN700_REGION_TYPE_SYSCACHE_SUB:
-            FWK_LOG_INFO(
-                MOD_NAME "  [0x%llx - 0x%llx] %s",
-                base,
-                region->base + region->size - 1,
-                mmap_type_name[region->type]);
-
-            /* System cache sub-regions are handled by HN-Fs */
             break;
 
         default:
@@ -688,6 +668,53 @@ static int cmn700_setup_sam(struct cmn700_rnsam_reg *rnsam)
             return FWK_E_DATA;
         }
     }
+
+    return FWK_SUCCESS;
+}
+
+static void cmn700_print_region_info(void)
+{
+    unsigned int idx;
+    uint64_t base;
+    const struct mod_cmn700_config *config;
+    const struct mod_cmn700_mem_region_map *region;
+    struct cmn700_rnsam_reg *rnsam;
+
+    config = ctx->config;
+    FWK_LOG_INFO(MOD_NAME "Regions to be mapped:");
+    for (idx = 0; idx < config->mmap_count; idx++) {
+        region = &config->mmap_table[idx];
+        base =
+            (uint64_t)(ctx->config->chip_addr_space * chip_id) + region->base;
+        FWK_LOG_INFO(
+            MOD_NAME "  [0x%llx - 0x%llx] %s",
+            base,
+            base + region->size - 1,
+            mmap_type_name[region->type]);
+    }
+
+    FWK_LOG_INFO(MOD_NAME "SAM nodes to be configured:");
+    for (idx = 0; idx < ctx->internal_rnsam_count; idx++) {
+        rnsam = ctx->internal_rnsam_table[idx];
+        FWK_LOG_INFO(MOD_NAME "  %d", get_node_id(rnsam));
+    }
+}
+
+static int cmn700_setup_sam(struct cmn700_rnsam_reg *rnsam)
+{
+    unsigned int bit_pos;
+    unsigned int cxra_ldid;
+    unsigned int cxra_node_id;
+    unsigned int group;
+    unsigned int hnf_count;
+    unsigned int hnf_count_per_cluster;
+    unsigned int hnf_cluster_count;
+    unsigned int region_idx;
+    const struct mod_cmn700_mem_region_map *region;
+    const struct mod_cmn700_config *config = ctx->config;
+    const struct mod_cmn700_hierarchical_hashing *hier_hash_cfg;
+
+    (void)mmap_type_name;
 
     /* Do configuration for CCG Nodes */
     for (size_t idx = 0; idx < config->ccg_table_count; idx++) {
@@ -706,7 +733,7 @@ static int cmn700_setup_sam(struct cmn700_rnsam_reg *rnsam)
              */
             configure_region(
                 rnsam,
-                region_io_count,
+                ctx->region_count.io,
                 region->base,
                 region->size,
                 SAM_NODE_TYPE_CXRA,
@@ -717,10 +744,10 @@ static int cmn700_setup_sam(struct cmn700_rnsam_reg *rnsam)
              */
             cxra_ldid = config->ccg_config_table[idx].ldid;
             cxra_node_id = ctx->ccg_ra_reg_table[cxra_ldid].node_id;
-            group = region_io_count /
+            group = ctx->region_count.io /
                 CMN700_RNSAM_NON_HASH_TGT_NODEID_ENTRIES_PER_GROUP;
             bit_pos = CMN700_RNSAM_NON_HASH_TGT_NODEID_ENTRY_BITS_WIDTH *
-                (region_io_count %
+                (ctx->region_count.io %
                  CMN700_RNSAM_NON_HASH_TGT_NODEID_ENTRIES_PER_GROUP);
 
             rnsam->NON_HASH_TGT_NODEID[group] &=
@@ -729,7 +756,7 @@ static int cmn700_setup_sam(struct cmn700_rnsam_reg *rnsam)
                 (cxra_node_id & CMN700_RNSAM_NON_HASH_TGT_NODEID_ENTRY_MASK)
                 << bit_pos;
 
-            region_io_count++;
+            ctx->region_count.io++;
             break;
 
         default:
@@ -753,7 +780,8 @@ static int cmn700_setup_sam(struct cmn700_rnsam_reg *rnsam)
      */
     if (config->hnf_cal_mode) {
         for (region_idx = 0; region_idx < MAX_SCG_COUNT; region_idx++)
-            rnsam->SYS_CACHE_GRP_CAL_MODE |= scg_regions_enabled[region_idx] *
+            rnsam->SYS_CACHE_GRP_CAL_MODE |=
+                ctx->scg_regions_enabled[region_idx] *
                 (CMN700_RNSAM_SCG_HNF_CAL_MODE_EN
                  << (region_idx * CMN700_RNSAM_SCG_HNF_CAL_MODE_SHIFT));
     }
@@ -767,14 +795,14 @@ static int cmn700_setup_sam(struct cmn700_rnsam_reg *rnsam)
 
         /* Number of HN-Fs in a cluster */
         hnf_count_per_cluster =
-            (hnf_count / hnf_cluster_count) / region_sys_count;
+            (hnf_count / hnf_cluster_count) / ctx->region_count.sys;
 
         /*
          * For each SCG/HTG region, configure the hierarchical hashing mode with
          * number of clusters, hnf count per cluster, hashing address bits etc.
          * and enable hierarchical hashing for each SCG/HTG region.
          */
-        for (region_idx = 0; region_idx < region_sys_count; region_idx++) {
+        for (region_idx = 0; region_idx < ctx->region_count.sys; region_idx++) {
             rnsam->HASHED_TARGET_GRP_HASH_CNTL[region_idx] =
                 ((CMN700_RNSAM_HIERARCHICAL_HASH_EN_MASK
                   << CMN700_RNSAM_HIERARCHICAL_HASH_EN_POS) |
@@ -811,7 +839,9 @@ static int cmn700_setup_sam(struct cmn700_rnsam_reg *rnsam)
 static int cmn700_setup(void)
 {
     unsigned int rnsam_idx;
+    unsigned int region_idx;
     int status;
+    const struct mod_cmn700_config *config;
 
     if (!ctx->initialized) {
         status = cmn700_discovery();
@@ -863,7 +893,17 @@ static int cmn700_setup(void)
 
     cmn700_configure();
 
+    cmn700_print_region_info();
+
     /* Setup internal RN-SAM nodes */
+    config = ctx->config;
+    for (region_idx = 0; region_idx < config->mmap_count; region_idx++) {
+        status = cmn700_program_rnsam(&config->mmap_table[region_idx]);
+        if (status != FWK_SUCCESS) {
+            return status;
+        }
+    }
+
     for (rnsam_idx = 0; rnsam_idx < ctx->internal_rnsam_count; rnsam_idx++)
         cmn700_setup_sam(ctx->internal_rnsam_table[rnsam_idx]);
 

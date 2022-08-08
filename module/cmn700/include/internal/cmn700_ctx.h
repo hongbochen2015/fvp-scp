@@ -18,6 +18,14 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+struct cmn700_region_count {
+    /* Count of the IO regions programmed in SAM table. */
+    unsigned int io;
+
+    /* Count of the system cache regions programmed in SAM table. */
+    unsigned int sys;
+};
+
 struct cmn700_device_ctx {
     const struct mod_cmn700_config *config;
 
@@ -84,6 +92,12 @@ struct cmn700_device_ctx {
     struct mod_timer_api *timer_api;
 
     bool initialized;
+
+    /* Tracks the regions programmed in RNSAM. */
+    struct cmn700_region_count region_count;
+
+    /* Flags to indicate scg region init status. */
+    uint32_t scg_regions_enabled[MAX_SCG_COUNT];
 };
 
 #endif /* INTERNAL_CMN700_CTX_H */
