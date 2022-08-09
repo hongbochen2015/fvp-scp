@@ -234,6 +234,56 @@ uint64_t sam_encode_region_size(uint64_t size)
     return result;
 }
 
+bool is_non_hash_region_mapped(
+    struct cmn700_rnsam_reg *rnsam,
+    uint32_t region_io_count,
+    struct mod_cmn700_mem_region_map *mmap,
+    uint32_t *region_index)
+{
+    int idx;
+    uint32_t group;
+    uint32_t bit_pos;
+    uint32_t programmed_node_id;
+    volatile uint64_t *reg;
+    uint64_t lsb_addr_mask;
+
+    lsb_addr_mask =
+        get_rnsam_lsb_addr_mask(rnsam, SAM_TYPE_NON_HASH_MEM_REGION);
+
+    for (idx = region_io_count - 1; idx >= 0; idx--) {
+        reg = &rnsam->NON_HASH_MEM_REGION[idx];
+        if (mmap->base == (*reg & ~lsb_addr_mask)) {
+            group = idx / CMN700_RNSAM_NON_HASH_TGT_NODEID_ENTRIES_PER_GROUP;
+            bit_pos = CMN700_RNSAM_NON_HASH_TGT_NODEID_ENTRY_BITS_WIDTH *
+                (idx % CMN700_RNSAM_NON_HASH_TGT_NODEID_ENTRIES_PER_GROUP);
+            programmed_node_id =
+                (rnsam->NON_HASH_TGT_NODEID[group] >> bit_pos) &
+                CMN700_RNSAM_NON_HASH_TGT_NODEID_ENTRY_MASK;
+            mmap->node_id &= CMN700_RNSAM_NON_HASH_TGT_NODEID_ENTRY_MASK;
+
+            if (programmed_node_id == mmap->node_id) {
+                FWK_LOG_INFO(
+                    "Found region: %d mapped for Node: %u ",
+                    idx,
+                    mmap->node_id);
+                *region_index = idx;
+
+                return true;
+            } else {
+                FWK_LOG_ERR(
+                    "Address: 0x%llx mapped to different node id:"
+                    " %lu than expected: %u\n",
+                    mmap->base,
+                    programmed_node_id,
+                    mmap->node_id);
+                fwk_unexpected();
+            }
+        }
+    }
+
+    return false;
+}
+
 void configure_region(
     void *rnsam_reg,
     unsigned int region_idx,
