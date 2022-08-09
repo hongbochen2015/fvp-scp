@@ -963,6 +963,73 @@ static void cmn700_ccg_setup(void)
     }
 }
 
+static void update_io_region(
+    struct mod_cmn700_mem_region_map *mmap,
+    uint32_t region_idx)
+{
+    struct cmn700_rnsam_reg *rnsam;
+    uint32_t idx;
+
+    FWK_LOG_INFO(MOD_NAME "Updating region: %ld", region_idx);
+    FWK_LOG_INFO(
+        MOD_NAME "  [0x%llx - 0x%llx] %s",
+        mmap->base,
+        mmap->base + mmap->size - 1,
+        mmap_type_name[0]);
+
+    for (idx = 0; idx < ctx->internal_rnsam_count; idx++) {
+        rnsam = ctx->internal_rnsam_table[idx];
+        configure_region(
+            rnsam,
+            region_idx,
+            mmap->base,
+            mmap->size,
+            SAM_NODE_TYPE_HN_I,
+            SAM_TYPE_NON_HASH_MEM_REGION);
+    }
+}
+
+static int map_io_region(uint64_t base, size_t size, uint32_t node_id)
+{
+    int status;
+    uint32_t region_idx;
+    struct cmn700_rnsam_reg *rnsam;
+    struct mod_cmn700_mem_region_map mmap = {
+        .base = base,
+        .size = size,
+        .type = MOD_CMN700_MEM_REGION_TYPE_IO,
+        .node_id = node_id,
+    };
+
+    cmn700_rnsam_stall();
+
+    /*
+     * All the regions are identically mapped in all the RNSAMs. We can use only
+     * one to check if it is already mapped.
+     */
+    rnsam = ctx->internal_rnsam_table[0];
+    if (is_non_hash_region_mapped(
+            rnsam, ctx->region_count.io, &mmap, &region_idx)) {
+        update_io_region(&mmap, region_idx);
+    } else {
+        FWK_LOG_INFO(MOD_NAME "Mapping region:");
+        FWK_LOG_INFO(
+            MOD_NAME "  [0x%llx - 0x%llx] %s",
+            base,
+            base + size - 1,
+            mmap_type_name[0]);
+        status = cmn700_program_rnsam(&mmap);
+        if (status != FWK_SUCCESS) {
+            FWK_LOG_ERR(MOD_NAME "Region mapping failed, Status: %d", status);
+            return status;
+        }
+    }
+
+    cmn700_rnsam_unstall();
+
+    return FWK_SUCCESS;
+}
+
 /*
  * Framework handlers
  */
@@ -1099,11 +1166,35 @@ static int cmn700_process_notification(
     return FWK_SUCCESS;
 }
 
+struct mod_cmn700_memmap_rnsam_api memmap_rnsam_api = {
+    .map_io_region = map_io_region,
+};
+
+static int cmn700_process_bind_request(
+    fwk_id_t requester_id,
+    fwk_id_t id,
+    fwk_id_t api_id,
+    const void **api)
+{
+    if (api == NULL) {
+        return FWK_E_PARAM;
+    }
+
+    if (!fwk_module_is_valid_module_id(id)) {
+        return FWK_E_PARAM;
+    }
+
+    *api = &memmap_rnsam_api;
+    return FWK_SUCCESS;
+}
+
 const struct fwk_module module_cmn700 = {
     .type = FWK_MODULE_TYPE_DRIVER,
+    .api_count = MOD_CMN700_API_COUNT,
     .init = cmn700_init,
     .element_init = cmn700_device_init,
     .bind = cmn700_bind,
     .start = cmn700_start,
     .process_notification = cmn700_process_notification,
+    .process_bind_request = cmn700_process_bind_request,
 };

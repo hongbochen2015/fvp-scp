@@ -667,6 +667,25 @@ bool get_hnsam_range_comp_en_mode(void *hnf_reg);
 uint64_t sam_encode_region_size(uint64_t size);
 
 /*
+ * \brief Checks if a non-hashed region is already mapped by comparing the base
+ *        address and node id with the values programmed in the registers
+ *
+ * \param rnsam rnsam node
+ * \param region_io_count Number of region mapped
+ * \param mmap Region memory map information
+ * \param region_index Placeholder to put region index where the region is
+ *                     mapped
+ *
+ * \return true if region is found
+ * \return false if region is not found
+ */
+bool is_non_hash_region_mapped(
+    struct cmn700_rnsam_reg *rnsam,
+    uint32_t region_io_count,
+    struct mod_cmn700_mem_region_map *mmap,
+    uint32_t *region_index);
+
+/*
  * Configure a NON-HASH or SYS-CACHE memory region
  *
  * \param reg Pointer to the RNSAM register
