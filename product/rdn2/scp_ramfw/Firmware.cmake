@@ -26,6 +26,11 @@ set(SCP_ENABLE_NEWLIB_NANO FALSE)
 
 set(SCP_ENABLE_SCMI_PERF_FAST_CHANNELS TRUE)
 
+# Enable MHUv2 inband message support for RD-N2 Multichip platform
+if (SCP_PLATFORM_VARIANT STREQUAL "2")
+    set(SCP_ENABLE_INBAND_MSG_SUPPORT TRUE)
+endif()
+
 list(PREPEND SCP_MODULE_PATHS
      "${CMAKE_CURRENT_LIST_DIR}/../module/platform_system")
 list(PREPEND SCP_MODULE_PATHS
