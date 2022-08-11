@@ -8,6 +8,9 @@
 #include "config_power_domain.h"
 #include "platform_core.h"
 #include "platform_scmi.h"
+#if (PLATFORM_VARIANT == 2)
+#    include "scp_platform_transport.h"
+#endif
 #include "scp_platform_mhu.h"
 #include "scp_software_mmap.h"
 
@@ -40,7 +43,77 @@ static const struct fwk_element transport_element_table[] = {
                     0),
         }),
     },
+#if (PLATFORM_VARIANT == 2)
+    [SCP_CROSS_CHIP_TRANSPORT_IDX_0] = {
+        .name = "SCP2SCP_TRANSPORT_0",
+        .data = &((
+            struct mod_transport_channel_config) {
+            .transport_type = MOD_TRANSPORT_CHANNEL_TRANSPORT_TYPE_IN_BAND,
+            .channel_type = MOD_TRANSPORT_CHANNEL_TYPE_REQUESTER,
+            .in_band_mailbox_size = SCP_SCMI_PAYLOAD_SIZE,
+            .signal_api_id =
+                FWK_ID_API_INIT(
+                    FWK_MODULE_IDX_CMN700,
+                    0),
+            .driver_id =
+                FWK_ID_SUB_ELEMENT_INIT(
+                    FWK_MODULE_IDX_MHU2,
+                    1,
+                    0),
+            .driver_api_id =
+                FWK_ID_API_INIT(
+                    FWK_MODULE_IDX_MHU2,
+		    0),
+        }),
+    },
+    [SCP_CROSS_CHIP_TRANSPORT_IDX_1] = {
+        .name = "SCP2SCP_TRANSPORT_1",
+        .data = &((
+            struct mod_transport_channel_config) {
+            .transport_type = MOD_TRANSPORT_CHANNEL_TRANSPORT_TYPE_IN_BAND,
+            .channel_type = MOD_TRANSPORT_CHANNEL_TYPE_REQUESTER,
+            .in_band_mailbox_size = SCP_SCMI_PAYLOAD_SIZE,
+            .signal_api_id =
+                FWK_ID_API_INIT(
+                    FWK_MODULE_IDX_CMN700,
+                    0),
+            .driver_id =
+                FWK_ID_SUB_ELEMENT_INIT(
+                    FWK_MODULE_IDX_MHU2,
+                    2,
+                    0),
+            .driver_api_id =
+                FWK_ID_API_INIT(
+                    FWK_MODULE_IDX_MHU2,
+		    0),
+        }),
+    },
+    [SCP_CROSS_CHIP_TRANSPORT_IDX_2] = {
+        .name = "SCP2SCP_TRANSPORT_2",
+        .data = &((
+            struct mod_transport_channel_config) {
+            .transport_type = MOD_TRANSPORT_CHANNEL_TRANSPORT_TYPE_IN_BAND,
+            .channel_type = MOD_TRANSPORT_CHANNEL_TYPE_REQUESTER,
+            .in_band_mailbox_size = SCP_SCMI_PAYLOAD_SIZE,
+            .signal_api_id =
+                FWK_ID_API_INIT(
+                    FWK_MODULE_IDX_CMN700,
+                    0),
+            .driver_id =
+                FWK_ID_SUB_ELEMENT_INIT(
+                    FWK_MODULE_IDX_MHU2,
+                    3,
+                    0),
+            .driver_api_id =
+                FWK_ID_API_INIT(
+                    FWK_MODULE_IDX_MHU2,
+		    0),
+        }),
+    },
+    [SCP_TRANSPORT_IDX_COUNT] = { 0 },
+#else
     [SCP_PLATFORM_SCMI_SERVICE_IDX_COUNT] = { 0 },
+#endif
 };
 
 static const struct fwk_element *transport_get_element_table(fwk_id_t module_id)
