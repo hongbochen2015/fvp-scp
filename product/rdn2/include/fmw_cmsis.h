@@ -55,6 +55,11 @@ typedef enum IRQn {
     DMC5_COMBINED_ERR_INT_IRQ = 184, /* DMC5 combined error interrupt */
     DMC6_COMBINED_ERR_INT_IRQ = 186, /* DMC6 combined error interrupt */
     DMC7_COMBINED_ERR_INT_IRQ = 188, /* DMC7 combined error interrupt */
+#if (PLATFORM_VARIANT == 2)
+    MHU_SCP_SIDEBAND_RECV0_IRQ = 235, /* Inter-SCP Receiver MHU0 IRQ */
+    MHU_SCP_SIDEBAND_RECV1_IRQ = 237, /* Inter-SCP Receiver MHU1 IRQ */
+    MHU_SCP_SIDEBAND_RECV2_IRQ = 239, /* Inter-SCP Receiver MHU2 IRQ */
+#endif
 
     IRQn_MAX = INT16_MAX,
 } IRQn_Type;
