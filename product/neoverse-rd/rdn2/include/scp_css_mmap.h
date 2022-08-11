@@ -51,4 +51,16 @@
 #define PCIE_INTEG_CTRL_REG_BASE(idx) \
     (SCP_SYSTEM_ACCESS_PORT0_ADDR(0x40D00000 + (idx * 0x2000000)))
 
+#if (PLATFORM_VARIANT == 2)
+/* Cross-Chip SCP MHU send & receive frames */
+#    define SIDEBAND_MHU_SCP_SND_S_0 (0x30000000)
+#    define SIDEBAND_MHU_SCP_RCV_S_0 (0x30010000)
+
+#    define SIDEBAND_MHU_SCP_SND_S_1 (0x30020000)
+#    define SIDEBAND_MHU_SCP_RCV_S_1 (0x30030000)
+
+#    define SIDEBAND_MHU_SCP_SND_S_2 (0x30040000)
+#    define SIDEBAND_MHU_SCP_RCV_S_2 (0x30050000)
+#endif
+
 #endif /* SCP_CSS_MMAP_H */
