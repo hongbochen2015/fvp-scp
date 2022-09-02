@@ -53,7 +53,11 @@
                 .start = 0, \
                 .size = CHIP_PCIE_BUS_SIZE \
             } \
-        } \
+        }, \
+        .x4_0_base_interrupt_id = 0x0, \
+        .x4_1_base_interrupt_id = 0x10000, \
+        .x8_base_interrupt_id = 0x20000, \
+        .x16_base_interrupt_id = 0x30000, \
     }
 
 #define RD_N2_PCIE_INTEG_START_ADDR(index, base, size) (base + (size * index))

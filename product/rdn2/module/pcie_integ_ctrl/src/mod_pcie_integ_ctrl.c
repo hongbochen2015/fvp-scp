@@ -395,6 +395,7 @@ static int pcie_integ_ctrl_configure_pcie_controller(
     if (config->x4_0.valid) {
         discover_and_configure_pcie_device(
             &pcie_integ_ctrl_reg->pcie_ctrl_x4_0, &config->x4_0, &mmap->x4_0);
+        mmap->x4_0.base_interrupt_id = res_info->x4_0_base_interrupt_id;
         ecam_size += mmap->x4_0.ecam1.size;
         mmiol_size += mmap->x4_0.mmiol.size;
         mmioh_size += mmap->x4_0.mmioh.size;
@@ -404,6 +405,7 @@ static int pcie_integ_ctrl_configure_pcie_controller(
     if (config->x4_1.valid) {
         discover_and_configure_pcie_device(
             &pcie_integ_ctrl_reg->pcie_ctrl_x4_1, &config->x4_1, &mmap->x4_1);
+        mmap->x4_1.base_interrupt_id = res_info->x4_1_base_interrupt_id;
         ecam_size += mmap->x4_1.ecam1.size;
         mmiol_size += mmap->x4_1.mmiol.size;
         mmioh_size += mmap->x4_1.mmioh.size;
@@ -413,6 +415,7 @@ static int pcie_integ_ctrl_configure_pcie_controller(
     if (config->x8.valid) {
         discover_and_configure_pcie_device(
             &pcie_integ_ctrl_reg->pcie_ctrl_x8, &config->x8, &mmap->x8);
+        mmap->x8.base_interrupt_id = res_info->x8_base_interrupt_id;
         ecam_size += mmap->x8.ecam1.size;
         mmiol_size += mmap->x8.mmiol.size;
         mmioh_size += mmap->x8.mmioh.size;
@@ -422,6 +425,7 @@ static int pcie_integ_ctrl_configure_pcie_controller(
     if (config->x16.valid) {
         discover_and_configure_pcie_device(
             &pcie_integ_ctrl_reg->pcie_ctrl_x16, &config->x16, &mmap->x16);
+        mmap->x16.base_interrupt_id = res_info->x16_base_interrupt_id;
         ecam_size += mmap->x16.ecam1.size;
         mmiol_size += mmap->x16.mmiol.size;
         mmioh_size += mmap->x16.mmioh.size;

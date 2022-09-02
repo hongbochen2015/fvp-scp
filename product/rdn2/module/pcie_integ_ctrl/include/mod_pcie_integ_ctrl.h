@@ -59,6 +59,7 @@ struct mod_pcie_integ_ctrl_mmap {
     struct mod_pcie_integ_ctrl_carveout mmiol;
     struct mod_pcie_integ_ctrl_carveout mmioh;
     struct mod_pcie_integ_ctrl_carveout bus;
+    uint64_t base_interrupt_id;
 };
 
 /*!
@@ -106,6 +107,10 @@ struct mod_pcie_integ_ctrl_resource_info {
 
     /*! Memory map information for each of the root complex in IO macro. */
     struct mod_pcie_integ_ctrl_mmap mmap;
+    uint64_t x4_0_base_interrupt_id;
+    uint64_t x4_1_base_interrupt_id;
+    uint64_t x8_base_interrupt_id;
+    uint64_t x16_base_interrupt_id;
 };
 
 /*!
