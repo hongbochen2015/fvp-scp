@@ -121,6 +121,9 @@ struct mod_pcie_integ_ctrl_config {
 
     /*! Identifier of the clock this module depends on */
     fwk_id_t clock_id;
+
+    /*! ID of the node in the CMN mesh configuration */
+    unsigned int node_id;
 };
 
 /*!
