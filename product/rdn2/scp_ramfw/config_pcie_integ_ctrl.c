@@ -6,6 +6,7 @@
  */
 
 #include "clock_soc.h"
+#include "config_cmn700.h"
 #include "platform_def.h"
 #include "scp_css_mmap.h"
 #include "scp_software_mmap.h"
@@ -65,6 +66,7 @@
             .x16 = { .valid = true, .allow_ns_access = true }, \
             .clock_id = FWK_ID_ELEMENT_INIT( \
                 FWK_MODULE_IDX_CLOCK, CLOCK_IDX_INTERCONNECT), \
+            .node_id = NODE_ID_HNP##idx, \
         }) \
     }
 
