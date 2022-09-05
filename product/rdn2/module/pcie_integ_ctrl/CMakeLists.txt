@@ -17,4 +17,5 @@ target_sources(
 
 target_link_libraries (
     ${SCP_MODULE_TARGET} PRIVATE module-pcid module-apremap module-clock
-                                 module-pcie_enumeration module-system-info)
+                                 module-pcie_enumeration module-system-info
+                                 module-cmn700)
