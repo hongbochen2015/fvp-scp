@@ -6,6 +6,7 @@
  */
 
 #include "clock_soc.h"
+#include "config_cmn700.h"
 #include "platform_def.h"
 #include "scp_css_mmap.h"
 #include "scp_software_mmap.h"
@@ -64,6 +65,7 @@
             .type = MOD_PCIE_INTEG_CTRL_DEV_PCIE, \
             .x16 = { .valid = true, .allow_ns_access = true }, \
             .clock_id = FWK_ID_NONE_INIT, \
+            .node_id = NODE_ID_HNP##idx, \
         }) \
     }
 
