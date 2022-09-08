@@ -129,6 +129,10 @@ if(SCP_ENABLE_OUTBAND_MSG_SUPPORT)
     target_compile_definitions(framework PUBLIC "BUILD_HAS_OUTBAND_MSG_SUPPORT")
 endif()
 
+if(SCP_ENABLE_PCIE_MULTICHIP_SUPPORT)
+    target_compile_definitions(framework PUBLIC "BUILD_HAS_PCIE_MULTICHIP_SUPPORT")
+endif()
+
 #
 # Handle the framework logging filter level.
 #

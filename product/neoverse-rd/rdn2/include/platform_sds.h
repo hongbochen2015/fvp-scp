@@ -59,7 +59,8 @@ enum platform_sds_ram_idx {
 #define PLATFORM_SDS_RESET_SYNDROME_SIZE       4
 #define PLATFORM_SDS_FEATURE_AVAILABILITY_SIZE 4
 #define PLATFORM_SDS_PCIE_MMAP_SIZE \
-    (NUM_PCIE_INTEG_CTRL * sizeof(struct mod_pcie_integ_ctrl_ep_sds_info))
+    (PLATFORM_CHIP_COUNT * NUM_PCIE_INTEG_CTRL * \
+     sizeof(struct mod_pcie_integ_ctrl_ep_sds_info))
 
 /*
  * Max size of structure listing the MPID of the isolated CPUs.
