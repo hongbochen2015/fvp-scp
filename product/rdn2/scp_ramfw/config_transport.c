@@ -53,7 +53,7 @@ static const struct fwk_element transport_element_table[] = {
             .in_band_mailbox_size = SCP_SCMI_PAYLOAD_SIZE,
             .signal_api_id =
                 FWK_ID_API_INIT(
-                    FWK_MODULE_IDX_CMN700,
+                    FWK_MODULE_IDX_PCIE_INTEG_CTRL,
                     0),
             .driver_id =
                 FWK_ID_SUB_ELEMENT_INIT(
@@ -75,7 +75,7 @@ static const struct fwk_element transport_element_table[] = {
             .in_band_mailbox_size = SCP_SCMI_PAYLOAD_SIZE,
             .signal_api_id =
                 FWK_ID_API_INIT(
-                    FWK_MODULE_IDX_CMN700,
+                    FWK_MODULE_IDX_PCIE_INTEG_CTRL,
                     0),
             .driver_id =
                 FWK_ID_SUB_ELEMENT_INIT(
@@ -97,7 +97,7 @@ static const struct fwk_element transport_element_table[] = {
             .in_band_mailbox_size = SCP_SCMI_PAYLOAD_SIZE,
             .signal_api_id =
                 FWK_ID_API_INIT(
-                    FWK_MODULE_IDX_CMN700,
+                    FWK_MODULE_IDX_PCIE_INTEG_CTRL,
                     0),
             .driver_id =
                 FWK_ID_SUB_ELEMENT_INIT(
