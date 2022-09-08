@@ -113,6 +113,14 @@ struct mod_pcie_integ_ctrl_resource_info {
     uint64_t x4_1_base_interrupt_id;
     uint64_t x8_base_interrupt_id;
     uint64_t x16_base_interrupt_id;
+
+    /*! Transport channel IDs for cross-chip SCP communication.
+     *
+     * Each SCP has 3 transport channels for cross-chip inter-scp communication.
+     * So, the identifiers corresponding to the cross-chip transport channels,
+     * as defined in the transport module should be passed via config data.
+     */
+    fwk_id_t transport_ids[3];
 };
 
 /*!
@@ -158,6 +166,17 @@ struct mod_pcie_integ_ctrl_config {
 
     /*! Id of the IO Macro block */
     uint64_t hostbridge_id;
+};
+
+/*!
+ * \brief Indices of the interfaces exposed by the module.
+ */
+enum mod_pcie_integ_ctrl_api_idx {
+    /*! API index for the driver interface of the TRANSPORT module */
+    MOD_PCIE_INTEG_CTRL_API_IDX_TRANSPORT,
+
+    /*! Number of exposed interfaces */
+    MOD_PCIE_INTEG_CTRL_API_COUNT,
 };
 
 /*!
