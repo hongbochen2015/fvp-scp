@@ -14,6 +14,10 @@
 
 #include <mod_pcie_integ_ctrl.h>
 
+#if (PLATFORM_VARIANT == 2)
+#    include <scp_platform_transport.h>
+#endif
+
 #include <fwk_id.h>
 #include <fwk_module.h>
 #include <fwk_module_idx.h>
@@ -33,6 +37,26 @@
 #define CHIP1_PCIE_MMIOL_BASE (CHIP0_PCIE_MMIOL_BASE + CHIP_PCIE_MMIOL_SIZE)
 #define CHIP2_PCIE_MMIOL_BASE (CHIP1_PCIE_MMIOL_BASE + CHIP_PCIE_MMIOL_SIZE)
 #define CHIP3_PCIE_MMIOL_BASE (CHIP2_PCIE_MMIOL_BASE + CHIP_PCIE_MMIOL_SIZE)
+
+#if (PLATFORM_VARIANT == 2)
+#    define TRANSPORT_IDS \
+        { \
+            FWK_ID_ELEMENT_INIT( \
+                FWK_MODULE_IDX_TRANSPORT, SCP_CROSS_CHIP_TRANSPORT_IDX_0), \
+                FWK_ID_ELEMENT_INIT( \
+                    FWK_MODULE_IDX_TRANSPORT, SCP_CROSS_CHIP_TRANSPORT_IDX_1), \
+                FWK_ID_ELEMENT_INIT( \
+                    FWK_MODULE_IDX_TRANSPORT, SCP_CROSS_CHIP_TRANSPORT_IDX_2), \
+        }
+#else
+#    define TRANSPORT_IDS \
+        { \
+            { \
+                0 \
+            } \
+        }
+#endif
+
 #define CHIP_MEMMAP(idx) \
     { \
         .chip_address_space = CHIP_ADDRESS_SPACE_SIZE, \
@@ -58,6 +82,7 @@
         .x4_1_base_interrupt_id = 0x10000, \
         .x8_base_interrupt_id = 0x20000, \
         .x16_base_interrupt_id = 0x30000, \
+        .transport_ids = TRANSPORT_IDS \
     }
 
 #define RD_N2_PCIE_INTEG_START_ADDR(index, base, size) (base + (size * index))
@@ -144,6 +169,16 @@ static const struct fwk_element pcie_integ_ctrl_element_table[] = {
 
 static const struct mod_pcie_integ_ctrl_resource_info resource_info[] = {
     CHIP_MEMMAP(0),
+/*
+ * Keep the basic memory map regions identical. The module during runtime
+ * will detect the chip number and update the translation fields
+ * accordingly.
+ */
+#if (PLATFORM_VARIANT == 2)
+    CHIP_MEMMAP(0),
+    CHIP_MEMMAP(0),
+    CHIP_MEMMAP(0),
+#endif
     { 0 }
 };
 

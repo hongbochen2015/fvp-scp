@@ -11,6 +11,8 @@
 #include "pcie_integ_ctrl_reg.h"
 #include "platform_core.h"
 
+#include <scp_platform_transport.h>
+
 #include <mod_apremap.h>
 #include <mod_clock.h>
 #include <mod_cmn700.h>
@@ -18,8 +20,10 @@
 #include <mod_pcie_integ_ctrl.h>
 #include <mod_sds.h>
 #include <mod_system_info.h>
+#include <mod_transport.h>
 
 #include <fwk_assert.h>
+#include <fwk_core.h>
 #include <fwk_event.h>
 #include <fwk_id.h>
 #include <fwk_log.h>
@@ -30,6 +34,24 @@
 #include <fwk_status.h>
 
 #define MOD_NAME "[PCIE_INTEG_CTRL] "
+
+#define PCIE_INTEG_CTRL_MESSAGE_TYPE_SHIFT 28
+#define PCIE_INTEG_CTRL_MESSAGE_ID_MASK \
+    ((1U << PCIE_INTEG_CTRL_MESSAGE_TYPE_SHIFT) - 1)
+
+/*!
+ * \brief PCIe integ ctrl notification indices.
+ */
+enum mod_pcie_integ_ctrl_event_idx {
+    /*! Main SCP is ready to receive data. */
+    MOD_PCIE_INTEG_CTRL_EVENT_IDX_MASTER_SCP_READY,
+
+    /*! Data received from the remote SCPs. */
+    MOD_PCIE_INTEG_CTRL_EVENT_IDX_RECEIVED_PCIE_DATA,
+
+    /*! Number of defined notifications. */
+    MOD_PCIE_INTEG_CTRL_EVENT_IDX_COUNT
+};
 
 /* Module context. */
 struct mod_pcie_integ_ctrl_ctx {
@@ -65,12 +87,14 @@ struct mod_pcie_integ_ctrl_ctx {
      * for each integration controller present on the system.
      */
     struct mod_pcie_integ_ctrl_ep_sds_info *sds_info;
+
+    const struct mod_transport_firmware_api *transport_api;
 };
 
 static struct mod_pcie_integ_ctrl_ctx pcie_integ_ctrl_ctx;
 
 static int pcie_integ_ctrl_update_sds(
-    int index,
+    struct mod_pcie_integ_ctrl_ep_sds_info *sds_info,
     const struct mod_pcie_integ_ctrl_config *config)
 {
     int status;
@@ -79,7 +103,7 @@ static int pcie_integ_ctrl_update_sds(
     status = pcie_integ_ctrl_ctx.sds_api->struct_write(
         config->sds_struct_id,
         offset,
-        &pcie_integ_ctrl_ctx.sds_info[index],
+        sds_info,
         sizeof(struct mod_pcie_integ_ctrl_ep_sds_info));
     offset += sizeof(struct mod_pcie_integ_ctrl_ep_sds_info);
     return status;
@@ -581,7 +605,11 @@ static int pcie_integ_ctrl_start(fwk_id_t id)
 
 static int pcie_integ_ctrl_bind(fwk_id_t id, unsigned int round)
 {
+    struct mod_pcie_integ_ctrl_resource_info *res_info;
+    fwk_id_t transport_api_id;
+    uint32_t chip_id;
     int status;
+    int idx;
 
     status = fwk_module_bind(
         FWK_ID_MODULE(FWK_MODULE_IDX_APREMAP),
@@ -630,8 +658,258 @@ static int pcie_integ_ctrl_bind(fwk_id_t id, unsigned int round)
             &pcie_integ_ctrl_ctx.sds_api);
     }
 
+#if (BUILD_HAS_PCIE_MULTICHIP_SUPPORT)
+    chip_id = pcie_integ_ctrl_ctx.system_info->chip_id;
+    res_info = &pcie_integ_ctrl_ctx.resource_info[chip_id];
+    if ((round == 0) && (fwk_id_is_type(id, FWK_ID_TYPE_MODULE))) {
+        transport_api_id = FWK_ID_API(
+            FWK_MODULE_IDX_TRANSPORT, MOD_TRANSPORT_API_IDX_FIRMWARE);
+
+        status = fwk_module_bind(
+            res_info->transport_ids[0],
+            transport_api_id,
+            &pcie_integ_ctrl_ctx.transport_api);
+        if (status != FWK_SUCCESS) {
+            return status;
+        }
+
+        for (idx = 1; idx < (SCP_TRANSPORT_IDX_COUNT - 1); idx++) {
+            status = fwk_module_bind(
+                res_info->transport_ids[idx],
+                transport_api_id,
+                &pcie_integ_ctrl_ctx.transport_api);
+            if (status != FWK_SUCCESS) {
+                return status;
+            }
+        }
+    }
+#else
+    /* Initialize to keep cpp check happy. */
+    chip_id = 0;
+    res_info = NULL;
+    transport_api_id = FWK_ID_API(0, 0);
+    idx = 0;
+    (void)chip_id;
+    (void)res_info;
+    (void)transport_api_id;
+    (void)idx;
+#endif // BUILD_HAS_PCIE_MULTICHIP_SUPPORT
+
     return status;
 }
+
+#if (BUILD_HAS_PCIE_MULTICHIP_SUPPORT)
+static int pcie_integ_ctrl_signal_error(fwk_id_t channel_id)
+{
+    FWK_LOG_INFO("[PCIE_INTEG_CTRL] ## %d ##\n", __LINE__);
+    return FWK_SUCCESS;
+}
+
+volatile bool primary_scp_is_ready;
+
+static int pcie_integ_ctrl_add_primary_scp_ready_event(fwk_id_t id)
+{
+    struct fwk_event_light primary_scp_ready_event = {
+        .id = FWK_ID_EVENT(
+            FWK_MODULE_IDX_PCIE_INTEG_CTRL,
+            MOD_PCIE_INTEG_CTRL_EVENT_IDX_MASTER_SCP_READY),
+        .source_id = FWK_ID_MODULE(FWK_MODULE_IDX_PCIE_INTEG_CTRL),
+        .target_id = id
+    };
+
+    return fwk_put_event(&primary_scp_ready_event);
+}
+
+static int pcie_integ_ctrl_transmit(
+    fwk_id_t channel_id,
+    uint8_t type,
+    fwk_id_t id,
+    void *payload,
+    size_t size)
+{
+    uint32_t message_header;
+
+    /*
+     * Program a header that looks like below:
+     *
+     * b'31  28|27                 0
+     *    --------------------------
+     *   | 0xf |     target id     |
+     *    --------------------------
+     */
+    message_header = (type << PCIE_INTEG_CTRL_MESSAGE_TYPE_SHIFT) | id.value;
+
+    /* Transmit the data over the transport channel */
+    return pcie_integ_ctrl_ctx.transport_api->transmit(
+        channel_id, message_header, payload, size, true);
+}
+
+static int pcie_integ_ctrl_transmit_sds(
+    fwk_id_t id,
+    struct mod_pcie_integ_ctrl_ep_sds_info *sds_info,
+    size_t size)
+{
+    fwk_id_t channel_id;
+
+    channel_id = FWK_ID_ELEMENT(
+        FWK_MODULE_IDX_TRANSPORT, SCP_CROSS_CHIP_TRANSPORT_IDX_0);
+    /* Transmit the SDS data over the transport channel */
+    return pcie_integ_ctrl_transmit(
+        channel_id,
+        MOD_PCIE_INTEG_CTRL_EVENT_IDX_RECEIVED_PCIE_DATA,
+        id,
+        sds_info,
+        size);
+}
+
+static int pcie_integ_ctrl_transmit_scp_ready(fwk_id_t id)
+{
+    fwk_id_t channel_id;
+    int idx;
+    int status;
+
+    for (idx = SCP_CROSS_CHIP_TRANSPORT_IDX_0; idx < SCP_TRANSPORT_IDX_COUNT;
+         idx++) {
+        channel_id = FWK_ID_ELEMENT(FWK_MODULE_IDX_TRANSPORT, idx);
+        status = pcie_integ_ctrl_transmit(
+            channel_id,
+            MOD_PCIE_INTEG_CTRL_EVENT_IDX_MASTER_SCP_READY,
+            id,
+            NULL,
+            0);
+        if (status != FWK_SUCCESS) {
+            return status;
+        }
+    }
+
+    return FWK_SUCCESS;
+}
+
+static int pcie_integ_ctrl_signal_message(fwk_id_t channel_id)
+{
+    const struct mod_pcie_integ_ctrl_config *config;
+    struct mod_pcie_integ_ctrl_ep_sds_info *payload;
+    struct mod_pcie_integ_ctrl_resource_info *res_info;
+    fwk_id_t id;
+    fwk_id_t transport_id;
+    size_t size;
+    uint32_t chip_id;
+    uint32_t idx, offset;
+    uint32_t message_header;
+    uint32_t type;
+    int status;
+
+    chip_id = pcie_integ_ctrl_ctx.system_info->chip_id;
+    res_info = &pcie_integ_ctrl_ctx.resource_info[chip_id];
+
+    if (pcie_integ_ctrl_ctx.system_info->multi_chip_mode) {
+        for (idx = 0; idx < (SCP_TRANSPORT_IDX_COUNT - 1); idx++) {
+            transport_id = res_info->transport_ids[idx];
+            FWK_LOG_INFO("transport_id: %s\n", FWK_ID_STR(transport_id));
+            status = pcie_integ_ctrl_ctx.transport_api->get_message_header(
+                transport_id, &message_header);
+            if (status != FWK_SUCCESS) {
+                continue;
+            }
+
+            FWK_LOG_INFO("[PCIE INTEG] received non-scmi message! \n");
+            FWK_LOG_INFO(
+                "[PCIE INTEG] message_header: 0x%lx\n", message_header);
+
+            type = message_header >> PCIE_INTEG_CTRL_MESSAGE_TYPE_SHIFT;
+            id = (fwk_id_t)(message_header & PCIE_INTEG_CTRL_MESSAGE_ID_MASK);
+
+            if (type == MOD_PCIE_INTEG_CTRL_EVENT_IDX_MASTER_SCP_READY) {
+                status = pcie_integ_ctrl_add_primary_scp_ready_event(id);
+                if (status != FWK_SUCCESS) {
+                    return status;
+                }
+            } else if (
+                type == MOD_PCIE_INTEG_CTRL_EVENT_IDX_RECEIVED_PCIE_DATA &&
+                pcie_integ_ctrl_ctx.system_info->chip_id == 0) {
+                status = pcie_integ_ctrl_ctx.transport_api->get_payload(
+                    transport_id, (const void **)&payload, &size);
+                if (status != FWK_SUCCESS) {
+                    return status;
+                }
+
+                FWK_LOG_INFO("[PCIE INTEG] payload size: %u\n", size);
+                if (size != 0) {
+                    for (offset = 0; offset < size / sizeof(uint64_t); offset++)
+                        FWK_LOG_INFO(
+                            "[PCIE INTEG] payload: 0x%llx \n",
+                            *((uint64_t *)payload + offset));
+                }
+
+                config = get_config(id);
+                if (config->type == MOD_PCIE_INTEG_CTRL_DEV_PCIE) {
+                    status = pcie_integ_ctrl_update_sds(payload, config);
+                    if (status != FWK_SUCCESS) {
+                        return status;
+                    }
+                }
+
+                pcie_integ_ctrl_ctx.transport_api
+                    ->release_transport_channel_lock(transport_id);
+                break;
+            } else {
+                return FWK_E_ACCESS;
+            }
+        }
+    }
+
+    return FWK_SUCCESS;
+}
+
+struct mod_transport_firmware_signal_api pcie_integ_ctrl_from_transport_api = {
+    .signal_error = pcie_integ_ctrl_signal_error,
+    .signal_message = pcie_integ_ctrl_signal_message,
+};
+
+static int pcie_integ_ctrl_process_bind_request(
+    fwk_id_t source_id,
+    fwk_id_t target_id,
+    fwk_id_t api_id,
+    const void **api)
+{
+    struct mod_pcie_integ_ctrl_resource_info *res_info;
+    uint32_t chip_id;
+
+    chip_id = pcie_integ_ctrl_ctx.system_info->chip_id;
+    res_info = &pcie_integ_ctrl_ctx.resource_info[chip_id];
+
+    if ((!fwk_id_is_equal(res_info->transport_ids[0], source_id)) &&
+        (!fwk_id_is_equal(res_info->transport_ids[1], source_id)) &&
+        (!fwk_id_is_equal(res_info->transport_ids[2], source_id))) {
+        fwk_unexpected();
+        return FWK_E_ACCESS;
+    }
+
+    *api = &pcie_integ_ctrl_from_transport_api;
+    FWK_LOG_INFO("[PLATFORM_SYSTEM] returned api to transport module!\n");
+
+    return FWK_SUCCESS;
+}
+
+static int pcie_integ_ctrl_event_handler(
+    const struct fwk_event *event,
+    struct fwk_event *resp)
+{
+    const struct mod_pcie_integ_ctrl_config *config;
+    int index;
+
+    index = fwk_id_get_element_idx(event->target_id);
+    config = get_config(event->target_id);
+    if (config->type == MOD_PCIE_INTEG_CTRL_DEV_PCIE) {
+        return pcie_integ_ctrl_transmit_sds(
+            event->target_id,
+            &pcie_integ_ctrl_ctx.sds_info[index],
+            sizeof(struct mod_pcie_integ_ctrl_ep_sds_info));
+    }
+
+    return FWK_SUCCESS;
+}
+#endif // BUILD_HAS_PCIE_MULTICHIP_SUPPORT
 
 static int pcie_integ_ctrl_process_notification(
     const struct fwk_event *event,
@@ -639,17 +917,30 @@ static int pcie_integ_ctrl_process_notification(
 {
     const struct mod_pcie_integ_ctrl_config *config;
     struct clock_notification_params *params;
-    int status;
+    int status, index;
 
     fwk_assert(fwk_id_is_type(event->target_id, FWK_ID_TYPE_ELEMENT));
 
     if (fwk_id_is_equal(event->id, mod_sds_notification_id_initialized)) {
         config = get_config(event->target_id);
+        index = fwk_id_get_element_idx(event->target_id);
         if (config->type == MOD_PCIE_INTEG_CTRL_DEV_PCIE) {
-            status = pcie_integ_ctrl_update_sds(
-                fwk_id_get_element_idx(event->target_id), config);
-            if (status != FWK_SUCCESS) {
-                return status;
+            /*
+             * Chip #0 SCP updates the SDS, and later consolidate
+             * the remaining PCIe mmap into the SDS region.
+             */
+            if (pcie_integ_ctrl_ctx.system_info->chip_id == 0) {
+                status = pcie_integ_ctrl_update_sds(
+                    &pcie_integ_ctrl_ctx.sds_info[index], config);
+                if (status != FWK_SUCCESS) {
+                    return status;
+                }
+#if (BUILD_HAS_PCIE_MULTICHIP_SUPPORT)
+                status = pcie_integ_ctrl_transmit_scp_ready(event->target_id);
+                if (status != FWK_SUCCESS) {
+                    return status;
+                }
+#endif // BUILD_HAS_PCIE_MULTICHIP_SUPPORT
             }
         }
         /* Unsubscribe to the notification */
@@ -684,6 +975,12 @@ const struct fwk_module module_pcie_integ_ctrl = {
     .init = pcie_integ_ctrl_init,
     .element_init = pcie_integ_ctrl_element_init,
     .bind = pcie_integ_ctrl_bind,
+#if (BUILD_HAS_PCIE_MULTICHIP_SUPPORT)
+    .api_count = MOD_PCIE_INTEG_CTRL_API_COUNT,
+    .process_bind_request = pcie_integ_ctrl_process_bind_request,
+    .event_count = MOD_PCIE_INTEG_CTRL_EVENT_IDX_COUNT,
+    .process_event = pcie_integ_ctrl_event_handler,
+#endif // BUILD_HAS_PCIE_MULTICHIP_SUPPORT
     .start = pcie_integ_ctrl_start,
     .process_notification = pcie_integ_ctrl_process_notification,
 };
