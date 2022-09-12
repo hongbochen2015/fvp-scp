@@ -104,7 +104,7 @@
 
 #if (PLATFORM_VARIANT == 0 || PLATFORM_VARIANT == 3)
 #    define NON_PCIE_IO_MACRO_REG_BASE PCIE_INTEG_CTRL_REG_BASE(4)
-#elif (PLATFORM_VARIANT == 1) || (PLATFORM_VARIANT == 2)
+#elif (PLATFORM_VARIANT == 1) || (PLATFORM_VARIANT == 2) /* RD-N2 Cfg1 and RD-N2-Cfg2 */
 #    define NON_PCIE_IO_MACRO_REG_BASE PCIE_INTEG_CTRL_REG_BASE(1)
 #endif
 
@@ -118,6 +118,7 @@ static const struct fwk_element pcie_integ_ctrl_element_table[] = {
 
     IO_MACRO_PCIE_ELEMENT_CONFIG(3),
 #endif
+
     {
         .name = "Non-PCIe IO Macro",
         .data = &((struct mod_pcie_integ_ctrl_config) {
