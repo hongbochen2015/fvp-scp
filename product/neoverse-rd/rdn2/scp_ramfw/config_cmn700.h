@@ -78,6 +78,8 @@
 #    define NODE_ID_HNP3 0x16a
 #    define NODE_ID_SBSX 196
 
+#    define NODE_ID_NON_PCIE_IO_MACRO NODE_ID_HNP1
+
 #    define MESH_SIZE_X 6
 #    define MESH_SIZE_Y 6
 
