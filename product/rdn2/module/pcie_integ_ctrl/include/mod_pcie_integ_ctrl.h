@@ -79,6 +79,7 @@ struct mod_pcie_integ_ctrl_ep_mmap {
 struct mod_pcie_integ_ctrl_ep_sds_info {
     struct mod_pcie_integ_ctrl_ep_mmap mmap;
     uint64_t segment;
+    uint64_t hostbridge_id;
 };
 
 /*!
@@ -153,6 +154,9 @@ struct mod_pcie_integ_ctrl_config {
      * Identifier of the SDS structure to place PCIE mmap info.
      */
     uint32_t sds_struct_id;
+
+    /*! Id of the IO Macro block */
+    uint64_t hostbridge_id;
 };
 
 /*!

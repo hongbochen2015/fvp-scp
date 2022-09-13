@@ -73,6 +73,7 @@
                 FWK_MODULE_IDX_CLOCK, CLOCK_IDX_INTERCONNECT), \
             .node_id = NODE_ID_HNP##idx, \
             .sds_struct_id = PLATFORM_SDS_PCIE_MMAP, \
+            .hostbridge_id = idx, \
         }) \
     }
 
