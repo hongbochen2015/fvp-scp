@@ -72,6 +72,7 @@
             .clock_id = FWK_ID_NONE_INIT, \
             .node_id = NODE_ID_HNP##idx, \
             .sds_struct_id = PLATFORM_SDS_PCIE_MMAP, \
+            .hostbridge_id = idx, \
         }) \
     }
 
