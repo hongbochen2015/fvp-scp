@@ -9,6 +9,7 @@
  */
 
 #include "pcie_integ_ctrl_reg.h"
+#include "platform_core.h"
 
 #include <mod_apremap.h>
 #include <mod_clock.h>
@@ -375,6 +376,12 @@ static int pcie_integ_ctrl_configure_pcie_controller(
     pcie_integ_ctrl_reg = (struct pcie_ctrl_reg *)(config->reg_base);
     struct mod_pcie_integ_ctrl_ep_mmap *mmap =
         &pcie_integ_ctrl_ctx.sds_info[index].mmap;
+
+    /*
+     * Update hostbridge ID in the config. This is used to map IO macro to the
+     * SMMU node.
+     */
+    pcie_integ_ctrl_ctx.sds_info[index].hostbridge_id = config->hostbridge_id;
 
     pcie_integ_ctrl_ctx.sds_info[index].segment =
         pcie_integ_ctrl_ctx.system_info->chip_id;
