@@ -80,6 +80,7 @@ struct mod_pcie_integ_ctrl_ep_sds_info {
     struct mod_pcie_integ_ctrl_ep_mmap mmap;
     uint64_t segment;
     uint64_t hostbridge_id;
+    uint64_t translation;
 };
 
 /*!

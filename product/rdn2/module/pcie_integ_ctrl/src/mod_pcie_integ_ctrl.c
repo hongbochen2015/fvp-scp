@@ -385,6 +385,9 @@ static int pcie_integ_ctrl_configure_pcie_controller(
 
     pcie_integ_ctrl_ctx.sds_info[index].segment =
         pcie_integ_ctrl_ctx.system_info->chip_id;
+
+    pcie_integ_ctrl_ctx.sds_info[index].translation =
+        pcie_integ_ctrl_ctx.system_info->chip_id * res_info->chip_address_space;
     status = map_region_in_cmn700(
         res_info->mmap.ecam1.start, res_info->mmap.ecam1.size, config->node_id);
     if (status != FWK_SUCCESS) {
