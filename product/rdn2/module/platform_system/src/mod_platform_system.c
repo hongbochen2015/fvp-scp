@@ -17,6 +17,7 @@
 
 #include <mod_apremap.h>
 #include <mod_clock.h>
+#include <mod_pcie_integ_ctrl.h>
 #include <mod_platform_system.h>
 #include <mod_power_domain.h>
 #include <mod_ppu_v1.h>
@@ -480,23 +481,19 @@ static int platform_system_start(fwk_id_t id)
      */
     if (chip_id == primary_chip) {
         /*
-         * Subscribe to interconnect clock state change notification to
-         * to power up the first application core.
-         */
-        status = fwk_notification_subscribe(
-            mod_clock_notification_id_state_changed,
-            FWK_ID_ELEMENT(FWK_MODULE_IDX_CLOCK, CLOCK_IDX_INTERCONNECT),
-            id);
-        if (status != FWK_SUCCESS) {
-            return status;
-        }
-
-        /*
          * Subscribe to the SDS initialized notification so we can correctly let
          * the PSCI agent know that the SCMI stack is initialized.
          */
         status = fwk_notification_subscribe(
             mod_sds_notification_id_initialized, fwk_module_id_sds, id);
+        if (status != FWK_SUCCESS) {
+            return status;
+        }
+
+        status = fwk_notification_subscribe(
+            mod_pcie_integ_ctrl_notification_sds_updated,
+            fwk_module_id_pcie_integ_ctrl,
+            id);
         if (status != FWK_SUCCESS) {
             return status;
         }
@@ -742,17 +739,51 @@ static int platform_system_process_event(
     return status;
 }
 
+static int enable_primary_cpu(void)
+{
+    int status;
+    struct mod_pd_restricted_api *mod_pd_restricted_api;
+    uint8_t boot_cpu;
+    fwk_id_t cpu_id;
+
+    /*
+     * Initialize primary core when the system is initialized for the first
+     * time only
+     */
+    FWK_LOG_INFO("[PLATFORM SYSTEM] Powering up the boot cpu...");
+    boot_cpu =
+        platform_calc_core_pos(platform_system_ctx.config->primary_cpu_mpid) %
+        MAX_PE_PER_CHIP;
+    cpu_id = FWK_ID_ELEMENT(FWK_MODULE_IDX_POWER_DOMAIN, boot_cpu);
+
+    mod_pd_restricted_api = platform_system_ctx.mod_pd_restricted_api;
+
+    status = mod_pd_restricted_api->set_state(
+        cpu_id,
+        false,
+        MOD_PD_COMPOSITE_STATE(
+            MOD_PD_LEVEL_2,
+            0,
+            MOD_PD_STATE_ON,
+            MOD_PD_STATE_ON,
+            MOD_PD_STATE_ON));
+
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR("[PLATFORM SYSTEM] Failed to power up the boot cpu");
+        return status;
+    }
+
+    return FWK_SUCCESS;
+}
+
 int platform_system_process_notification(
     const struct fwk_event *event,
     struct fwk_event *resp_event)
 {
     int status;
-    struct clock_notification_params *params;
     struct mod_pd_restricted_api *mod_pd_restricted_api;
     static unsigned int scmi_notification_count = 0;
     static bool sds_notification_received = false;
-    uint8_t boot_cpu;
-    fwk_id_t cpu_id;
 
     /* Event for checking power domain status */
     struct fwk_event_light check_pd_off_event = {
@@ -762,47 +793,7 @@ int platform_system_process_notification(
 
     fwk_assert(fwk_id_is_type(event->target_id, FWK_ID_TYPE_MODULE));
 
-    if (fwk_id_is_equal(event->id, mod_clock_notification_id_state_changed)) {
-        params = (struct clock_notification_params *)event->params;
-
-        /*
-         * Initialize primary core when the system is initialized for the first
-         * time only
-         */
-        if (params->new_state == MOD_CLOCK_STATE_RUNNING) {
-            FWK_LOG_INFO("[PLATFORM SYSTEM] Powering up the boot cpu...");
-
-            boot_cpu = platform_calc_core_pos(
-                           platform_system_ctx.config->primary_cpu_mpid) %
-                MAX_PE_PER_CHIP;
-            cpu_id = FWK_ID_ELEMENT(FWK_MODULE_IDX_POWER_DOMAIN, boot_cpu);
-
-            mod_pd_restricted_api = platform_system_ctx.mod_pd_restricted_api;
-
-            status = mod_pd_restricted_api->set_state(
-                cpu_id,
-                false,
-                MOD_PD_COMPOSITE_STATE(
-                    MOD_PD_LEVEL_2,
-                    0,
-                    MOD_PD_STATE_ON,
-                    MOD_PD_STATE_ON,
-                    MOD_PD_STATE_ON));
-
-            if (status != FWK_SUCCESS) {
-                FWK_LOG_ERR(
-                    "[PLATFORM SYSTEM] Failed to power up the boot cpu");
-                return status;
-            }
-
-            /* Unsubscribe to the notification */
-            return fwk_notification_unsubscribe(
-                event->id, event->source_id, event->target_id);
-        }
-
-        return FWK_SUCCESS;
-    } else if (fwk_id_is_equal(
-                   event->id, mod_pd_notification_id_pre_warm_reset)) {
+    if (fwk_id_is_equal(event->id, mod_pd_notification_id_pre_warm_reset)) {
         /*
          * Notification handler for warm reset.
          *
@@ -836,6 +827,13 @@ int platform_system_process_notification(
     } else if (fwk_id_is_equal(
                    event->id, mod_sds_notification_id_initialized)) {
         sds_notification_received = true;
+    } else if (fwk_id_is_equal(
+                   event->id, mod_pcie_integ_ctrl_notification_sds_updated)) {
+        status = enable_primary_cpu();
+        if (status != FWK_SUCCESS) {
+            FWK_LOG_ERR("[PLATFORM SYSTEM] Failed to enable boot cpu");
+            return status;
+        }
     } else {
         return FWK_E_PARAM;
     }

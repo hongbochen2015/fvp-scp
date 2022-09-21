@@ -89,9 +89,22 @@ struct mod_pcie_integ_ctrl_ctx {
     struct mod_pcie_integ_ctrl_ep_sds_info *sds_info;
 
     const struct mod_transport_firmware_api *transport_api;
+
+    /* Counter for SDS data received from the remote chip. */
+    uint32_t sds_update_count;
 };
 
 static struct mod_pcie_integ_ctrl_ctx pcie_integ_ctrl_ctx;
+
+static int pcie_integ_ctrl_send_sds_updated_notification(void)
+{
+    struct fwk_event notification_event = { 0 };
+    unsigned int notification_count;
+
+    notification_event.id = mod_pcie_integ_ctrl_notification_sds_updated;
+    notification_event.source_id = fwk_module_id_pcie_integ_ctrl;
+    return fwk_notification_notify(&notification_event, &notification_count);
+}
 
 static int pcie_integ_ctrl_update_sds(
     struct mod_pcie_integ_ctrl_ep_sds_info *sds_info,
@@ -847,6 +860,15 @@ static int pcie_integ_ctrl_signal_message(fwk_id_t channel_id)
                     if (status != FWK_SUCCESS) {
                         return status;
                     }
+                    pcie_integ_ctrl_ctx.sds_update_count++;
+                    if (pcie_integ_ctrl_ctx.sds_update_count ==
+                        (SCP_TRANSPORT_IDX_COUNT - 1)) {
+                        status =
+                            pcie_integ_ctrl_send_sds_updated_notification();
+                        if (status != FWK_SUCCESS) {
+                            return status;
+                        }
+                    }
                 }
 
                 pcie_integ_ctrl_ctx.transport_api
@@ -918,6 +940,7 @@ static int pcie_integ_ctrl_process_notification(
     const struct mod_pcie_integ_ctrl_config *config;
     struct clock_notification_params *params;
     int status, index;
+    int element_count;
 
     fwk_assert(fwk_id_is_type(event->target_id, FWK_ID_TYPE_ELEMENT));
 
@@ -939,6 +962,22 @@ static int pcie_integ_ctrl_process_notification(
                 status = pcie_integ_ctrl_transmit_scp_ready(event->target_id);
                 if (status != FWK_SUCCESS) {
                     return status;
+                }
+                element_count = 0;
+                (void)element_count;
+#else
+                element_count =
+                    fwk_module_get_element_count(fwk_module_id_pcie_integ_ctrl);
+                /*
+                 * Subtract element count with 2.
+                 *   1 for adjusting the index.
+                 *   1 for removing non pcie io macro.
+                 */
+                if ((element_count - 2) == index) {
+                    status = pcie_integ_ctrl_send_sds_updated_notification();
+                    if (status != FWK_SUCCESS) {
+                        return status;
+                    }
                 }
 #endif // BUILD_HAS_PCIE_MULTICHIP_SUPPORT
             }
@@ -982,5 +1021,7 @@ const struct fwk_module module_pcie_integ_ctrl = {
     .process_event = pcie_integ_ctrl_event_handler,
 #endif // BUILD_HAS_PCIE_MULTICHIP_SUPPORT
     .start = pcie_integ_ctrl_start,
+    .notification_count =
+        (unsigned int)MOD_PCIE_INTEG_CTRL_NOTIFICATION_IDX_COUNT,
     .process_notification = pcie_integ_ctrl_process_notification,
 };
