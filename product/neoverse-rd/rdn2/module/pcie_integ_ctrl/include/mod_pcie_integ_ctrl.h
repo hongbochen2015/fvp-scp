@@ -13,6 +13,7 @@
 #define MOD_PCIE_INTEG_CTRL_H
 
 #include <fwk_id.h>
+#include <fwk_module_idx.h>
 
 #include <stddef.h>
 #include <stdint.h>
@@ -167,6 +168,26 @@ struct mod_pcie_integ_ctrl_config {
     /*! Id of the IO Macro block */
     uint64_t hostbridge_id;
 };
+
+/*!
+ * \brief PCIe Integ ctrl notification indices.
+ */
+enum mod_pcie_integ_ctrl_notification_idx {
+    /*! The SDS region has been updated */
+    MOD_PCIE_INTEG_CTRL_NOTIFICATION_IDX_SDS_UPDATED,
+
+    /*! Number of defined notifications */
+    MOD_PCIE_INTEG_CTRL_NOTIFICATION_IDX_COUNT
+};
+
+/*!
+ * \brief Identifier for the ::MOD_SDS_NOTIFICATION_IDX_INITIALIZED
+ *     notification.
+ */
+static const fwk_id_t mod_pcie_integ_ctrl_notification_sds_updated =
+    FWK_ID_NOTIFICATION_INIT(
+        FWK_MODULE_IDX_PCIE_INTEG_CTRL,
+        MOD_PCIE_INTEG_CTRL_NOTIFICATION_IDX_SDS_UPDATED);
 
 /*!
  * \brief Indices of the interfaces exposed by the module.
