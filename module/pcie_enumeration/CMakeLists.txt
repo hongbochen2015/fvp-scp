@@ -14,3 +14,6 @@ target_include_directories(
 target_sources(
     ${SCP_MODULE_TARGET}
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/mod_pcie_enumeration.c")
+
+target_link_libraries (
+    ${SCP_MODULE_TARGET} PRIVATE module-cxl)
