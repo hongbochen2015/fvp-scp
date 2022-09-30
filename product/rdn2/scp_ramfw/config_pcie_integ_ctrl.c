@@ -87,13 +87,16 @@
 
 #define RD_N2_PCIE_INTEG_START_ADDR(index, base, size) (base + (size * index))
 
-#define IO_MACRO_PCIE_ELEMENT_CONFIG(idx) \
+#define IO_MACRO_PCIE_ELEMENT_CONFIG(idx, x40_en, x41_en, x8_en, x16_en) \
     { \
         .name = "IO Macro " #idx, \
         .data = &((struct mod_pcie_integ_ctrl_config){ \
             .reg_base = PCIE_INTEG_CTRL_REG_BASE(idx), \
             .type = MOD_PCIE_INTEG_CTRL_DEV_PCIE, \
-            .x16 = { .valid = true, .allow_ns_access = true }, \
+            .x4_0 = { .valid = x40_en, .allow_ns_access = true }, \
+            .x4_1 = { .valid = x41_en, .allow_ns_access = true }, \
+            .x8 = { .valid = x8_en, .allow_ns_access = true }, \
+            .x16 = { .valid = x16_en, .allow_ns_access = true }, \
             .clock_id = FWK_ID_NONE_INIT, \
             .node_id = NODE_ID_HNP##idx, \
             .sds_struct_id = PLATFORM_SDS_PCIE_MMAP, \
@@ -108,14 +111,18 @@
 #endif
 
 static const struct fwk_element pcie_integ_ctrl_element_table[] = {
-    IO_MACRO_PCIE_ELEMENT_CONFIG(0),
+#if (PLATFORM_VARIANT == 1)
+    IO_MACRO_PCIE_ELEMENT_CONFIG(0, true, true, true, true),
+#else
+    IO_MACRO_PCIE_ELEMENT_CONFIG(0, false, false, false, true),
+#endif
 
 #if (PLATFORM_VARIANT == 0 || PLATFORM_VARIANT == 3)
-    IO_MACRO_PCIE_ELEMENT_CONFIG(1),
+    IO_MACRO_PCIE_ELEMENT_CONFIG(1, false, false, false, true),
 
-    IO_MACRO_PCIE_ELEMENT_CONFIG(2),
+    IO_MACRO_PCIE_ELEMENT_CONFIG(2, false, false, false, true),
 
-    IO_MACRO_PCIE_ELEMENT_CONFIG(3),
+    IO_MACRO_PCIE_ELEMENT_CONFIG(3, false, false, false, true),
 #endif
 
     {
