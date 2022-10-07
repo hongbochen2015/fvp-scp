@@ -108,7 +108,7 @@ const struct fwk_module_config config_scmi_perf = {
             FWK_MODULE_IDX_TIMER,
             0,
             RD_SCMI_FAST_CHANNEL_IDX),
-        .fast_channels_rate_limit = SCMI_PERF_FC_MIN_RATE_LIMIT,
+        .fast_channels_rate_limit = 10000,
 #else
         .fast_channels_alarm_id = FWK_ID_NONE_INIT,
 #endif
