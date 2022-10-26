@@ -35,7 +35,6 @@ list(PREPEND SCP_MODULE_PATHS
 list(APPEND SCP_MODULES "armv7m-mpu")
 list(APPEND SCP_MODULES "pl011")
 list(APPEND SCP_MODULES "clock")
-list(APPEND SCP_MODULES "pcid")
 list(APPEND SCP_MODULES "timer")
 list(APPEND SCP_MODULES "gtimer")
 list(APPEND SCP_MODULES "mcp-platform")
