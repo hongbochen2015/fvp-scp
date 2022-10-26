@@ -32,9 +32,9 @@ list(PREPEND SCP_MODULE_PATHS
 # any change in the order will cause firmware initialization errors.
 
 list(APPEND SCP_MODULES "armv7m-mpu")
+list(APPEND SCP_MODULES "pcid")
 list(APPEND SCP_MODULES "sid")
 list(APPEND SCP_MODULES "system-info")
-list(APPEND SCP_MODULES "pcid")
 list(APPEND SCP_MODULES "pl011")
 list(APPEND SCP_MODULES "pik-clock")
 list(APPEND SCP_MODULES "css-clock")
