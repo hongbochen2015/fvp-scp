@@ -23,9 +23,9 @@ set(SCP_ENABLE_IPO_INIT FALSE)
 # modules are initialized, bound, started during the pre-runtime phase.
 # any change in the order will cause firmware initialization errors.
 
+list(APPEND SCP_MODULES "pcid")
 list(APPEND SCP_MODULES "sid")
 list(APPEND SCP_MODULES "system-info")
-list(APPEND SCP_MODULES "pcid")
 list(APPEND SCP_MODULES "pl011")
 list(APPEND SCP_MODULES "clock")
 list(APPEND SCP_MODULES "bootloader")

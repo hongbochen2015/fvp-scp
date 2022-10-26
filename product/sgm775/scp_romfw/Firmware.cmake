@@ -24,9 +24,9 @@ set(SCP_ARCHITECTURE "arm-m")
 # modules are initialized, bound, started during the pre-runtime phase.
 # any change in the order will cause firmware initialization errors.
 
+list(APPEND SCP_MODULES "pcid")
 list(APPEND SCP_MODULES "sid")
 list(APPEND SCP_MODULES "system-info")
-list(APPEND SCP_MODULES "pcid")
 list(APPEND SCP_MODULES "ppu-v0")
 list(APPEND SCP_MODULES "ppu-v1")
 list(APPEND SCP_MODULES "pl011")
