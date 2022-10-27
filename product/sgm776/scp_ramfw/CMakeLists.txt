@@ -45,7 +45,8 @@ target_sources(
             "${CMAKE_CURRENT_SOURCE_DIR}/config_scmi_power_domain.c"
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../src/sgm776_core.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/../src/config_sid.c"
-            "${CMAKE_CURRENT_SOURCE_DIR}/../src/config_system_info.c")
+            "${CMAKE_CURRENT_SOURCE_DIR}/../src/config_system_info.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/../src/config_pcid.c")
 
 if(SCP_ENABLE_RESOURCE_PERMISSIONS)
     target_sources(
