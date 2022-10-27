@@ -43,7 +43,8 @@ target_sources(
             "config_scmi_perf.c"
             "../src/config_system_info.c"
             "../src/config_pl011.c"
-            "../src/config_sid.c")
+            "../src/config_sid.c"
+            "../src/config_pcid.c")
 
 #
 # Some of our firmware includes require CMSIS.

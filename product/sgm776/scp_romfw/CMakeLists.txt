@@ -1,6 +1,6 @@
 #
 # Arm SCP/MCP Software
-# Copyright (c) 2021, Arm Limited and Contributors. All rights reserved.
+# Copyright (c) 2021-2022, Arm Limited and Contributors. All rights reserved.
 #
 # SPDX-License-Identifier: BSD-3-Clause
 #
@@ -31,7 +31,8 @@ target_sources(
             "${CMAKE_CURRENT_SOURCE_DIR}/config_clock.c"
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../src/sgm776_core.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/../src/config_sid.c"
-            "${CMAKE_CURRENT_SOURCE_DIR}/../src/config_system_info.c")
+            "${CMAKE_CURRENT_SOURCE_DIR}/../src/config_system_info.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/../src/config_pcid.c")
 
 #
 # Some of our firmware includes require CMSIS.

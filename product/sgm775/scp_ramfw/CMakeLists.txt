@@ -47,7 +47,8 @@ target_sources(
             "${CMAKE_CURRENT_SOURCE_DIR}/config_timer.c"
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../src/sgm775_core.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/../src/config_sid.c"
-            "${CMAKE_CURRENT_SOURCE_DIR}/../src/config_system_info.c")
+            "${CMAKE_CURRENT_SOURCE_DIR}/../src/config_system_info.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/../src/config_pcid.c")
 
 if(SCP_ENABLE_DEBUGGER)
     target_compile_definitions(sgm775-bl2 PRIVATE BUILD_HAS_DEBUGGER)

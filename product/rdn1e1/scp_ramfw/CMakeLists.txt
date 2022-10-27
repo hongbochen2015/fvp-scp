@@ -48,7 +48,8 @@ target_sources(
             "${CMAKE_CURRENT_SOURCE_DIR}/config_scmi_power_domain.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_resource_perms.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/../src/config_system_info.c"
-            "${CMAKE_CURRENT_SOURCE_DIR}/../src/config_sid.c")
+            "${CMAKE_CURRENT_SOURCE_DIR}/../src/config_sid.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/../src/config_pcid.c")
 
 #
 # Some of our firmware includes require CMSIS.
