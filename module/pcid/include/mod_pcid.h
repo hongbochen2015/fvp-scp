@@ -1,6 +1,6 @@
 /*
  * Arm SCP/MCP Software
- * Copyright (c) 2018-2021, Arm Limited and Contributors. All rights reserved.
+ * Copyright (c) 2018-2022, Arm Limited and Contributors. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  */
@@ -42,6 +42,30 @@ struct mod_pcid_registers {
     FWK_R uint32_t CID1; /*!< Component ID 1 */
     FWK_R uint32_t CID2; /*!< Component ID 2 */
     FWK_R uint32_t CID3; /*!< Component ID 3 */
+};
+
+/*!
+ * flags for each PID register in address order
+ */
+enum mod_pcid_register_flags {
+    MOD_PCID_REGISTER_NONE = 0x000,
+    MOD_PCID_REGISTER_PID4 = 0x001,
+    MOD_PCID_REGISTER_PID5 = 0x002,
+    MOD_PCID_REGISTER_PID6 = 0x004,
+    MOD_PCID_REGISTER_PID7 = 0x008,
+    MOD_PCID_REGISTER_PID0 = 0x010,
+    MOD_PCID_REGISTER_PID1 = 0x020,
+    MOD_PCID_REGISTER_PID2 = 0x040,
+    MOD_PCID_REGISTER_PID3 = 0x080,
+    MOD_PCID_REGISTER_CID0 = 0x100,
+    MOD_PCID_REGISTER_CID1 = 0x200,
+    MOD_PCID_REGISTER_CID2 = 0x400,
+    MOD_PCID_REGISTER_CID3 = 0x800,
+    MOD_PCID_REGISTER_ALL =  0xFFF,
+};
+
+struct mod_pcid_config {
+    enum mod_pcid_register_flags enabled_pcid_registers;
 };
 
 /*!
