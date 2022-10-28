@@ -60,6 +60,35 @@ bool mod_pcid_check_registers(const struct mod_pcid_registers *registers,
     }
 }
 
+#if FWK_LOG_LEVEL <= FWK_LOG_LEVEL_INFO
+void _mod_pcid_log_registers(const struct mod_pcid_registers *registers,
+                             const struct mod_pcid_registers *expected)
+{
+    FWK_R uint32_t* registers_as_array;
+    FWK_R uint32_t* expected_as_array;
+    enum mod_pcid_register_flags enabled;
+    int i;
+
+    FWK_LOG_INFO("[PCID] display registers in address order:");
+    registers_as_array = (FWK_R uint32_t *)registers;
+    expected_as_array = (FWK_R uint32_t *)expected;
+    enabled = pcid_ctx.config->enabled_pcid_registers;
+    i = 0;
+    while (enabled) {
+        if (enabled & 1) {
+            FWK_LOG_INFO(
+                "[PCID]    %d: value %" PRIX32 ", expected %" PRIX32,
+                i, registers_as_array[i], expected_as_array[i]);
+        }
+        else {
+            FWK_LOG_INFO("[PCID]    %d: register disabled", i);
+        }
+        enabled >>= 1;
+        i++;
+    }
+}
+#endif
+
 static int pcid_init(fwk_id_t module_id,
                      unsigned int element_count,
                      const void *data)

@@ -9,6 +9,7 @@
 #define MOD_PCID_H
 
 #include <fwk_macros.h>
+#include <fwk_log.h>
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -83,6 +84,30 @@ struct mod_pcid_config {
  */
 bool mod_pcid_check_registers(const struct mod_pcid_registers *registers,
                               const struct mod_pcid_registers *expected);
+
+/*!
+ * \brief Print the values in peripheral and component id registers and the
+ *        expected values.
+ *
+ *        Like FWK_LOG_* this function is replaced with an empty macro when log
+ *        level is too low to log anything.
+ *
+ * \param registers Pointer to set of PCID registers to check.
+ * \param expected Pointer to set of PCID registers that denote the expected
+ *     values.
+ *
+ * \pre \p registers must not be NULL
+ * \pre \p expected must not be NULL
+ */
+#if FWK_LOG_LEVEL <= FWK_LOG_LEVEL_INFO
+void _mod_pcid_log_registers(const struct mod_pcid_registers *registers,
+                             const struct mod_pcid_registers *expected);
+
+#    define mod_pcid_log_registers(registers, expected) \
+        _mod_pcid_log_registers(registers, expected)
+#else
+#    define mod_pcid_log_registers(registers, expected)
+#endif
 
 /*!
  * \}
