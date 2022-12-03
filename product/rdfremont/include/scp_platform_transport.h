@@ -14,6 +14,7 @@
 /* Transport indices */
 enum scp_platform_transport_idx {
     SCP_PLATFORM_TRANSPORT_IDX_PSCI,
+    SCP_PLATFORM_TRANSPORT_IDX_ATU,
     SCP_PLATFORM_TRANSPORT_IDX_COUNT,
 };
 

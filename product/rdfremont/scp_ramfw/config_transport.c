@@ -11,6 +11,7 @@
 #include "scp_platform_transport.h"
 #include "scp_fw_mmap.h"
 
+#include <mod_atu.h>
 #include <mod_mhu3.h>
 #include <mod_transport.h>
 
@@ -35,6 +36,30 @@ static const struct fwk_element transport_element_table[] = {
                 FWK_ID_SUB_ELEMENT_INIT(
                     FWK_MODULE_IDX_MHU3,
                     SCP_PLATFORM_MHU_DEVICE_IDX_SCP_AP_S_CLUS0,
+                    0),
+            .driver_api_id =
+                FWK_ID_API_INIT(
+                    FWK_MODULE_IDX_MHU3,
+                    MOD_MHU3_API_IDX_TRANSPORT_DRIVER),
+        }),
+    },
+    [SCP_PLATFORM_TRANSPORT_IDX_ATU] = {
+        .name = "ATU_TRANSPORT",
+        .data = &((
+            struct mod_transport_channel_config) {
+            .transport_type = MOD_TRANSPORT_CHANNEL_TRANSPORT_TYPE_OUT_BAND,
+            .policies = MOD_TRANSPORT_POLICY_INIT_MAILBOX | MOD_TRANSPORT_POLICY_SECURE,
+            .channel_type = MOD_TRANSPORT_CHANNEL_TYPE_REQUESTER,
+            .out_band_mailbox_address = (uintptr_t) SCP_ATU_TRANSPORT_PAYLOAD_BASE,
+            .out_band_mailbox_size = SCP_ATU_TRANSPORT_PAYLOAD_SIZE,
+            .signal_api_id =
+                FWK_ID_API_INIT(
+                    FWK_MODULE_IDX_ATU,
+                    MOD_ATU_API_IDX_TRANSPORT_SIGNAL),
+            .driver_id =
+                FWK_ID_SUB_ELEMENT_INIT(
+                    FWK_MODULE_IDX_MHU3,
+                    SCP_PLATFORM_MHU_DEVICE_IDX_SCP_RSS_S,
                     0),
             .driver_api_id =
                 FWK_ID_API_INIT(
