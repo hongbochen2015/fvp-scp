@@ -832,11 +832,9 @@ static void process_system_shutdown_request(
 {
     enum mod_pd_system_shutdown system_shutdown;
 
-    const struct pd_system_shutdown_request *req_params =
-        (struct pd_system_shutdown_request *)event->params;
     struct pd_response *resp_params = (struct pd_response *)resp->params;
 
-    system_shutdown = req_params->system_shutdown;
+    system_shutdown = MOD_PD_SYSTEM_WARM_RESET;
 
     switch (system_shutdown) {
     case MOD_PD_SYSTEM_WARM_RESET:
