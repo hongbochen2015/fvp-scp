@@ -24,7 +24,9 @@ target_sources(
             "${CMAKE_CURRENT_SOURCE_DIR}/config_pl011.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_clock.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_transport.c"
-            "${CMAKE_CURRENT_SOURCE_DIR}/config_mhu3.c")
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_mhu3.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_dvfs_handler.c"
+            )
 
 #
 # Some of our firmware includes require CMSIS.
