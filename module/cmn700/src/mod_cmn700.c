@@ -197,6 +197,12 @@ static void process_node_hnf(struct cmn700_hnf_reg *hnf)
         region_sub_count++;
     }
 
+    /* Enable CPOR and CCAP for MPAM */
+    hnf->CFG_CTL |= CMN700_HNF_CFG_SLC_MPAM_CPOR_ENABLE_BIT |
+        CMN700_HNF_CFG_SLC_MPAM_CCAP_ENABLE_BIT;
+    hnf->AUX_CTL |= CMN700_HNF_AUX_SLC_MPAM_CPOR_ENABLE_BIT |
+        CMN700_HNF_AUX_SLC_MPAM_CCAP_ENABLE_BIT;
+
     /* Configure the system cache RAM PPU */
     hnf->PPU_PWPR = CMN700_PPU_PWPR_POLICY_ON | CMN700_PPU_PWPR_OPMODE_FAM |
         CMN700_PPU_PWPR_DYN_EN;
