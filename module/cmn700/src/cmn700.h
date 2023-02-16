@@ -178,25 +178,28 @@ struct cmn700_hnf_reg {
     FWK_R   uint64_t  CHILD_INFO;
             uint8_t   RESERVED1[0x900 - 0x88];
     FWK_R   uint64_t  UNIT_INFO[2];
-            uint8_t   RESERVED2[0xD00 - 0x910];
+            uint8_t   RESERVED2[0xA00 - 0x910];
+    FWK_RW  uint64_t  CFG_CTL;
+    FWK_RW  uint64_t  AUX_CTL;
+            uint8_t   RESERVED3[0xD00 - 0xA10];
     FWK_RW  uint64_t  SAM_CONTROL;
     FWK_RW  uint64_t  SAM_MEMREGION[2];
-            uint8_t   RESERVED3[0xD28 - 0xD18];
+            uint8_t   RESERVED4[0xD28 - 0xD18];
     FWK_RW  uint64_t  SAM_CONTROL_2;
-            uint8_t   RESERVED4[0xD38 - 0xD30];
+            uint8_t   RESERVED5[0xD38 - 0xD30];
     FWK_RW  uint64_t  SAM_MEMREGION_END_ADDR[2];
-            uint8_t   RESERVED5[0x1C00 - 0xD48];
+            uint8_t   RESERVED6[0x1C00 - 0xD48];
     FWK_RW  uint64_t  PPU_PWPR;
-            uint8_t   RESERVED6[0x3C00 - 0x1C08];
+            uint8_t   RESERVED7[0x3C00 - 0x1C08];
     FWK_RW  uint64_t
         HNF_RN_CLUSTER_PHYSID[HNF_RN_CLUSTER_MAX][HNF_RN_PHYIDS_REG_MAX];
-            uint8_t   RESERVED7[0x5400 - 0x4C00];
+            uint8_t   RESERVED8[0x5400 - 0x4C00];
     FWK_RW  uint64_t  HNF_SAM_HTG_CFG1_MEMREGION[8];
-            uint8_t   RESERVED8[0x5480 - 0x5440];
+            uint8_t   RESERVED9[0x5480 - 0x5440];
     FWK_RW  uint64_t  HNF_SAM_HTG_CFG2_MEMREGION[8];
-            uint8_t   RESERVED9[0x5500 - 0x54C0];
+            uint8_t   RESERVED10[0x5500 - 0x54C0];
     FWK_RW  uint64_t  HNF_SAM_HTG_CFG3_MEMREGION[8];
-            uint8_t   RESERVED10[0x5700 - 0x5540];
+            uint8_t   RESERVED11[0x5700 - 0x5540];
     FWK_RW  uint64_t  HNF_SAM_CCG_SA_NODEID_REG[4];
 };
 
