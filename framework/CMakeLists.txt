@@ -104,6 +104,14 @@ if(SCP_ENABLE_INBAND_MSG_SUPPORT)
     target_compile_definitions(framework PUBLIC "BUILD_HAS_INBAND_MSG_SUPPORT")
 endif()
 
+if(SCP_ENABLE_ATU_INIT)
+    target_compile_definitions(framework PUBLIC "BUILD_HAS_ATU_ACCESS")
+endif()
+
+if(SCP_ENABLE_ATU_TRANSPORT)
+    target_compile_definitions(framework PUBLIC "BUILD_HAS_ATU_TRANSPORT")
+endif()
+
 #
 # Handle the framework logging filter level.
 #
