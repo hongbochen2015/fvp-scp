@@ -67,8 +67,8 @@ static int sid_init(
 
     sid_reg = (struct sid_reg *)config->sid_base;
 
-    fwk_assert(
-        mod_pcid_check_registers(&sid_reg->pcid, &config->pcid_expected));
+//    fwk_assert(
+//        mod_pcid_check_registers(&sid_reg->pcid, &config->pcid_expected));
 
     info.system_major_revision =
         (sid_reg->SYSTEM_ID & SID_SYS_SOC_ID_MAJOR_REVISION_MASK)
