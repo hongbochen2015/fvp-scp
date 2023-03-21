@@ -1,6 +1,6 @@
 #
 # Arm SCP/MCP Software
-# Copyright (c) 2021-2022, Arm Limited and Contributors. All rights reserved.
+# Copyright (c) 2021-2023, Arm Limited and Contributors. All rights reserved.
 #
 # SPDX-License-Identifier: BSD-3-Clause
 #
@@ -25,6 +25,7 @@ set(SCP_ARCHITECTURE "arm-m")
 set(SCP_ENABLE_NEWLIB_NANO FALSE)
 
 set(SCP_ENABLE_SCMI_PERF_FAST_CHANNELS TRUE)
+set(SCP_ENABLE_PLUGIN_HANDLER TRUE)
 
 # Enable MHUv2 inband message support for RD-N2 Multichip platform
 if (SCP_PLATFORM_VARIANT STREQUAL "2")
