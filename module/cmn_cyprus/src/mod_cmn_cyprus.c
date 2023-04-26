@@ -6,11 +6,14 @@
  */
 
 #include <cmn_cyprus.h>
+#include <cmn_cyprus_ccg.h>
 
 #include <internal/cmn_cyprus_ctx.h>
 
 #include <mod_clock.h>
 #include <mod_cmn_cyprus.h>
+#include <mod_system_info.h>
+#include <mod_timer.h>
 
 #include <fwk_assert.h>
 #include <fwk_event.h>
@@ -34,6 +37,7 @@ static const char *const mmap_type_name[] = {
     [MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO] = "I/O",
     [MOD_CMN_CYPRUS_MEM_REGION_TYPE_SYSCACHE] = "System Cache",
     [MOD_CMN_CYPRUS_REGION_TYPE_SYSCACHE_SUB] = "Sub-System Cache",
+    [MOD_CMN_CYPRUS_REGION_TYPE_CCG] = "CCG",
 };
 #else
 static const char *const mmap_type_name[] = { "" };
@@ -41,6 +45,18 @@ static const char *const mmap_type_name[] = { "" };
 
 /* Module context structure */
 static struct cmn_cyprus_device_ctx *ctx;
+
+/* System Info module API */
+static struct mod_system_info_get_info_api *system_info_api;
+
+/* Structure used to store the system info returned by the system info API */
+static const struct mod_system_info *system_info;
+
+/* Chip-id information. Initialized to zero by default */
+static unsigned int chip_id;
+
+/* Flag to indicate if multichip mode is enabled */
+static bool multi_chip_mode;
 
 static inline size_t cmn_cyprus_hns_cache_group_count(size_t hns_count)
 {
@@ -165,7 +181,8 @@ static void process_node_hns(struct cmn_cyprus_hns_reg *hns)
         }
 
         /* Offset the base with chip address space base on chip-id */
-        base = region->base;
+        base =
+            ((uint64_t)(ctx->config->chip_addr_space * chip_id) + region->base);
 
         /* Configure sub-region entry */
         if (get_hnsam_range_comp_en_mode(hns)) {
@@ -223,6 +240,9 @@ bool is_node_isolated(void *node)
  */
 static int cmn_cyprus_discovery(void)
 {
+    unsigned int ccg_ra_reg_count;
+    unsigned int ccg_ha_reg_count;
+    unsigned int ccla_reg_count;
     unsigned int cxg_ra_reg_count;
     unsigned int cxg_ha_reg_count;
     unsigned int cxla_reg_count;
@@ -235,6 +255,9 @@ static int cmn_cyprus_discovery(void)
     struct node_header *node;
     const struct mod_cmn_cyprus_config *config = ctx->config;
 
+    ccg_ra_reg_count = 0;
+    ccg_ha_reg_count = 0;
+    ccla_reg_count = 0;
     cxg_ra_reg_count = 0;
     cxg_ha_reg_count = 0;
     cxla_reg_count = 0;
@@ -383,6 +406,18 @@ static int cmn_cyprus_discovery(void)
                     ctx->rni_count++;
                     break;
 
+                case NODE_TYPE_CCRA:
+                    ccg_ra_reg_count++;
+                    break;
+
+                case NODE_TYPE_CCHA:
+                    ccg_ha_reg_count++;
+                    break;
+
+                case NODE_TYPE_CCLA:
+                    ccla_reg_count++;
+                    break;
+
                 case NODE_TYPE_CXRA:
                     cxg_ra_reg_count++;
                     break;
@@ -417,6 +452,10 @@ static int cmn_cyprus_discovery(void)
         MOD_NAME "Total CCIX Request Agent nodes: %d", cxg_ra_reg_count);
     FWK_LOG_INFO(MOD_NAME "Total CCIX Home Agent nodes: %d", cxg_ha_reg_count);
     FWK_LOG_INFO(MOD_NAME "Total CCIX Link Agent nodes: %d", cxla_reg_count);
+    FWK_LOG_INFO(
+        MOD_NAME "Total CCG Request Agent nodes: %d", ccg_ra_reg_count);
+    FWK_LOG_INFO(MOD_NAME "Total CCG Home Agent nodes: %d", ccg_ha_reg_count);
+    FWK_LOG_INFO(MOD_NAME "Total CCG Link Agent nodes: %d", ccla_reg_count);
 
     /* When CAL is present, the number of HN-Ss must be even. */
     if ((ctx->hns_count % 2 != 0) && (config->hns_cal_mode == true)) {
@@ -425,6 +464,8 @@ static int cmn_cyprus_discovery(void)
             ctx->hns_count);
         return FWK_E_DATA;
     }
+
+    ctx->ccg_node_count = ccg_ra_reg_count;
 
     /*
      * Check if the total number of HN-S nodes is a power of two.
@@ -455,6 +496,8 @@ static int cmn_cyprus_discovery(void)
 static void cmn_cyprus_configure(void)
 {
     unsigned int node_count;
+    unsigned int node_id;
+    unsigned int ldid;
     unsigned int node_idx;
     unsigned int xp_count;
     unsigned int xp_idx;
@@ -506,13 +549,35 @@ static void cmn_cyprus_configure(void)
 
             if (!is_child_external(xp, node_idx)) { /* Internal nodes */
                 enum node_type node_type = get_node_type(node);
-
                 if (node_type == NODE_TYPE_RN_SAM) {
                     fwk_assert(irnsam_entry < ctx->internal_rnsam_count);
 
                     ctx->internal_rnsam_table[irnsam_entry] = node;
 
                     irnsam_entry++;
+                } else if (node_type == NODE_TYPE_CCRA) {
+                    ldid = get_node_logical_id(node);
+                    fwk_assert(ldid < ctx->ccg_node_count);
+
+                    /* Use ldid as index of the ccg_ra table */
+                    ctx->ccg_ra_reg_table[ldid].node_id = node_id;
+                    ctx->ccg_ra_reg_table[ldid].ccg_ra_reg =
+                        (struct cmn_cyprus_ccg_ra_reg *)node;
+                } else if (node_type == NODE_TYPE_CCHA) {
+                    ldid = get_node_logical_id(node);
+                    fwk_assert(ldid < ctx->ccg_node_count);
+
+                    /* Use ldid as index of the ccg_ra table */
+                    ctx->ccg_ha_reg_table[ldid].node_id = node_id;
+                    ctx->ccg_ha_reg_table[ldid].ccg_ha_reg =
+                        (struct cmn_cyprus_ccg_ha_reg *)node;
+                } else if (node_type == NODE_TYPE_CCLA) {
+                    ldid = get_node_logical_id(node);
+
+                    /* Use ldid as index of the ccla table */
+                    ctx->ccla_reg_table[ldid].node_id = node_id;
+                    ctx->ccla_reg_table[ldid].ccla_reg =
+                        (struct cmn_cyprus_ccla_reg *)node;
                 } else if (node_type == NODE_TYPE_HN_S) {
                     fwk_assert(hns_idx < ctx->hns_count);
                     ctx->hns_table[hns_idx].hns = (uintptr_t)(void *)node;
@@ -623,6 +688,83 @@ static void cmn_cyprus_setup_sys_cache_grp_nodeid(
         << CMN_CYPRUS_RNSAM_SYS_CACHE_GRP_HN_CNT_POS(region_idx);
 }
 
+static int cmn_cyprus_setup_rnsam_ccg_regions(void)
+{
+    const struct mod_cmn_cyprus_config *config;
+    const struct mod_cmn_cyprus_mem_region_map *region;
+    struct cmn_cyprus_rnsam_reg *rnsam;
+    unsigned int count;
+    unsigned int cxra_ldid;
+    unsigned int cxra_node_id;
+    unsigned int idx, region_idx;
+    uint32_t bit_pos;
+    uint32_t group;
+
+    (void)mmap_type_name;
+
+    config = ctx->config;
+
+    for (idx = 0; idx < config->ccg_table_count; idx++) {
+        for (region_idx = 0; region_idx < CMN_CYPRUS_MAX_RA_SAM_ADDR_REGION; region_idx++) {
+            region = &config->ccg_config_table[idx].remote_mmap_table[region_idx];
+            if (region->size == 0) {
+                /* Skip empty entries in the table */
+                continue;
+            }
+
+            if (region->type != MOD_CMN_CYPRUS_REGION_TYPE_CCG) {
+                return FWK_E_DATA;
+            }
+
+            FWK_LOG_INFO(
+                MOD_NAME "[0x%" PRIx64 "- 0x%" PRIx64 "] %s",
+                region->base,
+                region->base + region->size - 1,
+                mmap_type_name[region->type]);
+
+            for (count = 0; count < ctx->internal_rnsam_count; count++) {
+                rnsam = ctx->internal_rnsam_table[count];
+
+                /* Do configuration for CCG Nodes */
+
+                /*
+                 * Configure memory region
+                 */
+                configure_region(
+                    rnsam,
+                    ctx->region_io_count,
+                    region->base,
+                    region->size,
+                    SAM_NODE_TYPE_CXRA,
+                    SAM_TYPE_NON_HASH_MEM_REGION);
+
+                /*
+                 * Configure target node
+                 */
+                cxra_ldid = config->ccg_config_table[idx].ldid;
+
+                cxra_node_id = ctx->ccg_ra_reg_table[cxra_ldid].node_id;
+
+                group = ctx->region_io_count /
+                    CMN_CYPRUS_RNSAM_NON_HASH_TGT_NODEID_ENTRIES_PER_GROUP;
+
+                bit_pos = CMN_CYPRUS_RNSAM_NON_HASH_TGT_NODEID_ENTRY_BITS_WIDTH *
+                    (ctx->region_io_count %
+                     CMN_CYPRUS_RNSAM_NON_HASH_TGT_NODEID_ENTRIES_PER_GROUP);
+
+                rnsam->NON_HASH_TGT_NODEID[group] &=
+                    ~(CMN_CYPRUS_RNSAM_NON_HASH_TGT_NODEID_ENTRY_MASK << bit_pos);
+
+                rnsam->NON_HASH_TGT_NODEID[group] |=
+                    (cxra_node_id & CMN_CYPRUS_RNSAM_NON_HASH_TGT_NODEID_ENTRY_MASK)
+                    << bit_pos;
+            }
+            ctx->region_io_count++;
+        }
+    }
+    return FWK_SUCCESS;
+}
+
 static int cmn_cyprus_program_rnsam(
     const struct mod_cmn_cyprus_mem_region_map *region)
 {
@@ -634,7 +776,7 @@ static int cmn_cyprus_program_rnsam(
     struct cmn_cyprus_rnsam_reg *rnsam;
 
     /* Offset the base with chip address space base on chip-id */
-    base = region->base;
+    base = ((uint64_t)(ctx->config->chip_addr_space * chip_id) + region->base);
 
     if (region->type == MOD_CMN_CYPRUS_REGION_TYPE_SYSCACHE_SUB) {
         /* System cache sub-regions are handled by HN-Ss */
@@ -681,8 +823,7 @@ static int cmn_cyprus_program_rnsam(
 
             rnsam->NON_HASH_TGT_NODEID[group] |=
                 (region->node_id &
-                 CMN_CYPRUS_RNSAM_NON_HASH_TGT_NODEID_ENTRY_MASK)
-                << bit_pos;
+                 CMN_CYPRUS_RNSAM_NON_HASH_TGT_NODEID_ENTRY_MASK) << bit_pos;
 
             break;
 
@@ -729,7 +870,8 @@ static void cmn_cyprus_print_region_info(void)
     for (idx = 0; idx < config->mmap_count; idx++) {
         region = &config->mmap_table[idx];
 
-        base = region->base;
+        base =
+            (uint64_t)(ctx->config->chip_addr_space * chip_id) + region->base;
 
         FWK_LOG_INFO(
             MOD_NAME "  [0x%llx - 0x%llx] %s",
@@ -739,6 +881,7 @@ static void cmn_cyprus_print_region_info(void)
     }
 
     FWK_LOG_INFO(MOD_NAME "SAM nodes to be configured:");
+
     for (idx = 0; idx < ctx->internal_rnsam_count; idx++) {
         rnsam = ctx->internal_rnsam_table[idx];
         FWK_LOG_INFO(MOD_NAME "  %d", get_node_id(rnsam));
@@ -871,6 +1014,16 @@ void cmn_cyprus_setup_context(void)
      */
     ctx->hns_table =
         fwk_mm_calloc(ctx->hns_count, sizeof(*ctx->hns_table));
+
+    /* Allocate resource for the CCG nodes */
+    if (ctx->ccg_node_count != 0) {
+        ctx->ccg_ra_reg_table = fwk_mm_calloc(
+            ctx->ccg_node_count, sizeof(*ctx->ccg_ra_reg_table));
+        ctx->ccg_ha_reg_table = fwk_mm_calloc(
+            ctx->ccg_node_count, sizeof(*ctx->ccg_ha_reg_table));
+        ctx->ccla_reg_table = fwk_mm_calloc(
+            ctx->ccg_node_count, sizeof(*ctx->ccla_reg_table));
+    }
 }
 
 void cmn_cyprus_setup_discovery_bypass_context(void)
@@ -892,6 +1045,7 @@ void cmn_cyprus_setup_discovery_bypass_context(void)
     ctx->rnd_count = ctx->config->mesh_info->rnd_count;
     ctx->rnf_count = ctx->config->mesh_info->rnf_count;
     ctx->rni_count = ctx->config->mesh_info->rni_count;
+    ctx->ccg_node_count = ctx->config->mesh_info->ccg_node_count;
 }
 
 static int cmn_cyprus_setup(void)
@@ -911,6 +1065,9 @@ static int cmn_cyprus_setup(void)
          */
         ctx->internal_rnsam_table =
             ctx->config->mesh_info->internal_rnsam_table;
+        ctx->ccg_ra_reg_table = ctx->config->mesh_info->ccg_ra_reg_table;
+        ctx->ccg_ha_reg_table = ctx->config->mesh_info->ccg_ha_reg_table;
+        ctx->ccla_reg_table = ctx->config->mesh_info->ccla_reg_table;
 
         ctx->hns_table = ctx->config->mesh_info->hns_table;
 
@@ -941,6 +1098,11 @@ static int cmn_cyprus_setup(void)
         }
     }
 
+    status = cmn_cyprus_setup_rnsam_ccg_regions();
+    if (status != FWK_SUCCESS) {
+        return status;
+    }
+
     cmn_cyprus_setup_rnsam_cal();
 
     cmn_cyprus_rnsam_unstall();
@@ -950,6 +1112,32 @@ static int cmn_cyprus_setup(void)
     ctx->initialized = true;
 
     return FWK_SUCCESS;
+}
+
+static void cmn_cyprus_ccg_setup(void)
+{
+    unsigned int idx;
+    const struct mod_cmn_cyprus_config *config = ctx->config;
+
+    /* Remote RNF LDID value begins from local chip's last RNF LDID value + 1 */
+    ctx->remote_rnf_ldid_value = ctx->rnf_count;
+
+    /* Do configuration for CCG Nodes and enable the links */
+    for (idx = 0; idx < config->ccg_table_count; idx++) {
+        ccg_setup(chip_id, ctx, &config->ccg_config_table[idx]);
+    }
+
+    /*
+     * Exchange protocol credits and enter system coherecy and dvm domain for
+     * multichip SMP mode operation.
+     */
+    for (idx = 0; idx < config->ccg_table_count; idx++) {
+        ccg_exchange_protocol_credit(ctx, &config->ccg_config_table[idx]);
+
+        ccg_enter_system_coherency(ctx, &config->ccg_config_table[idx]);
+
+        ccg_enter_dvm_domain(ctx, &config->ccg_config_table[idx]);
+    }
 }
 
 static void update_io_region(
@@ -1090,6 +1278,36 @@ static int cmn_cyprus_device_init(
     return FWK_SUCCESS;
 }
 
+static int cmn_cyprus_bind(fwk_id_t id, unsigned int round)
+{
+    int status;
+    struct cmn_cyprus_device_ctx *device_ctx;
+
+    if (fwk_id_is_type(id, FWK_ID_TYPE_MODULE)) {
+        /* Bind to system info module to obtain multi-chip info */
+        status = fwk_module_bind(
+            FWK_ID_MODULE(FWK_MODULE_IDX_SYSTEM_INFO),
+            FWK_ID_API(FWK_MODULE_IDX_SYSTEM_INFO, MOD_SYSTEM_INFO_GET_API_IDX),
+            &system_info_api);
+        return status;
+    }
+
+    /* Use second round only (round numbering is zero-indexed) */
+    if (round == 1) {
+        device_ctx = ctx + fwk_id_get_element_idx(id);
+
+        /* Bind to the timer component */
+        status = fwk_module_bind(
+            FWK_ID_ELEMENT(FWK_MODULE_IDX_TIMER, 0),
+            FWK_ID_API(FWK_MODULE_IDX_TIMER, MOD_TIMER_API_IDX_TIMER),
+            &device_ctx->timer_api);
+        if (status != FWK_SUCCESS)
+            return FWK_E_PANIC;
+    }
+
+    return FWK_SUCCESS;
+}
+
 static int cmn_cyprus_process_bind_request(
     fwk_id_t requester_id,
     fwk_id_t id,
@@ -1123,13 +1341,35 @@ static int cmn_cyprus_process_bind_request(
 
 int cmn_cyprus_start(fwk_id_t id)
 {
+    int status;
+
     /* No need to do anything for module */
     if (!fwk_module_is_valid_element_id(id)) {
         return FWK_SUCCESS;
     }
 
+    status = system_info_api->get_system_info(&system_info);
+    if (status == FWK_SUCCESS) {
+        chip_id = system_info->chip_id;
+        multi_chip_mode = system_info->multi_chip_mode;
+    }
+
+    /* No need to anything for other elements */
+    if (fwk_id_get_element_idx(id) != chip_id) {
+        return FWK_SUCCESS;
+    }
+
+    /* Pickup the context based on the chip_id */
+    ctx = ctx + fwk_id_get_element_idx(id);
+
+    FWK_LOG_INFO(
+        MOD_NAME "Multichip mode: %s",
+        multi_chip_mode ? "Enabled" : "Disabled");
+    FWK_LOG_INFO(MOD_NAME "Chip ID: %d", chip_id);
+
     if (fwk_id_is_equal(ctx->config->clock_id, FWK_ID_NONE)) {
         cmn_cyprus_setup();
+        cmn_cyprus_ccg_setup();
         return FWK_SUCCESS;
     }
 
@@ -1151,7 +1391,7 @@ static int cmn_cyprus_process_notification(
     params = (struct clock_notification_params *)event->params;
     if (params->new_state == MOD_CLOCK_STATE_RUNNING) {
         cmn_cyprus_setup();
-        print_info();
+        cmn_cyprus_ccg_setup();
     }
 
     return FWK_SUCCESS;
@@ -1162,6 +1402,7 @@ const struct fwk_module module_cmn_cyprus = {
     .api_count = MOD_CMN_CYPRUS_API_COUNT,
     .init = cmn_cyprus_init,
     .element_init = cmn_cyprus_device_init,
+    .bind = cmn_cyprus_bind,
     .process_bind_request = cmn_cyprus_process_bind_request,
     .start = cmn_cyprus_start,
     .process_notification = cmn_cyprus_process_notification,

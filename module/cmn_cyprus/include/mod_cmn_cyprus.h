@@ -28,6 +28,12 @@
  * @{
  */
 
+/*! Maximum CCG Protocol Links supported */
+#define CMN_CYPRUS_MAX_CCG_PROTOCOL_LINKS 3
+
+/*! Maximum RA SAM Address regions */
+#define CMN_CYPRUS_MAX_RA_SAM_ADDR_REGION 8
+
 /*!
  * \brief Memory region configuration type
  */
@@ -46,6 +52,11 @@ enum mod_cmn_cyprus_mem_region_type {
      * dedicated SN-F nodes).
      */
     MOD_CMN_CYPRUS_REGION_TYPE_SYSCACHE_SUB,
+
+    /*!
+     * Region used for CCG access (serviced by the CCRA nodes).
+     */
+    MOD_CMN_CYPRUS_REGION_TYPE_CCG,
 };
 
 /*!
@@ -116,6 +127,30 @@ struct cmn_cyprus_rnsam_reg {
     FWK_RW  uint64_t  HASHED_TARGET_GRP_HASH_CNTL[32];
 };
 // clang-format on
+
+/* External nodes that require RN-SAM mapping during run-time */
+struct external_rnsam_tuple {
+    unsigned int node_id;
+    struct cmn_cyprus_rnsam_reg *node;
+};
+
+/* Pair of CCG Request Agent (CCG_RA) register and its node-id */
+struct ccg_ra_reg_tuple {
+    unsigned int node_id;
+    struct cmn_cyprus_ccg_ra_reg *ccg_ra_reg;
+};
+
+/* Pair of CCG Request Agent (CCG_HA) register and its node-id */
+struct ccg_ha_reg_tuple {
+    unsigned int node_id;
+    struct cmn_cyprus_ccg_ha_reg *ccg_ha_reg;
+};
+
+/* Pair of CCG Link Agent (CCLA) register and its node-id */
+struct ccla_reg_tuple {
+    unsigned int node_id;
+    struct cmn_cyprus_ccla_reg *ccla_reg;
+};
 
 /*!
  * \brief Memory region map descriptor
@@ -273,6 +308,14 @@ struct mod_cmn_cyprus_mesh_info {
     struct cmn_cyprus_rnsam_reg **internal_rnsam_table;
     /* HN-S node table */
     struct hns_info *hns_table;
+    /* Node count of CCG_RA, CCG_HA, CCLA nodes each. */
+    size_t ccg_node_count;
+    /* CCG_RA register and node_id pairs */
+    struct ccg_ra_reg_tuple *ccg_ra_reg_table;
+    /* CCG_HA register and node_id pairs */
+    struct ccg_ha_reg_tuple *ccg_ha_reg_table;
+    /* CCLA register and node_id pairs */
+    struct ccla_reg_tuple *ccla_reg_table;
 };
 
 /*!
@@ -283,6 +326,141 @@ struct isolated_hns_info {
     unsigned int node_id;
     /* Base address of the isolated HN-S node */
     void *base_addr;
+};
+
+/*
+ * \brief Remote Agent to Link ID mapping
+ *
+ * \details Each CCG nodes can communicate up to three remote CCG protocol
+ *      links. Each remote agent, identified by their AgentID (RAID or HAID)
+ *      will be behind one of these three links. This structure holds the start
+ *      and end Agent IDs for each link. The remote AgentID to LinkID LUT
+ *      registers (por_{ccg_ra,ccg_ha, ccla}_agentid_to_linkid_reg<X>) will be
+ *      configured sequentially from
+ *      ::mod_cmn_cyprus_agentid_to_linkid_map::remote_agentid_start and
+ *      ::mod_cmn_cyprus_agentid_to_linkid_map::remote_agentid_end values. For
+ *      all three links, corresponding to these remote Agent IDs, HN-S's
+ *      RN_PHYS_ID registers will be programmed with the node id of the CCG
+ *      block.
+ */
+struct mod_cmn_cyprus_agentid_to_linkid_map {
+    /*! Remote Agent ID start */
+    unsigned int remote_agentid_start;
+
+    /*! Remote Agent ID end */
+    unsigned int remote_agentid_end;
+};
+
+/*!
+ * \brief Remote Memory region map descriptor which will be used by CCRA SAM
+ *      programming
+ */
+struct mod_cmn_cyprus_ra_mem_region_map {
+    /*! Base address */
+    uint64_t base;
+
+    /*! Region size in bytes */
+    uint64_t size;
+
+    /*! Target HAID of remote CCG for CCRA SAM Address region */
+    unsigned int remote_haid;
+};
+
+/*!
+ * \brief CCG block descriptor
+ *
+ * \details Each CCG block can have up to eight remote memory map
+ *      ::mod_cmn_cyprus_ra_mem_region_map descriptors and can have three links
+ *      which can target range of remote agent ids. User is expected to assign
+ *      an Home AgentID (HAID) ::mod_cmn_cyprus_ccg_config::haid for each
+ *      logical ids of the CCG blocks. Overall structure of the descriptor is
+ *      shown below:
+ *
+ *         +----------------------------------------------------------+
+ *         | mod_cmn_cyprus_ccg_config<ldid>                              |
+ *         |                                                          |
+ *         |   HAID = haid                                            |
+ *         +----------------------------------+-----------------------+
+ *         | ra_mmap_table0                   | agentid_to_linkid_map0|
+ *         |                                  |  remote_agent_id_start|
+ *         | base..base+size --> remote_haid  |  .                    |
+ *         |                                  |  .                    |
+ *         +----------------------------------+  .                    |
+ *         | ra_mmap_table1                   |  .                    |
+ *         |                                  |  remote_agent_id_end  |
+ *         | base..base+size --> remote_haid  |                       |
+ *         |                                  +-----------------------+
+ *         +----------------------------------+ agentid_to_linkid_map1|
+ *         | .                                |  remote_agent_id_start|
+ *         | .                                |  .                    |
+ *         | .                                |  .                    |
+ *         | .                                |  .                    |
+ *         | .                                |  .                    |
+ *         | .                                |  remote_agent_id_end  |
+ *         +----------------------------------+                       |
+ *         | ra_mmap_table6                   +-----------------------+
+ *         |                                  | agentid_to_linkid_map2|
+ *         | base..base+size --> remote_haid  |  remote_agent_id_start|
+ *         |                                  |  .                    |
+ *         +----------------------------------+  .                    |
+ *         | ra_mmap_table7                   |  .                    |
+ *         |                                  |  .                    |
+ *         | base..base+size --> remote_haid  |  remote_agent_id_end  |
+ *         |                                  |                       |
+ *         +----------------------------------+-----------------------+
+ */
+struct mod_cmn_cyprus_ccg_config {
+    /*! Logical ID of the CCG block to which this configuration applies */
+    unsigned int ldid;
+
+    /*! Unique HAID in a multi-chip system. This has to be assigned manually */
+    unsigned int haid;
+
+    /*! Number of remote RN Caching agents. */
+    unsigned int remote_rnf_count;
+
+    /*! Table of region memory map entries */
+    const struct mod_cmn_cyprus_mem_region_map
+        remote_mmap_table[CMN_CYPRUS_MAX_RA_SAM_ADDR_REGION];
+
+    /*! Table of remote region memory map entries */
+    const struct mod_cmn_cyprus_ra_mem_region_map
+        ra_mmap_table[CMN_CYPRUS_MAX_RA_SAM_ADDR_REGION];
+
+    /*! Table of remote agent ids start and end backed by the links */
+    struct mod_cmn_cyprus_agentid_to_linkid_map
+        remote_agentid_to_linkid_map[CMN_CYPRUS_MAX_CCG_PROTOCOL_LINKS];
+
+    /*! SMP Mode */
+    bool smp_mode;
+
+    /*!
+     * \brief CCLA to CCLA direct connect mode
+     *
+     * \details CCG enables direct connection of CXS interface from the CCLA on
+     * one CMN Cyprus to the CXS interface of the other. When such connection is
+     * present, set this option to true in order to enable upper link layer to
+     * upper link layer connection between CCLAs.
+     */
+    bool ull_to_ull_mode;
+
+    /*! Port Aggregation Mode */
+    bool port_aggregate;
+
+    /*!
+     * \brief Logical ID (LDID) of the CCG to which port aggregation pair to be
+     *      created
+     */
+    unsigned int port_aggregate_ldid;
+
+    /*! HAID of the CCG to which port aggregation pair to be created */
+    unsigned int port_aggregate_haid;
+
+    /*!
+     * \brief Target HAID of remote CCG for CCRA SAM Address region for
+     *      the port aggregated CCG block
+     */
+    unsigned int port_aggregate_remote_haid[CMN_CYPRUS_MAX_RA_SAM_ADDR_REGION];
 };
 
 /*!
@@ -336,6 +514,18 @@ struct mod_cmn_cyprus_config {
 
     /*! Number of entries in the \ref mmap_table */
     size_t mmap_count;
+
+    /*! Table of CCG configuration */
+    const struct mod_cmn_cyprus_ccg_config *ccg_config_table;
+
+    /*!
+     * \brief Number of entries in the
+     *      ::mod_cmn_cyprus_config::ccg_config_table table.
+     */
+    const size_t ccg_table_count;
+
+    /*! Address space size of the chip */
+    uint64_t chip_addr_space;
 
     /*! Identifier of the clock that this device depends on */
     fwk_id_t clock_id;
