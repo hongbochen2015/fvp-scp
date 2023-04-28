@@ -32,6 +32,8 @@ else()
                                 "'2' for RD-Fremont-Cfg2\n")
 endif()
 
+set(SCP_LOG_LEVEL "DEBUG" PARENT_SCOPE)
+
 target_include_directories(
     rdfremont-bl2 PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/../include"
                     "${CMAKE_CURRENT_SOURCE_DIR}")
