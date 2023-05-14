@@ -104,10 +104,12 @@ static const struct fwk_element pik_clock_element_table[] = {
     CLOCK_PLL_CLUSn_CPU(1),
     CLOCK_PLL_CLUSn_CPU(2),
     CLOCK_PLL_CLUSn_CPU(3),
+#if (PLATFORM_VARIANT == 0 || PLATFORM_VARIANT == 1)
     CLOCK_PLL_CLUSn_CPU(4),
     CLOCK_PLL_CLUSn_CPU(5),
     CLOCK_PLL_CLUSn_CPU(6),
     CLOCK_PLL_CLUSn_CPU(7),
+#endif
 #if (PLATFORM_VARIANT == 0)
     CLOCK_PLL_CLUSn_CPU(8),
     CLOCK_PLL_CLUSn_CPU(9),

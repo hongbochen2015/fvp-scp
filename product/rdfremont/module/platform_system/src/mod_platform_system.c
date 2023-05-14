@@ -23,6 +23,7 @@
 #include <mod_ppu_v1.h>
 #include <mod_scmi.h>
 #include <mod_sds.h>
+#include <mod_system_info.h>
 #include <mod_system_power.h>
 #include <mod_timer.h>
 #include <mod_transport.h>
@@ -50,6 +51,8 @@
 
 /* DRAM address where TF-A BL31 binary will be preloaded in the FVP */
 #define ARM_TF_BL31_DRAM_ADDR (0xFFA00000)
+
+static const struct mod_system_info *system_info;
 
 /* Flag to indicate that the RSS initialization is complete */
 static volatile bool rss_init_done = false;
@@ -85,6 +88,9 @@ struct platform_system_ctx {
 
     /*! Timer API */
     const struct mod_timer_api *timer_api;
+
+    /* System Information HAL API pointer */
+    struct mod_system_info_get_info_api *system_info_api;
 };
 
 static struct platform_system_ctx platform_system_ctx;
@@ -353,6 +359,15 @@ static int platform_system_bind(fwk_id_t id, unsigned int round)
         return status;
     }
 
+    /* Bind to System Info API */
+    status = fwk_module_bind(
+        FWK_ID_MODULE(FWK_MODULE_IDX_SYSTEM_INFO),
+        FWK_ID_API(FWK_MODULE_IDX_SYSTEM_INFO, MOD_SYSTEM_INFO_GET_API_IDX),
+        &platform_system_ctx.system_info_api);
+    if (status != FWK_SUCCESS) {
+        return status;
+    }
+
     /* Bind to SDS module API */
     return fwk_module_bind(
         fwk_module_id_sds,
@@ -391,18 +406,35 @@ static int platform_system_start(fwk_id_t id)
     int status;
     unsigned int i;
 
-    /*
-     * Subscribe to the clock notification to know when the interconnect
-     * clock state changes.
-     */
-    status = fwk_notification_subscribe(
-        mod_clock_notification_id_state_changed,
-        FWK_ID_ELEMENT(FWK_MODULE_IDX_CLOCK, CLOCK_IDX_INTERCONNECT),
-        id);
+    status = platform_system_ctx.system_info_api->get_system_info(&system_info);
     if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR("[PLATFORM SYSTEM] Failed to obtain system information");
         return status;
     }
 
+        /*
+         * Subscribe to the clock notification to know when the interconnect
+         * clock state changes.
+         */
+        status = fwk_notification_subscribe(
+            mod_clock_notification_id_state_changed,
+            FWK_ID_ELEMENT(FWK_MODULE_IDX_CLOCK, CLOCK_IDX_INTERCONNECT),
+            id);
+        if (status != FWK_SUCCESS) {
+            return status;
+        }
+
+    if (system_info->chip_id == 0) {
+        /*
+         * Subscribe to the SDS initialized notification so that we can let the
+         * PSCI agent know that the SCMI stack is initialized.
+         */
+        status = fwk_notification_subscribe(
+            mod_sds_notification_id_initialized, fwk_module_id_sds, id);
+        if (status != FWK_SUCCESS) {
+            return status;
+        }
+    }
     /*
      * Subscribe to the SCMI channel(s) in order to know when the channel
      * gets initialized.
@@ -416,16 +448,6 @@ static int platform_system_start(fwk_id_t id)
         if (status != FWK_SUCCESS) {
             return status;
         }
-    }
-
-    /*
-     * Subscribe to the SDS initialized notification so that we can let the
-     * PSCI agent know that the SCMI stack is initialized.
-     */
-    status = fwk_notification_subscribe(
-        mod_sds_notification_id_initialized, fwk_module_id_sds, id);
-    if (status != FWK_SUCCESS) {
-        return status;
     }
 
     FWK_LOG_INFO("%s Requesting SYSTOP initialization...\n", MOD_NAME);
@@ -471,7 +493,6 @@ int platform_system_process_notification(
                         "RSS doorbell\n");
                 return FWK_E_PANIC;
             }
-
             /*
              * Wait till a doorbell from RSS is received. This doorbell event indicates
              * that the RSS LCS is in secure state and the RSS has completed loading
@@ -489,29 +510,34 @@ int platform_system_process_notification(
             /* Configure LCP0 UART access and release all LCPs */
             release_lcp();
 
-            FWK_LOG_INFO("[PLATFORM SYSTEM] Initializing the primary core...\n");
+            if (system_info->chip_id == 0) {
+                FWK_LOG_INFO(
+                        "[PLATFORM SYSTEM] Initializing the primary core...\n");
 
-            mod_pd_restricted_api = platform_system_ctx.mod_pd_restricted_api;
+                mod_pd_restricted_api =
+                    platform_system_ctx.mod_pd_restricted_api;
 
-            status = mod_pd_restricted_api->set_state(
-                FWK_ID_ELEMENT(FWK_MODULE_IDX_POWER_DOMAIN, 0),
-                false,
-                MOD_PD_COMPOSITE_STATE(
-                    MOD_PD_LEVEL_2,
-                    0,
-                    MOD_PD_STATE_ON,
-                    MOD_PD_STATE_ON,
-                    MOD_PD_STATE_ON));
+                status = mod_pd_restricted_api->set_state(
+                    FWK_ID_ELEMENT(FWK_MODULE_IDX_POWER_DOMAIN, 0),
+                    false,
+                    MOD_PD_COMPOSITE_STATE(
+                        MOD_PD_LEVEL_2,
+                        0,
+                        MOD_PD_STATE_ON,
+                        MOD_PD_STATE_ON,
+                        MOD_PD_STATE_ON));
 
-            if (status != FWK_SUCCESS) {
-                FWK_LOG_ERR(
-                    "[PLATFORM SYSTEM] Failed to intialize the primary core\n");
-                return status;
+                if (status != FWK_SUCCESS) {
+                    FWK_LOG_ERR(
+                            "[PLATFORM SYSTEM] "
+                            "Failed to initialize the primary core\n");
+                    return status;
+                }
+
+                /* Unsubscribe to the notification */
+                return fwk_notification_unsubscribe(
+                    event->id, event->source_id, event->target_id);
             }
-
-            /* Unsubscribe to the notification */
-            return fwk_notification_unsubscribe(
-                event->id, event->source_id, event->target_id);
         }
 
         return FWK_SUCCESS;

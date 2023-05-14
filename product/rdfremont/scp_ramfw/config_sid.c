@@ -13,7 +13,7 @@
 #include <fwk_id.h>
 #include <fwk_module.h>
 
-#if (PLATFORM_VARIANT == 0)
+#if (PLATFORM_VARIANT == 0 || PLATFORM_VARIANT == 2)
 #   define RD_FREMONT_PART_NUMBER 0x7EE
 #else
 #   define RD_FREMONT_PART_NUMBER 0x7F9
