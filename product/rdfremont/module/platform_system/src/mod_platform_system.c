@@ -114,18 +114,6 @@ bool check_rss_init_status(void *unused)
     return rss_init_done;
 }
 
-/* Helper function to program the AP Core RVBAR */
-void program_ap_rvbar()
-{
-    uint8_t core_idx;
-
-    for (core_idx = 0; core_idx < platform_get_core_count(); core_idx++) {
-        /* Set RVBAR to TF-A BL31 DRAM address */
-        CLUSTER_PIK_PTR(core_idx)->PE_RVBARADDR_LW = ARM_TF_BL31_DRAM_ADDR;
-        CLUSTER_PIK_PTR(core_idx)->PE_RVBARADDR_UP = 0;
-    }
-}
-
 /* Helper function to program the LCP UART access */
 void enable_lcp_uart(uint8_t lcp_idx)
 {
@@ -468,9 +456,6 @@ int platform_system_process_notification(
 
     if (fwk_id_is_equal(event->id, mod_clock_notification_id_state_changed)) {
         params = (struct clock_notification_params *)event->params;
-
-        /* Set the AP RVBAR to DRAM address where the TF-A BL31 binary is preloaded */
-        program_ap_rvbar();
 
         /*
          * Initialize primary core and LCPs
