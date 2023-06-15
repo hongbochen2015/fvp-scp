@@ -19,7 +19,7 @@
  * translation window 0 (0x60000000 - 0x9FFFFFFF) at the offset 0x10000000
  * via ATU configuration.
  */
-#define AP_SHARED_SRAM_OFFSET (0x10000000)
+#define AP_SHARED_SRAM_OFFSET (0x10000000UL + 0x1e000UL)
 
 /* Shared SRAM */
 #define SCP_SHARED_RAM_BASE \
