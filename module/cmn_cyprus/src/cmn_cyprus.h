@@ -154,6 +154,8 @@ struct cmn_cyprus_mxp_reg {
     FWK_R  uint64_t  CHILD_INFO;
            uint8_t   RESERVED1[0x100 - 0x88];
     FWK_R  uint64_t  CHILD_POINTER[32];
+           uint8_t   RESERVED2[0xA70 - 0x200];
+    FWK_RW uint64_t  PORT_DISABLE;
 };
 // clang-format on
 
@@ -579,5 +581,48 @@ unsigned int get_node_pos_y(unsigned int node_id);
  * \return None
  */
 void set_encoding_and_masking_bits(const struct mod_cmn_cyprus_config *config);
+
+/*
+ * Check if the device connected to the MXP port is disabled
+ *
+ * \param mxp_base Pointer to the cross point node descriptor
+ *      \pre The cross point node pointer must be valid
+ * \param port Port number
+ *      \pre The port number should be valid
+ * \param device Device number
+ *      \pre The device number should be valid
+ *
+ * \retval true if the device is disabled in the cross point
+ * \retval false if the device is enabled in the cross point
+ */
+bool is_mxp_device_disabled(void *mxp_base, unsigned int port,
+        unsigned int device);
+
+/*
+ * Enable the the MXP port
+ *
+ * \param mxp_base Pointer to the cross point node descriptor
+ *      \pre The cross point node pointer must be valid
+ * \param port Port number
+ *      \pre The port number should be valid
+ *
+ * \return None
+ */
+void enable_mxp_port(void *mxp_base, unsigned int port);
+
+/*
+ * Enable the device connected to the MXP port
+ *
+ * \param mxp_base Pointer to the cross point node descriptor
+ *      \pre The cross point node pointer must be valid
+ * \param port Port number
+ *      \pre The port number should be valid
+ * \param device Device number
+ *      \pre The device number should be valid
+ *
+ * \return None
+ */
+void enable_mxp_device(void *mxp_base, unsigned int port,
+        unsigned int device);
 
 #endif /* CMN_CYPRUS_H */

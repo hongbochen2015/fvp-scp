@@ -276,6 +276,16 @@ struct mod_cmn_cyprus_mesh_info {
 };
 
 /*!
+ * \brief Isolated HN-S node info
+ */
+struct isolated_hns_info {
+    /* Identifier of the isolated HN-S node */
+    unsigned int node_id;
+    /* Base address of the isolated HN-S node */
+    void *base_addr;
+};
+
+/*!
  * \brief CMN_CYPRUS configuration data
  */
 struct mod_cmn_cyprus_config {
@@ -296,6 +306,12 @@ struct mod_cmn_cyprus_config {
 
     /*! Mesh info. Used when \ref skip_discovery flag is set */
     struct mod_cmn_cyprus_mesh_info *mesh_info;
+
+    /*! List of HN-S nodes to be isolated in the mesh */
+    struct isolated_hns_info *isolated_hns_table;
+
+    /*! Number of entries in the \ref isolated_hns_nodes */
+    size_t isolated_hns_count;
 
     /*!
      * \brief Table of SN-Fs used as targets for the HN-S nodes

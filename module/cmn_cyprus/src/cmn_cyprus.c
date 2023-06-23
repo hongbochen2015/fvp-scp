@@ -452,3 +452,43 @@ void set_encoding_and_masking_bits(const struct mod_cmn_cyprus_config *config)
 
     mask_bits = (1 << encoding_bits) - 1;
 }
+
+bool is_mxp_device_disabled(void *mxp_base, unsigned int port,
+        unsigned int device)
+{
+    struct cmn_cyprus_mxp_reg *mxp = (struct cmn_cyprus_mxp_reg *)mxp_base;
+    uint8_t port_offset;
+
+    /* Caclulate the port bitfield offset based on the port number */
+    port_offset = (port * CMN_CYPRUS_MXP_PORT_DISABLE_PORT_OFFSET);
+
+    /* Check if port is disabled and return the status */
+    if (((mxp->PORT_DISABLE >> port_offset) & (0x1 << device)) == 0x1) {
+        return true;
+    }
+
+    return false;
+}
+
+void enable_mxp_port(void *mxp_base, unsigned int port)
+{
+    struct cmn_cyprus_mxp_reg *mxp = (struct cmn_cyprus_mxp_reg *)mxp_base;
+    uint8_t port_offset;
+
+    port_offset = (port * CMN_CYPRUS_MXP_PORT_DISABLE_PORT_OFFSET);
+
+    /* Enable the XP port */
+    mxp->PORT_DISABLE &= ~(0xF << port_offset);
+}
+
+void enable_mxp_device(void *mxp_base, unsigned int port, unsigned int device)
+{
+    struct cmn_cyprus_mxp_reg *mxp = (struct cmn_cyprus_mxp_reg *)mxp_base;
+    uint8_t port_offset, device_mask;
+
+    port_offset = (port * CMN_CYPRUS_MXP_PORT_DISABLE_PORT_OFFSET);
+    device_mask = (0x1 << device);
+
+    /* Enable device in the XP port */
+    mxp->PORT_DISABLE &= ~(device_mask << port_offset);
+}

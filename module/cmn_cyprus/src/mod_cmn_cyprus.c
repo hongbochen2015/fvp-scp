@@ -191,6 +191,30 @@ static void process_node_hns(struct cmn_cyprus_hns_reg *hns)
         CMN_CYPRUS_PPU_PWPR_OPMODE_FAM | CMN_CYPRUS_PPU_PWPR_DYN_EN;
 }
 
+bool is_node_isolated(void *node)
+{
+    unsigned int i = 0;
+    void *hns_node_addr = NULL;
+    const struct mod_cmn_cyprus_config *config = ctx->config;
+
+    /*
+     * Iterate through the list of isolated HN-S nodes from the module
+     * config data and check if the node is isolated.
+     */
+    for (i = 0; i < config->isolated_hns_count; i++) {
+        hns_node_addr = config->isolated_hns_table[i].base_addr;
+        if (node == hns_node_addr) {
+            FWK_LOG_INFO(
+                MOD_NAME "  Isolated Node, ID: %u, %p",
+                config->isolated_hns_table[i].node_id,
+                hns_node_addr);
+            return true;
+        }
+    }
+
+    return false;
+}
+
 /*
  * Discover the topology of the interconnect and identify the number of:
  * - External RN-SAM nodes
@@ -250,6 +274,11 @@ static int cmn_cyprus_discovery(void)
         for (node_idx = 0; node_idx < node_count; node_idx++) {
             /* Pointer to the child node header */
             node = get_child_node(config->base, xp, node_idx);
+
+            /* Skip the isolated HN-S nodes during discovery */
+            if (is_node_isolated(node)) {
+                continue;
+            }
 
             /*
              * Get the port number in the cross point to which the node is
@@ -458,6 +487,11 @@ static void cmn_cyprus_configure(void)
         for (node_idx = 0; node_idx < node_count; node_idx++) {
             /* Pointer to child node */
             node = get_child_node(config->base, xp, node_idx);
+
+            if (is_node_isolated(node)) {
+                /* Skip MPAM-S and HN-S nodes */
+                continue;
+            }
 
             /* Get node id */
             node_id = get_node_id(node);
@@ -1039,6 +1073,16 @@ static int cmn_cyprus_device_init(
     if (device_ctx->config->snf_count >
         CMN_CYPRUS_HNS_CACHE_GROUP_ENTRIES_MAX) {
         return FWK_E_DATA;
+    }
+
+    if (device_ctx->config->hns_cal_mode) {
+        /*
+         * If CAL mode has to be enabled when configuring RN-SAM, then
+         * both HN-S nodes connected to a port must be isolated.
+         */
+        if ((device_ctx->config->isolated_hns_count % 2) != 0) {
+            return FWK_E_DATA;
+        }
     }
 
     device_ctx->root = (struct cmn_cyprus_cfgm_reg *)device_ctx->config->base;
