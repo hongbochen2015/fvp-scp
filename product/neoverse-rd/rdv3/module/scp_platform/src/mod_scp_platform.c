@@ -29,6 +29,26 @@
 /* Module context data */
 struct scp_platform_ctx scp_platform_ctx;
 
+#ifdef AP_RESET_TO_BL31
+
+/* SRAM address where TF-A BL31 binary will be preloaded in the FVP */
+#    define ARM_TF_BL31_SRAM_ADDR (0x00063000)
+
+/* Helper function to program the AP Core RVBAR */
+void program_ap_rvbar()
+{
+    uint8_t core_idx;
+
+    for (core_idx = 0; core_idx < platform_get_core_count(); core_idx++) {
+        /* Set RVBAR to TF-A BL31 DRAM address */
+        SCP_CLUSTER_UTILITY_CORE_MANAGER_PTR(core_idx)->PE_RVBARADDR_LW =
+            ARM_TF_BL31_SRAM_ADDR;
+        SCP_CLUSTER_UTILITY_CORE_MANAGER_PTR(core_idx)->PE_RVBARADDR_UP = 0;
+    }
+}
+
+#endif /* AP_RESET_TO_BL31 */
+
 static void platform_update_gpt_size(void)
 {
     unsigned int core_idx;
@@ -237,6 +257,14 @@ static int scp_platform_start(fwk_id_t id)
 
     /* Update L0GPTSZ for all cores */
     platform_update_gpt_size();
+
+#ifdef AP_RESET_TO_BL31
+
+    /* Set the AP RVBAR to DRAM address where the TF-A BL31 binary is preloaded
+     */
+    program_ap_rvbar();
+
+#endif /* AP_RESET_TO_BL31 */
 
     /* Determine the chip information */
     status = scp_platform_ctx.system_info_api->get_system_info(&system_info);

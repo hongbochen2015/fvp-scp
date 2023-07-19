@@ -27,6 +27,9 @@ else()
                                 "'2' for RD-V3-Cfg2\n")
 endif()
 
+target_compile_definitions(${SCP_MODULE_TARGET}
+                           PUBLIC $<$<BOOL:${PLAT_RESET_TO_BL31}>:AP_RESET_TO_BL31>)
+
 target_include_directories(${SCP_MODULE_TARGET}
                            PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
