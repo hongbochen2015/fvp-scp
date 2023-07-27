@@ -11,14 +11,53 @@
 #ifndef INTERNAL_CMN_CYPRUS_CTX_H
 #define INTERNAL_CMN_CYPRUS_CTX_H
 
+#include <internal/cmn_cyprus_reg.h>
+#include <internal/cmn_cyprus_utils.h>
+
 #include <mod_cmn_cyprus.h>
 
 #include <stdbool.h>
 #include <stdint.h>
 
+struct hns_info {
+    /* Pointer to the HN-S register */
+    uintptr_t hns;
+    /* Pointer to HN-S node position structure */
+    struct node_pos node_pos;
+    /* Pointer to the connected XP register */
+    uintptr_t xp;
+};
+
 struct cmn_cyprus_ctx {
-    /* CMN Cyprus driver configuration data */
+    /*! CMN Cyprus driver configuration data */
     const struct mod_cmn_cyprus_config *config;
+
+    /*! Base address of the CMN Cyprus configuration register */
+    struct cmn_cyprus_cfgm_reg *root;
+
+    /*! Count of HN-S nodes */
+    unsigned int hns_count;
+
+    /*! Pointer to the table of HN-S nodes */
+    struct hns_info *hns_table;
+
+    /*! Count of RN-SAM nodes */
+    unsigned int rnsam_count;
+
+    /*! List of RN-SAM node pointers */
+    struct cmn_cyprus_rnsam_reg **rnsam_table;
+
+    /*! Count of RN-D nodes */
+    unsigned int rnd_count;
+
+    /*! Count of RN-F nodes */
+    unsigned int rnf_count;
+
+    /*! Count of RN-I nodes */
+    unsigned int rni_count;
+
+    /*! Flag to indicate if the mesh has been discovered and initialized */
+    bool is_initialized;
 };
 
 #endif /* INTERNAL_CMN_CYPRUS_CTX_H */

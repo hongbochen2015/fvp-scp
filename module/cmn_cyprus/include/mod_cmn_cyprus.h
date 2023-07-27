@@ -40,6 +40,9 @@ struct mod_cmn_cyprus_config {
 
     /*! Size along y-axis of the interconnect mesh */
     unsigned int mesh_size_y;
+
+    /*! Identifier of the clock that this device depends on */
+    fwk_id_t clock_id;
 };
 
 /*!
