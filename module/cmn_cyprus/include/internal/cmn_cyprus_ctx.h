@@ -19,6 +19,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#define MAX_SCG_COUNT 4
+
 struct hns_info {
     /* Pointer to the HN-S register */
     uintptr_t hns;
@@ -58,6 +60,15 @@ struct cmn_cyprus_ctx {
 
     /*! Flag to indicate if the mesh has been discovered and initialized */
     bool is_initialized;
+
+    /* Count of the I/O memory regions mapped in the RN SAM */
+    unsigned int io_region_count;
+
+    /* Count of the syscache memory regions(SCG) mapped in the RN SAM */
+    unsigned int scg_count;
+
+    /* Flags to indicate SCG init status */
+    bool scg_enabled[MAX_SCG_COUNT];
 };
 
 #endif /* INTERNAL_CMN_CYPRUS_CTX_H */

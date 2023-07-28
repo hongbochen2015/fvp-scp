@@ -11,12 +11,23 @@
 #ifndef INTERNAL_CMN_CYPRUS_UTILS_H
 #define INTERNAL_CMN_CYPRUS_UTILS_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #define MOD_NAME "[CMN_CYPRUS] "
 
 /* SAM Granularity of RN-SAM and HN-F SAM */
 #define SAM_GRANULARITY (64 * FWK_MIB)
+
+/*!
+ * RN SAM SAM region types.
+ */
+enum sam_type {
+    /*! RN SAM Non-Hashed memory region */
+    SAM_TYPE_NON_HASH_MEM_REGION,
+    /*! RN SAM System cache backed(hashed) memory region */
+    SAM_TYPE_SYS_CACHE_GRP_REGION,
+};
 
 /*
  * Retrieve the physical identifier of a node from its hardware node descriptor.
@@ -56,5 +67,27 @@ unsigned int get_node_logical_id(void *node_base);
  * \return log2(size / SAM_GRANULARITY)
  */
 uint64_t sam_encode_region_size(uint64_t size);
+
+/*
+ * Get HTG range comparision mode status.
+ *
+ * \param rnsam_reg Pointer to the rnsam register.
+ *      \pre The rnsam register pointer must be valid.
+ *
+ * \return True if range comparision mode is enabled for HTGs.
+ *         False otherwise.
+ */
+bool get_rnsam_htg_range_comp_en_mode(void *rnsam_reg);
+
+/*
+ * Get RN SAM LSB address mask.
+ *
+ * \param rnsam_reg Pointer to the rnsam register.
+ *      \pre The rnsam register pointer must be valid.
+ * \param sam_type RN SAM region type
+ *
+ * \return RN SAM LSB address mask.
+ */
+uint64_t get_rnsam_lsb_addr_mask(void *rnsam_reg, enum sam_type sam_type);
 
 #endif /* INTERNAL_CMN_CYPRUS_UTILS_H */

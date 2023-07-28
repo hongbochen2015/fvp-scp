@@ -12,6 +12,7 @@
 #include <internal/cmn_cyprus_discovery.h>
 #include <internal/cmn_cyprus_hnsam.h>
 #include <internal/cmn_cyprus_reg.h>
+#include <internal/cmn_cyprus_rnsam.h>
 
 #include <mod_clock.h>
 #include <mod_cmn_cyprus.h>
@@ -41,6 +42,9 @@ static int cmn_cyprus_setup(void)
 
     /* Program the HN-F SAM */
     cmn_cyprus_setup_hnf_sam(ctx);
+
+    /* Program the RN SAM */
+    cmn_cyprus_setup_rnsam(ctx);
 
     return FWK_SUCCESS;
 }

@@ -541,6 +541,25 @@ static int discover_mesh_topology(struct cmn_cyprus_ctx *ctx)
     FWK_LOG_INFO(MOD_NAME "Total CCG Home Agent nodes: %d", ccg_ha_reg_count);
     FWK_LOG_INFO(MOD_NAME "Total CCG Link Agent nodes: %d", ccla_reg_count);
 
+    /* When CAL is present, the number of HN-S nodes must be even */
+    if ((ctx->hns_count % 2 != 0) && (config->hns_cal_mode == true)) {
+        FWK_LOG_ERR(
+            MOD_NAME "Error! hns count: %d should be even when CAL mode is set",
+            ctx->hns_count);
+        return FWK_E_DATA;
+    }
+
+    /*
+     * Check if the total number of HN-S nodes is a power of two.
+     *
+     * Note: This check is required as the driver currently supports
+     * power of two hashing or hierarchical hashing only.
+     */
+    if ((__builtin_popcount(ctx->hns_count)) != 1) {
+        FWK_LOG_ERR(MOD_NAME "Error! Total HN-S count is not a power of two");
+        return FWK_E_DATA;
+    }
+
     if (ctx->rnf_count > MAX_RNF_COUNT) {
         FWK_LOG_ERR(
             MOD_NAME "Error! rnf count %d > max limit (%d)\n",

@@ -13,7 +13,8 @@ target_sources(${SCP_MODULE_TARGET}
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/mod_cmn_cyprus.c"
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/cmn_cyprus_discovery.c"
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/cmn_cyprus_utils.c"
-    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/cmn_cyprus_hnsam.c")
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/cmn_cyprus_hnsam.c"
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/cmn_cyprus_rnsam.c")
 
 target_link_libraries(${SCP_MODULE_TARGET}
     PRIVATE module-clock)

@@ -241,6 +241,17 @@ struct mod_cmn_cyprus_config {
 
     /*! Number of entries in the \ref snf_table */
     size_t snf_count;
+
+    /*!
+     * \brief HN-S with CAL support flag
+     *
+     * \details When set to true, enables HN-S with CAL support. This flag will
+     * be used only if HN-S is found to be connected to CAL (When connected to
+     * a CAL port, node id of HN-S will be a odd number).
+     *
+     * \note Only CAL2 mode is supported at the moment.
+     */
+    bool hns_cal_mode;
 };
 
 /*!
