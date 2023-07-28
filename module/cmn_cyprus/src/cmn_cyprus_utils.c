@@ -13,6 +13,9 @@
 
 #include <mod_cmn_cyprus.h>
 
+#include <fwk_assert.h>
+#include <fwk_math.h>
+
 #include <inttypes.h>
 #include <stdint.h>
 
@@ -34,4 +37,21 @@ unsigned int get_node_logical_id(void *node_base)
     struct node_header *node = node_base;
     return (node->NODE_INFO & CMN_CYPRUS_NODE_INFO_LOGICAL_ID) >>
         CMN_CYPRUS_NODE_INFO_LOGICAL_ID_POS;
+}
+
+uint64_t sam_encode_region_size(uint64_t size)
+{
+    uint64_t blocks;
+    uint64_t result;
+
+    /* Size must be a multiple of SAM_GRANULARITY */
+    fwk_assert((size % SAM_GRANULARITY) == 0);
+
+    /* Size also must be a power of two */
+    fwk_assert((size & (size - 1)) == 0);
+
+    blocks = size / SAM_GRANULARITY;
+    result = fwk_math_log2(blocks);
+
+    return result;
 }

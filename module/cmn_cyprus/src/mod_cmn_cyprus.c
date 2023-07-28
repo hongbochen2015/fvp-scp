@@ -10,6 +10,7 @@
 
 #include <internal/cmn_cyprus_ctx.h>
 #include <internal/cmn_cyprus_discovery.h>
+#include <internal/cmn_cyprus_hnsam.h>
 #include <internal/cmn_cyprus_reg.h>
 
 #include <mod_clock.h>
@@ -37,6 +38,9 @@ static int cmn_cyprus_setup(void)
 {
     /* Discover the mesh and setup the context data */
     cmn_cyprus_discovery(ctx);
+
+    /* Program the HN-F SAM */
+    cmn_cyprus_setup_hnf_sam(ctx);
 
     return FWK_SUCCESS;
 }
