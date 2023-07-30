@@ -605,6 +605,149 @@ static void program_rnsam_region(
     }
 }
 
+static unsigned int get_non_hashed_region_target_id(
+    unsigned int region_idx,
+    struct cmn_cyprus_rnsam_reg *rnsam)
+{
+    uint32_t register_idx;
+    uint32_t bit_pos;
+
+    register_idx =
+        region_idx / CMN_CYPRUS_RNSAM_NON_HASH_TGT_NODEID_ENTRIES_PER_GROUP;
+
+    bit_pos = CMN_CYPRUS_RNSAM_NON_HASH_TGT_NODEID_ENTRY_BITS_WIDTH *
+        (region_idx % CMN_CYPRUS_RNSAM_NON_HASH_TGT_NODEID_ENTRIES_PER_GROUP);
+
+    /* Return the target node ID programmed in the register */
+    return (rnsam->NON_HASH_TGT_NODEID[register_idx] >> bit_pos) &
+        CMN_CYPRUS_RNSAM_NON_HASH_TGT_NODEID_ENTRY_MASK;
+}
+
+static bool is_non_hashed_region_mapped(
+    struct cmn_cyprus_rnsam_reg *rnsam,
+    struct mod_cmn_cyprus_mem_region_map *mmap,
+    uint32_t *region_index)
+{
+    int idx;
+    unsigned int programmed_node_id;
+    volatile uint64_t *reg;
+    uint64_t lsb_addr_mask;
+
+    lsb_addr_mask =
+        get_rnsam_lsb_addr_mask(rnsam, SAM_TYPE_NON_HASH_MEM_REGION);
+
+    /* Iterate through each non-hashed region mapped */
+    for (idx = shared_ctx->io_region_count - 1; idx >= 0; idx--) {
+        /* Get the non-hashed region register in the RN SAM */
+        reg = &rnsam->NON_HASH_MEM_REGION[idx];
+
+        /* Check if the programmed address region matches the given region */
+        if (mmap->base == (*reg & ~lsb_addr_mask)) {
+            /* Get the programmed target node ID */
+            programmed_node_id = get_non_hashed_region_target_id(idx, rnsam);
+
+            /* Calculate the target node ID */
+            mmap->node_id &= CMN_CYPRUS_RNSAM_NON_HASH_TGT_NODEID_ENTRY_MASK;
+
+            /*
+             * Check if the programmed node ID matches the given target node ID.
+             */
+            if (programmed_node_id == mmap->node_id) {
+                FWK_LOG_INFO(
+                    MOD_NAME "Found IO region: %d mapped for Node: %u ",
+                    idx,
+                    mmap->node_id);
+
+                /* Return the region index of the programmed region */
+                *region_index = idx;
+                return true;
+            } else {
+                FWK_LOG_ERR(
+                    MOD_NAME
+                    "Address: 0x%llx mapped to different node id:"
+                    " %u than expected: %u\n",
+                    mmap->base,
+                    programmed_node_id,
+                    mmap->node_id);
+                fwk_unexpected();
+            }
+        }
+    }
+
+    return false;
+}
+
+static void update_io_region(
+    struct mod_cmn_cyprus_mem_region_map *mmap,
+    uint32_t region_idx)
+{
+    struct cmn_cyprus_rnsam_reg *rnsam;
+    uint32_t idx;
+
+    FWK_LOG_INFO(MOD_NAME "Updating IO region %ld", region_idx);
+    FWK_LOG_INFO(
+        MOD_NAME "  [0x%llx - 0x%llx] %s",
+        mmap->base,
+        mmap->base + mmap->size - 1,
+        mmap_type_name[mmap->type]);
+
+    /* Update the IO region in RN SAM */
+    for (idx = 0; idx < shared_ctx->rnsam_count; idx++) {
+        rnsam = shared_ctx->rnsam_table[idx];
+        configure_rnsam_region(
+            rnsam,
+            region_idx,
+            mmap->base,
+            mmap->size,
+            SAM_NODE_TYPE_HN_I,
+            SAM_TYPE_NON_HASH_MEM_REGION);
+    }
+}
+
+static int map_io_region(uint64_t base, size_t size, uint32_t node_id)
+{
+    uint32_t region_idx;
+    struct cmn_cyprus_rnsam_reg *rnsam;
+    struct mod_cmn_cyprus_mem_region_map mmap = {
+        .base = base,
+        .size = size,
+        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
+        .node_id = node_id,
+    };
+
+    rnsam_stall();
+
+    /*
+     * All the regions are identically mapped in all the RNSAMs. We can use only
+     * one to check if it is already mapped.
+     */
+    rnsam = shared_ctx->rnsam_table[0];
+
+    /* Check if the given non-hashed region has been mapped */
+    if (is_non_hashed_region_mapped(rnsam, &mmap, &region_idx)) {
+        /* Update the exisiting IO region in RN SAM */
+        update_io_region(&mmap, region_idx);
+    } else {
+        FWK_LOG_INFO(MOD_NAME "Mapping IO region in RN SAM");
+        FWK_LOG_INFO(
+            MOD_NAME "  [0x%llx - 0x%llx] %s",
+            base,
+            base + size - 1,
+            mmap_type_name[mmap.type]);
+
+        /* Program the IO region in RN SAM */
+        program_rnsam_region(&mmap);
+    }
+
+    rnsam_unstall();
+
+    return FWK_SUCCESS;
+}
+
+static struct mod_cmn_cyprus_rnsam_memmap_api rnsam_memmap_api = {
+    .map_io_region = map_io_region,
+};
+
 void cmn_cyprus_setup_rnsam(struct cmn_cyprus_ctx *ctx)
 {
     unsigned int region_idx;
@@ -625,4 +768,9 @@ void cmn_cyprus_setup_rnsam(struct cmn_cyprus_ctx *ctx)
     rnsam_unstall();
 
     FWK_LOG_INFO(MOD_NAME "RN SAM setup complete");
+}
+
+void get_rnsam_memmap_api(const void **api)
+{
+    *api = &rnsam_memmap_api;
 }

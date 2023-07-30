@@ -271,6 +271,30 @@ struct mod_cmn_cyprus_config {
 };
 
 /*!
+ * \brief Module API indices
+ */
+enum mod_cmn_cyprus_api_idx {
+    MOD_CMN_CYPRUS_API_IDX_MAP_IO_REGION,
+    MOD_CMN_CYPRUS_API_COUNT,
+};
+
+/*!
+ * \brief Module interface to manage mappings in RN SAM
+ */
+struct mod_cmn_cyprus_rnsam_memmap_api {
+    /*!
+     * \brief Program or update the given IO memory region in the RN SAM
+     * \param base Base address of the IO memory region to be mapped
+     * \param size Size of the IO memory region
+     * \param node_id Target node ID
+     *
+     * \return FWK_SUCCESS The given IO memory region has been mapped
+     * \return FWK_E_DATA Invalid region
+     */
+    int (*map_io_region)(uint64_t base, size_t size, uint32_t node_id);
+};
+
+/*!
  * @}
  */
 

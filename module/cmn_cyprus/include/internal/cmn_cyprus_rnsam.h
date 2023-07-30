@@ -22,4 +22,13 @@
  */
 void cmn_cyprus_setup_rnsam(struct cmn_cyprus_ctx *ctx);
 
+/*
+ * Get RN SAM Memmap API.
+ *
+ * \param api Pointer to the API pointer variable.
+ *
+ * \return Nothing.
+ */
+void get_rnsam_memmap_api(const void **api);
+
 #endif /* INTERNAL_CMN_CYPRUS_RNSAM_H */
