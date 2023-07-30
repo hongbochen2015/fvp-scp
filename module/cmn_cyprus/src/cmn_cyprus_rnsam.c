@@ -411,6 +411,11 @@ static void configure_scg_target_nodes(
      * falls within the arbitrary SCG square/rectange.
      */
     for (hns_idx = 0; hns_idx < shared_ctx->hns_count; hns_idx++) {
+        /* Skip isolated HN-S nodes */
+        if (shared_ctx->hns_table[hns_idx].hns == 0) {
+            continue;
+        }
+
         hns_nodeid = get_node_id((void *)shared_ctx->hns_table[hns_idx].hns);
         hns_ldid =
             get_node_logical_id((void *)shared_ctx->hns_table[hns_idx].hns);

@@ -223,6 +223,12 @@ void cmn_cyprus_setup_hnf_sam(struct cmn_cyprus_ctx *ctx)
     /* Iterate through each HN-S node and configure the HN-F SAM */
     for (hns_idx = 0; hns_idx < shared_ctx->hns_count; hns_idx++) {
         hns = (struct cmn_cyprus_hns_reg *)shared_ctx->hns_table[hns_idx].hns;
+
+        /* Skip isolated HN-S nodes */
+        if (hns == 0) {
+            continue;
+        }
+
         logical_id = get_node_logical_id(hns);
 
         if (config->hierarchical_hashing_enable && hier_hash_cfg->sn_mode) {

@@ -123,6 +123,16 @@ enum mod_cmn_cyprus_mem_region_type {
 };
 
 /*!
+ * \brief Isolated HN-S node descriptor
+ */
+struct isolated_hns_node_info {
+    /*! Position of the isolated HN-S node */
+    struct node_pos hns_pos;
+    /*! Base address of the isolated HN-S node */
+    uintptr_t hns_base;
+};
+
+/*!
  * \brief Memory region map descriptor
  */
 struct mod_cmn_cyprus_mem_region_map {
@@ -252,6 +262,12 @@ struct mod_cmn_cyprus_config {
      * \note Only CAL2 mode is supported at the moment.
      */
     bool hns_cal_mode;
+
+    /*! Table of isolated HN-S nodes */
+    struct isolated_hns_node_info *isolated_hns_table;
+
+    /*! Number of entries in the \ref isolated_hns_table */
+    unsigned int isolated_hns_count;
 };
 
 /*!

@@ -70,6 +70,8 @@
 #define CMN_CYPRUS_MXP_PORT_CONNECT_INFO_CAL_CONNECTED_MASK UINT64_C(0x80)
 #define CMN_CYPRUS_MXP_PORT_CONNECT_INFO_CAL_CONNECTED_POS  7
 
+#define CMN_CYPRUS_MXP_PORT_DISABLE_PORT_OFFSET UINT64_C(0x4)
+
 enum node_type {
     NODE_TYPE_INVALID = 0x0,
     NODE_TYPE_DVM = 0x1,
@@ -95,9 +97,11 @@ enum node_type {
 
 enum device_type {
     DEVICE_TYPE_RN_F_CHIB_ESAM = 0x5, // 0b00101
+    DEVICE_TYPE_HN_F = 0xF, // 0b01111
     DEVICE_TYPE_CXHA = 0x11, // 0b10001
     DEVICE_TYPE_CXRA = 0x12, // 0b10010
     DEVICE_TYPE_CXRH = 0x13, // 0b10011
+    DEVICE_TYPE_HN_S = 0x1A, // 0b11010
     DEVICE_TYPE_CCG = 0x1E, // 0b11110
     DEVICE_TYPE_RN_F_CHID_ESAM = 0x15, // 0b10101
     DEVICE_TYPE_RN_F_CHIC_ESAM = 0x17, // 0b10111
@@ -326,6 +330,113 @@ static unsigned int get_device_number(unsigned int node_id)
     return (node_id & CMN_CYPRUS_NODE_ID_DEVICE_MASK);
 }
 
+static void enable_mxp_device(
+    void *mxp_base,
+    unsigned int port,
+    unsigned int device)
+{
+    struct cmn_cyprus_mxp_reg *mxp = (struct cmn_cyprus_mxp_reg *)mxp_base;
+    uint8_t port_offset, device_mask;
+
+    port_offset = (port * CMN_CYPRUS_MXP_PORT_DISABLE_PORT_OFFSET);
+    device_mask = (0x1 << device);
+
+    /* Enable device in the XP port */
+    mxp->PORT_DISABLE &= ~(device_mask << port_offset);
+}
+
+static bool is_node_pos_equal(struct node_pos *node1, struct node_pos *node2)
+{
+    /* Check if X and Y positions match */
+    if ((node1->pos_x == node2->pos_x) && (node1->pos_y == node2->pos_y)) {
+        /* Check if port number and device number match */
+        if ((node1->port_num == node2->port_num) &&
+            (node1->device_num == node2->device_num)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+static bool is_hns_isolated(
+    struct node_pos *hns_pos,
+    struct cmn_cyprus_ctx *ctx)
+{
+    unsigned int idx;
+    struct isolated_hns_node_info *isolated_hns_table;
+
+    isolated_hns_table = ctx->config->isolated_hns_table;
+
+    for (idx = 0; idx < ctx->config->isolated_hns_count; idx++) {
+        if (is_node_pos_equal(hns_pos, &isolated_hns_table[idx].hns_pos)) {
+            FWK_LOG_ERR(
+                MOD_NAME "  P%u, D%u, Isolated HN-S",
+                hns_pos->port_num,
+                hns_pos->device_num);
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/*
+ * Disable MXP device isolation for non-isolated HN-S nodes.
+ */
+static void disable_hns_isolation(
+    struct cmn_cyprus_mxp_reg *xp,
+    struct cmn_cyprus_ctx *ctx)
+{
+    unsigned int port_num, device_num;
+    unsigned int device_type;
+    struct node_pos hns_pos;
+
+    /* Iterate through each port in the XP */
+    for (port_num = 0; port_num < 6; port_num++) {
+        device_type = get_device_type(xp, port_num);
+
+        if ((device_type != DEVICE_TYPE_HN_S) &&
+            (device_type != DEVICE_TYPE_HN_F)) {
+            continue;
+        }
+
+        /* Iterate through each device in the XP port */
+        for (device_num = 0; device_num < 4; device_num++) {
+            /* Initialize node position of the HN-S node */
+            hns_pos.pos_x = get_node_pos_x(get_node_id((void *)xp));
+            hns_pos.pos_y = get_node_pos_y(get_node_id((void *)xp));
+            hns_pos.port_num = port_num;
+            hns_pos.device_num = device_num;
+
+            if (is_hns_isolated(&hns_pos, ctx)) {
+                /* Skip HN-S nodes that ought to be isolated */
+                continue;
+            }
+
+            /* Disable HN-S isolation */
+            enable_mxp_device(xp, port_num, device_num);
+        }
+    }
+}
+
+static bool is_node_isolated(uintptr_t node_base, struct cmn_cyprus_ctx *ctx)
+{
+    unsigned int idx;
+    struct isolated_hns_node_info *isolated_hns_table;
+
+    isolated_hns_table = ctx->config->isolated_hns_table;
+
+    /* Iterate through the list of HN-S nodes to be isolated */
+    for (idx = 0; idx < ctx->config->isolated_hns_count; idx++) {
+        if (node_base == isolated_hns_table[idx].hns_base) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 /*
  * Discover the topology of the interconnect.
  */
@@ -384,6 +495,8 @@ static int discover_mesh_topology(struct cmn_cyprus_ctx *ctx)
             get_node_id(xp),
             get_node_logical_id(xp));
 
+        disable_hns_isolation(xp, ctx);
+
         /* Get number of child nodes connected to the cross point */
         node_count = get_node_child_count(xp);
 
@@ -391,6 +504,11 @@ static int discover_mesh_topology(struct cmn_cyprus_ctx *ctx)
         for (node_idx = 0; node_idx < node_count; node_idx++) {
             /* Pointer to the child node header */
             node = get_child_node(config->base, xp, node_idx);
+
+            /* Check if the node must be skipped due to HN-S isolation */
+            if (is_node_isolated((uintptr_t)node, ctx)) {
+                continue;
+            }
 
             /*
              * Get the port number in the cross point to which the node is
@@ -528,7 +646,11 @@ static int discover_mesh_topology(struct cmn_cyprus_ctx *ctx)
     }
 
     FWK_LOG_INFO(MOD_NAME "Total RN-SAM nodes: %d", ctx->rnsam_count);
-    FWK_LOG_INFO(MOD_NAME "Total HN-S nodes: %d", ctx->hns_count);
+    FWK_LOG_INFO(
+        MOD_NAME "Total HN-S nodes: %d",
+        (ctx->hns_count + ctx->config->isolated_hns_count));
+    FWK_LOG_INFO(
+        MOD_NAME "Isolated HN-S nodes: %d", ctx->config->isolated_hns_count);
     FWK_LOG_INFO(MOD_NAME "Total RN-D nodes: %d", ctx->rnd_count);
     FWK_LOG_INFO(MOD_NAME "Total RN-F nodes: %d", ctx->rnf_count);
     FWK_LOG_INFO(MOD_NAME "Total RN-I nodes: %d", ctx->rni_count);
@@ -559,6 +681,9 @@ static int discover_mesh_topology(struct cmn_cyprus_ctx *ctx)
         FWK_LOG_ERR(MOD_NAME "Error! Total HN-S count is not a power of two");
         return FWK_E_DATA;
     }
+
+    /* Include the isolated HNS-nodes in the total node count */
+    ctx->hns_count = (ctx->hns_count + ctx->config->isolated_hns_count);
 
     if (ctx->rnf_count > MAX_RNF_COUNT) {
         FWK_LOG_ERR(
@@ -606,6 +731,11 @@ static void cmn_cyprus_init_ctx(struct cmn_cyprus_ctx *ctx)
         for (node_idx = 0; node_idx < node_count; node_idx++) {
             /* Pointer to child node */
             node = get_child_node(config->base, xp, node_idx);
+
+            /* Check if the node must be skipped due to HN-S isolation */
+            if (is_node_isolated((uintptr_t)node, ctx)) {
+                continue;
+            }
 
             /* Get node id */
             node_id = get_node_id(node);
