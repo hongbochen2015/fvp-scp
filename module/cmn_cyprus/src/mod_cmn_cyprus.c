@@ -8,6 +8,7 @@
  *     Driver module for CMN Cyprus interconnect.
  */
 
+#include <internal/cmn_cyprus_ccg.h>
 #include <internal/cmn_cyprus_ctx.h>
 #include <internal/cmn_cyprus_discovery.h>
 #include <internal/cmn_cyprus_hnsam.h>
@@ -47,6 +48,9 @@ static int cmn_cyprus_setup(void)
 
     /* Program the RN SAM */
     cmn_cyprus_setup_rnsam(ctx);
+
+    /* Program the CCG and enable CML */
+    cmn_cyprus_setup_cml(ctx);
 
     return FWK_SUCCESS;
 }
