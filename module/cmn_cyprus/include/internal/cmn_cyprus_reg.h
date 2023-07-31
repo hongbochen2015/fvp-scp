@@ -132,4 +132,132 @@ struct cmn_cyprus_rnsam_reg {
 };
 // clang-format on
 
+/*
+ * CCG Gateway (CCG) protocol link control & status registers
+ */
+// clang-format off
+struct ccg_link_regs {
+    FWK_RW uint64_t CCG_CCPRTCL_LINK_CTRL;
+    FWK_R uint64_t CCG_CCPRTCL_LINK_STATUS;
+};
+// clang-format on
+
+/*
+ * CCG Requesting Agent (RA) registers
+ */
+// clang-format off
+struct cmn_cyprus_ccg_ra_reg {
+    FWK_R  uint64_t CCG_RA_NODE_INFO;
+           uint8_t  RESERVED0[0x80 - 0x8];
+    FWK_R  uint64_t CCG_RA_CHILD_INFO;
+           uint8_t  RESERVED1[0x900 - 0x88];
+    FWK_R  uint64_t CCG_RA_UNIT_INFO;
+           uint8_t  RESERVED2[0x980 - 0x908];
+    FWK_RW uint64_t CCG_RA_SCR;
+           uint8_t  RESERVED3[0xA00 - 0x988];
+    FWK_RW uint64_t CCG_RA_CFG_CTRL;
+    FWK_RW uint64_t CCG_RA_AUX_CTRL;
+           uint8_t  RESERVED4[0xC00 - 0xA10];
+    FWK_RW uint64_t CCG_RA_SAM_ADDR_REGION_REG[8];
+           uint8_t  RESERVED5[0xD00 - 0xC40];
+    FWK_RW uint64_t CCG_RA_AGENTID_TO_LINKID_VAL;
+           uint8_t  RESERVED6[0xD10 - 0xD08];
+    FWK_RW uint64_t CCG_RA_AGENTID_TO_LINKID_REG[8];
+           uint8_t  RESERVED7[0xE00 - 0xD50];
+    FWK_RW uint64_t CCG_RA_RNI_LDID_TO_EXP_RAID_REG[10];
+           uint8_t  RESERVED8[0xF00 - 0xE50];
+    FWK_RW uint64_t CCG_RA_RND_LDID_TO_EXP_RAID_REG[10];
+           uint8_t  RESERVED9[0x1000 - 0xF50];
+    FWK_RW uint64_t CCG_RA_RNF_LDID_TO_EXP_RAID_REG[128];
+           uint8_t  RESERVED10[0x1680 - 0x1400];
+    FWK_RW uint64_t CCG_RA_RNF_LDID_TO_OVRD_LDID_REG[128];
+           uint8_t  RESERVED11[0x4000 - 0x1A80];
+           struct ccg_link_regs LINK_REGS[3];
+           uint8_t  RESERVED12[0xD900 - 0x4030];
+    FWK_RW uint64_t CCG_RA_PMU_EVENT_SEL;
+};
+// clang-format on
+
+/*
+ * CCG Gateway (CCG) Home Agent (HA) registers
+ */
+// clang-format off
+struct cmn_cyprus_ccg_ha_reg {
+    FWK_R  uint64_t CCG_HA_NODE_INFO;
+    FWK_RW uint64_t CCG_HA_ID;
+           uint8_t  RESERVED0[0x80 - 0x10];
+    FWK_R  uint64_t CCG_HA_CHILD_INFO;
+           uint8_t  RESERVED1[0x900 - 0x88];
+    FWK_R  uint64_t CCG_HA_UNIT_INFO[3];
+           uint8_t  RESERVED2[0x980 - 0x918];
+    FWK_RW uint64_t CCG_HA_SCR;
+           uint8_t  RESERVED3[0xA00 - 0x988];
+    FWK_RW uint64_t CCG_HA_CFG_CTRL;
+    FWK_RW uint64_t CCG_HA_AUX_CTRL;
+           uint8_t  RESERVED4[0xC00 - 0xA10];
+    FWK_RW uint64_t CCG_HA_RNF_EXP_RAID_TO_LDID_REG[256];
+           uint8_t  RESERVED5[0x1900 - 0x1400];
+           struct ccg_link_regs LINK_REGS[3];
+           uint8_t  RESERVED6[0x1C00 - 0x1930];
+    FWK_RW uint64_t CCG_HA_AGENTID_TO_LINKID_REG[8];
+           uint8_t  RESERVED7[0x1CF8 - 0x1C40];
+    FWK_RW uint64_t CCG_HA_AGENTID_TO_LINKID_VAL;
+           uint8_t  RESERVED8[0xD900 - 0x1D00];
+    FWK_RW uint64_t CCG_HA_PMU_EVENT_SEL;
+};
+// clang-format on
+
+/*
+ * CCG Gateway (CCG) Link Agent (LA) registers
+ */
+// clang-format off
+struct cmn_cyprus_ccla_reg {
+    FWK_R  uint64_t CCLA_NODE_INFO;
+           uint8_t  RESERVED0[0x80 - 0x8];
+    FWK_R  uint64_t CCLA_CHILD_INFO;
+           uint8_t  RESERVED1[0x910 - 0x88];
+    FWK_R  uint64_t CCLA_UNIT_INFO;
+           uint8_t  RESERVED2[0x980 - 0x918];
+    FWK_RW uint64_t CCLA_SCR;
+    FWK_RW uint64_t CCLA_RCR;
+           uint8_t  RESERVED3[0xB00 - 0x990];
+    FWK_RW uint64_t CCLA_CFG_CTL;
+    FWK_RW uint64_t CCLA_AUX_CTRL;
+           uint8_t  RESERVED4[0xC00 - 0xB10];
+    FWK_R  uint64_t CCLA_CCIX_PROP_CAPABILITIES;
+    FWK_RW uint64_t CCLA_CXS_ATTR_CAPABILITIES;
+           uint8_t  RESERVED5[0xD28 - 0xC10];
+    FWK_RW uint64_t CCLA_ERR_AGENT_ID;
+    FWK_RW uint64_t CCLA_AGENTID_TO_PORTID_REG[8];
+    FWK_RW uint64_t CCLA_AGENTID_TO_PORTID_VAL;
+    FWK_RW uint64_t CCLA_PORTFWD_EN;
+    FWK_R  uint64_t CCLA_PORTFWD_STATUS;
+           uint8_t  RESERVED6[0xE00 - 0xD88];
+    FWK_RW uint64_t CCLA_CXL_LINK_RX_CREDIT_CTL;
+    FWK_R  uint64_t CCLA_CXL_LINK_RX_CREDIT_RETURN_STAT;
+    FWK_R  uint64_t CCLA_CXL_LINK_TX_CREDIT_STAT;
+    FWK_RW uint64_t CCLA_CXL_LINK_LAYER_DEFEATURE;
+    FWK_RW uint64_t CCLA_ULL_CTL;
+    FWK_R  uint64_t CCLA_ULL_STATUS;
+    FWK_RW uint64_t CCLA_CXL_LL_ERRINJECT_CTL;
+    FWK_R  uint64_t CCLA_CXL_LL_ERRINJECT_STAT;
+           uint8_t  RESERVED7[0xD908 - 0xE40];
+    FWK_RW uint64_t CCLA_PMU_EVENT_SEL;
+           uint8_t  RESERVED8[0xE000 - 0xD910];
+    FWK_R  uint64_t CCLA_ERRFR;
+    FWK_RW uint64_t CCLA_ERRCTLR;
+    FWK_W  uint64_t CCLA_ERRSTATUS;
+    FWK_RW uint64_t CCLA_ERRADDR;
+           uint8_t  RESERVED9;
+    FWK_RW uint64_t CCLA_ERRMISC1;
+           uint8_t  RESERVED10[0xE040 - 0xE030];
+    FWK_R  uint64_t CCLA_ERRFR_NS;
+    FWK_RW uint64_t CCLA_ERRCTLR_NS;
+    FWK_W  uint64_t CCLA_ERRSTATUS_NS;
+    FWK_RW uint64_t CCLA_ERRADDR_NS;
+           uint8_t  RESERVED11;
+    FWK_RW uint64_t CCLA_ERRMISC1_NS;
+};
+// clang-format on
+
 #endif /* INTERNAL_CMN_CYPRUS_REG_H */

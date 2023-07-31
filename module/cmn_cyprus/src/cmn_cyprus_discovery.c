@@ -663,6 +663,8 @@ static int discover_mesh_topology(struct cmn_cyprus_ctx *ctx)
     FWK_LOG_INFO(MOD_NAME "Total CCG Home Agent nodes: %d", ccg_ha_reg_count);
     FWK_LOG_INFO(MOD_NAME "Total CCG Link Agent nodes: %d", ccla_reg_count);
 
+    ctx->ccg_node_count = ccg_ra_reg_count;
+
     /* When CAL is present, the number of HN-S nodes must be even */
     if ((ctx->hns_count % 2 != 0) && (config->hns_cal_mode == true)) {
         FWK_LOG_ERR(
@@ -699,6 +701,7 @@ static int discover_mesh_topology(struct cmn_cyprus_ctx *ctx)
 /* Traverse the mesh and initialize the module context data */
 static void cmn_cyprus_init_ctx(struct cmn_cyprus_ctx *ctx)
 {
+    unsigned int ldid;
     unsigned int node_count;
     unsigned int node_id;
     unsigned int node_idx;
@@ -774,6 +777,29 @@ static void cmn_cyprus_init_ctx(struct cmn_cyprus_ctx *ctx)
                         get_device_number(get_node_id(node));
 
                     ctx->hns_table[ldid].xp = (uintptr_t)xp;
+                } else if (node_type == NODE_TYPE_CCRA) {
+                    ldid = get_node_logical_id(node);
+                    fwk_assert(ldid < ctx->ccg_node_count);
+
+                    /* Use ldid as index of the ccg_ra table */
+                    ctx->ccg_ra_reg_table[ldid].node_id = node_id;
+                    ctx->ccg_ra_reg_table[ldid].ccg_ra_reg =
+                        (struct cmn_cyprus_ccg_ra_reg *)node;
+                } else if (node_type == NODE_TYPE_CCHA) {
+                    ldid = get_node_logical_id(node);
+                    fwk_assert(ldid < ctx->ccg_node_count);
+
+                    /* Use ldid as index of the ccg_ra table */
+                    ctx->ccg_ha_reg_table[ldid].node_id = node_id;
+                    ctx->ccg_ha_reg_table[ldid].ccg_ha_reg =
+                        (struct cmn_cyprus_ccg_ha_reg *)node;
+                } else if (node_type == NODE_TYPE_CCLA) {
+                    ldid = get_node_logical_id(node);
+
+                    /* Use ldid as index of the ccla table */
+                    ctx->ccla_reg_table[ldid].node_id = node_id;
+                    ctx->ccla_reg_table[ldid].ccla_reg =
+                        (struct cmn_cyprus_ccla_reg *)node;
                 }
             }
         }
@@ -814,6 +840,24 @@ void cmn_cyprus_discovery(struct cmn_cyprus_ctx *ctx)
     if (ctx->hns_table == NULL) {
         FWK_LOG_ERR(MOD_NAME "Error! Unable to allocate memory for ctx");
         fwk_trap();
+    }
+
+    /* Allocate resources for the CCG node descriptors in the context */
+    if (ctx->ccg_node_count != 0) {
+        ctx->ccg_ra_reg_table =
+            fwk_mm_calloc(ctx->ccg_node_count, sizeof(*ctx->ccg_ra_reg_table));
+
+        ctx->ccg_ha_reg_table =
+            fwk_mm_calloc(ctx->ccg_node_count, sizeof(*ctx->ccg_ha_reg_table));
+
+        ctx->ccla_reg_table =
+            fwk_mm_calloc(ctx->ccg_node_count, sizeof(*ctx->ccla_reg_table));
+
+        if ((ctx->ccg_ra_reg_table == NULL) ||
+            (ctx->ccg_ha_reg_table == NULL) || (ctx->ccla_reg_table == NULL)) {
+            FWK_LOG_ERR(MOD_NAME "Error! Unable to allocate memory for ctx");
+            fwk_trap();
+        }
     }
 
     /* Traverse the mesh and initialize context data */
