@@ -29,8 +29,27 @@
 #define MAX_AGENT_ID                 63
 #define NUM_BITS_RESERVED_FOR_LINKID 8
 
+#define EXP_RAID_TO_LDID_VALID_MASK (UINT64_C(1) << 15)
+#define NUM_BITS_RESERVED_FOR_LDID  16
+
+/* CCG Home Agent (HA) defines */
+#define CCG_HA_RAID_TO_LDID_RNF_MASK (0x4000)
+
 /* Shared driver context pointer */
 static struct cmn_cyprus_ctx *shared_ctx;
+
+static unsigned int get_local_ra_count(void)
+{
+    /* Return the max count among the RNs */
+    if ((shared_ctx->rnf_count > shared_ctx->rnd_count) &&
+        (shared_ctx->rnf_count > shared_ctx->rni_count)) {
+        return shared_ctx->rnf_count;
+    } else if (shared_ctx->rnd_count > shared_ctx->rni_count) {
+        return shared_ctx->rnd_count;
+    } else {
+        return shared_ctx->rni_count;
+    }
+}
 
 static void configure_ra_sam_region(
     struct cmn_cyprus_ccg_ra_reg *ccg_ra_reg,
@@ -193,6 +212,83 @@ static void assign_linkid_to_remote_agents(
     }
 }
 
+static void configure_ccg_ha_raid_to_ldid_reg(
+    unsigned int ccg_ldid,
+    uint8_t raid_id,
+    uint8_t ldid_value)
+{
+    uint32_t register_idx = 0;
+    uint32_t raid_bit_offset = 0;
+    struct cmn_cyprus_ccg_ha_reg *ccg_ha_reg;
+
+    ccg_ha_reg = shared_ctx->ccg_ha_reg_table[ccg_ldid].ccg_ha_reg;
+
+    /* Each 64-bit RAID-to-LDID register holds 4 mappings, 16 bits each. */
+    register_idx = raid_id / 4;
+    raid_bit_offset = raid_id % 4;
+
+    /* Write RAID-to-LDID mapping (with RNF bit set) */
+    ccg_ha_reg->CCG_HA_RNF_EXP_RAID_TO_LDID_REG[register_idx] |=
+        ((uint64_t)(
+             ldid_value | CCG_HA_RAID_TO_LDID_RNF_MASK |
+             (EXP_RAID_TO_LDID_VALID_MASK))
+         << (raid_bit_offset * NUM_BITS_RESERVED_FOR_LDID));
+}
+
+/* Program the RAID-to-LDID LUT in CCG HA */
+static void program_raid_to_ldid_lut(
+    const struct mod_cmn_cyprus_ccg_config *ccg_config)
+{
+    unsigned int i;
+    unsigned int unique_remote_rnf_ldid_value;
+    unsigned int local_ra_count;
+    uint8_t remote_agentid;
+
+    /*
+     * Get the local Request Agent count i.e., maximum of local request
+     * node types (RN-Fs, RN-Is, RN-Ds).
+     */
+    local_ra_count = get_local_ra_count();
+
+    /*
+     * CCG HA must keep track of the remote RN-F nodes via unique
+     * LDIDs in the local chip.
+     *
+     * Variable to keep track of the LDIDs assigned to the remote RN-F nodes.
+     */
+    unique_remote_rnf_ldid_value = shared_ctx->rnf_count;
+
+    if (ccg_config->remote_rnf_count && (shared_ctx->rnf_count == 0)) {
+        FWK_LOG_ERR(
+            MOD_NAME "Remote RN-F Count can't be %u when RN-F count is zero",
+            ccg_config->remote_rnf_count);
+        fwk_unexpected();
+    }
+
+    for (i = 0; i < ccg_config->remote_rnf_count; i++) {
+        /*
+         * The remote_agentid (RAID) should not include the current chip's
+         * AgentIDs. If `block` is less than the current chip_id, then
+         * include the AgentIDs starting from chip 0 till (not including)
+         * current chip. If the `block` is equal or greater than the current
+         * chip, then include the AgentIDs from next chip till the max chip.
+         */
+        if ((i / shared_ctx->rnf_count) < shared_ctx->chip_id) {
+            remote_agentid = (i % shared_ctx->rnf_count) +
+                (local_ra_count * (i / shared_ctx->rnf_count));
+        } else {
+            remote_agentid = (i % shared_ctx->rnf_count) + local_ra_count +
+                (local_ra_count * (i / shared_ctx->rnf_count));
+        }
+
+        /* Program the CCHA RN-F RAID to LDID LUT */
+        configure_ccg_ha_raid_to_ldid_reg(
+            ccg_config->ldid, remote_agentid, unique_remote_rnf_ldid_value);
+
+        unique_remote_rnf_ldid_value++;
+    }
+}
+
 static void program_ccg_ha_id(
     const struct mod_cmn_cyprus_ccg_config *ccg_config)
 {
@@ -232,5 +328,8 @@ void cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
 
         /* Program the HAID in the CCG HA node */
         program_ccg_ha_id(ccg_config);
+
+        /* Assign LDIDs to remote caching agents in CCG HA node */
+        program_raid_to_ldid_lut(ccg_config);
     }
 }
