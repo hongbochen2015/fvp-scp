@@ -193,6 +193,24 @@ static void assign_linkid_to_remote_agents(
     }
 }
 
+static void program_ccg_ha_id(
+    const struct mod_cmn_cyprus_ccg_config *ccg_config)
+{
+    struct cmn_cyprus_ccg_ha_reg *ccg_ha_reg;
+    unsigned int ccg_ldid;
+
+    ccg_ldid = ccg_config->ldid;
+    ccg_ha_reg = shared_ctx->ccg_ha_reg_table[ccg_ldid].ccg_ha_reg;
+
+    ccg_ha_reg->CCG_HA_ID = ccg_config->haid;
+
+    FWK_LOG_INFO(
+        MOD_NAME "HAID for CCG %d (nodeid %d): HAID %d",
+        ccg_ldid,
+        get_node_id(ccg_ha_reg),
+        ccg_config->haid);
+}
+
 void cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
 {
     unsigned int ccg_idx;
@@ -211,5 +229,8 @@ void cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
 
         /* Assign LinkIDs to remote CML protocol links */
         assign_linkid_to_remote_agents(ccg_config);
+
+        /* Program the HAID in the CCG HA node */
+        program_ccg_ha_id(ccg_config);
     }
 }
