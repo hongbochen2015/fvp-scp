@@ -108,6 +108,12 @@ struct cmn_cyprus_ctx {
 
     /* Chip ID */
     uint8_t chip_id;
+
+    /*
+     * Logical device ID for the remote RN-F. Used when configuring the LDID
+     * value in HN-S nodes during the CML programming.
+     */
+    unsigned int remote_rnf_ldid_value;
 };
 
 #endif /* INTERNAL_CMN_CYPRUS_CTX_H */

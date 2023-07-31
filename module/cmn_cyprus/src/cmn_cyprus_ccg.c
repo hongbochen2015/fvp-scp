@@ -35,6 +35,10 @@
 /* CCG Home Agent (HA) defines */
 #define CCG_HA_RAID_TO_LDID_RNF_MASK (0x4000)
 
+#define HNS_RN_PHYS_RN_ID_VALID_SHIFT_VAL     31
+#define HNS_RN_PHYS_RN_LOCAL_REMOTE_SHIFT_VAL 16
+#define REMOTE_CCG_NODE                       1
+
 /* Shared driver context pointer */
 static struct cmn_cyprus_ctx *shared_ctx;
 
@@ -307,6 +311,83 @@ static void program_ccg_ha_id(
         ccg_config->haid);
 }
 
+static void program_hns_ldid_to_chi_node_id(
+    unsigned int request_agent_nodeid,
+    unsigned int register_idx)
+{
+    unsigned int hns_idx;
+    struct cmn_cyprus_hns_reg *hns_reg;
+
+    for (hns_idx = 0; hns_idx < shared_ctx->hns_count; hns_idx++) {
+        hns_reg =
+            (struct cmn_cyprus_hns_reg *)&shared_ctx->hns_table[hns_idx].hns;
+
+        /* Skip isolated HN-S nodes */
+        if (hns_reg == 0) {
+            continue;
+        }
+
+        /* Configure CCG HA NodeID */
+        hns_reg->HNS_RN_CLUSTER_PHYSID[register_idx][0] |=
+            (uint64_t)request_agent_nodeid;
+
+        /* Configure the Request Node as remote  */
+        hns_reg->HNS_RN_CLUSTER_PHYSID[register_idx][0] |=
+            (uint64_t)REMOTE_CCG_NODE << HNS_RN_PHYS_RN_LOCAL_REMOTE_SHIFT_VAL;
+
+        /* Mark the mapping as valid */
+        hns_reg->HNS_RN_CLUSTER_PHYSID[register_idx][0] |=
+            (uint64_t)(UINT64_C(0x1) << HNS_RN_PHYS_RN_ID_VALID_SHIFT_VAL);
+    }
+}
+
+static void program_hns_ldid_to_rn_nodeid(
+    const struct mod_cmn_cyprus_ccg_config *ccg_config)
+{
+    uint8_t linkid;
+    uint32_t agentid;
+    /* Node ID of the request node i.e., local CCG HA node */
+    uint32_t rn_nodeid;
+    unsigned int remote_agentid_start;
+    unsigned int remote_agentid_end;
+
+    /* Assign the NodeID of CCHA as the remote Request node's NodeID */
+    rn_nodeid = shared_ctx->ccg_ha_reg_table[ccg_config->ldid].node_id;
+
+    FWK_LOG_INFO(MOD_NAME "Programming LDID for remote RN-Fs in HN-S nodes");
+
+    for (linkid = 0; linkid < CMN_CYPRUS_MAX_CCG_PROTOCOL_LINKS; linkid++) {
+        remote_agentid_start = ccg_config->remote_agentid_to_linkid_map[linkid]
+                                   .remote_agentid_start;
+
+        remote_agentid_end =
+            ccg_config->remote_agentid_to_linkid_map[linkid].remote_agentid_end;
+
+        /*
+         * Skip configuring link if both start and end are 0, indicating
+         * there's no link
+         */
+        if ((remote_agentid_start == 0) && (remote_agentid_end == 0)) {
+            continue;
+        }
+
+        FWK_LOG_INFO(
+            MOD_NAME "  HA Node ID: %" PRIu32
+                     " -> Remote [AgentID %u - AgentID %u]",
+            rn_nodeid,
+            remote_agentid_start,
+            remote_agentid_end);
+
+        for (agentid = remote_agentid_start; agentid <= remote_agentid_end;
+             agentid++) {
+            program_hns_ldid_to_chi_node_id(
+                rn_nodeid, shared_ctx->remote_rnf_ldid_value);
+
+            shared_ctx->remote_rnf_ldid_value++;
+        }
+    }
+}
+
 void cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
 {
     unsigned int ccg_idx;
@@ -314,6 +395,13 @@ void cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
 
     /* Initialize the shared context pointer */
     shared_ctx = ctx;
+
+    /*
+     * Initialize the remote RN-F LDID value. The LDID of remote RN-F nodes need
+     * to be programmed in the HN-S. The LDID of the remote RN-F nodes begin
+     * from local chip's last RN-F LDID value + 1.
+     */
+    shared_ctx->remote_rnf_ldid_value = shared_ctx->rnf_count;
 
     /* Iterate through each CCG configuration */
     for (ccg_idx = 0; ccg_idx < shared_ctx->config->ccg_table_count;
@@ -331,5 +419,11 @@ void cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
 
         /* Assign LDIDs to remote caching agents in CCG HA node */
         program_raid_to_ldid_lut(ccg_config);
+
+        /*
+         * Program the HA NodeID at the LDID index of each remote RN‑F
+         * in HN-S nodes.
+         */
+        program_hns_ldid_to_rn_nodeid(ccg_config);
     }
 }
