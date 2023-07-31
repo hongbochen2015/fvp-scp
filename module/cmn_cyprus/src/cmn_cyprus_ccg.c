@@ -26,6 +26,9 @@
 #define SAM_ADDR_TARGET_HAID_SHIFT (52)
 #define SAM_ADDR_REG_VALID_MASK    UINT64_C(0x8000000000000000)
 
+#define MAX_AGENT_ID                 63
+#define NUM_BITS_RESERVED_FOR_LINKID 8
+
 /* Shared driver context pointer */
 static struct cmn_cyprus_ctx *shared_ctx;
 
@@ -105,6 +108,91 @@ static void program_ra_sam(const struct mod_cmn_cyprus_ccg_config *ccg_config)
     FWK_LOG_INFO(MOD_NAME "Programming CCG %u RA SAM...Done", ccg_ldid);
 }
 
+static void configure_linkid_reg(
+    unsigned int ccg_ldid,
+    uint8_t linkid,
+    uint32_t agentid)
+{
+    uint32_t register_idx = 0;
+    uint32_t agentid_bit_offset = 0;
+    struct cmn_cyprus_ccg_ha_reg *ccg_ha_reg;
+    struct cmn_cyprus_ccg_ra_reg *ccg_ra_reg;
+
+    /* Get the CCG RA and HA registers */
+    ccg_ra_reg = shared_ctx->ccg_ra_reg_table[ccg_ldid].ccg_ra_reg;
+    ccg_ha_reg = shared_ctx->ccg_ha_reg_table[ccg_ldid].ccg_ha_reg;
+
+    fwk_assert(agentid <= MAX_AGENT_ID);
+
+    /* Each register is 64 bits and holds 8 AgentID/LinkID mappings */
+    register_idx = agentid / 8;
+    agentid_bit_offset = agentid % 8;
+
+    /* Configure AgentID-to-LinkID */
+    ccg_ra_reg->CCG_RA_AGENTID_TO_LINKID_REG[register_idx] |=
+        ((uint64_t)linkid
+         << (agentid_bit_offset * NUM_BITS_RESERVED_FOR_LINKID));
+
+    ccg_ha_reg->CCG_HA_AGENTID_TO_LINKID_REG[register_idx] |=
+        ((uint64_t)linkid
+         << (agentid_bit_offset * NUM_BITS_RESERVED_FOR_LINKID));
+
+    /* Mark the mapping as valid */
+    ccg_ra_reg->CCG_RA_AGENTID_TO_LINKID_VAL |= (UINT64_C(0x1) << agentid);
+    ccg_ha_reg->CCG_HA_AGENTID_TO_LINKID_VAL |= (UINT64_C(0x1) << agentid);
+}
+
+static void configure_agentid_to_linkid(
+    unsigned int ldid,
+    uint8_t linkid,
+    uint32_t remote_agentid_start,
+    uint32_t remote_agentid_end)
+{
+    uint32_t agentid;
+
+    /* Program the link IDs for remote agent IDs */
+    for (agentid = remote_agentid_start; agentid <= remote_agentid_end;
+         agentid++) {
+        /* Program the linkID in the AgentID to LinkID register */
+        configure_linkid_reg(ldid, linkid, agentid);
+    }
+}
+
+static void assign_linkid_to_remote_agents(
+    const struct mod_cmn_cyprus_ccg_config *ccg_config)
+{
+    uint8_t linkid = 0;
+
+    FWK_LOG_INFO(MOD_NAME "Program AgentID-to-LinkID LUT");
+
+    /* Configure AgentID to LinkID registers for each CCG link */
+    for (linkid = 0; linkid < CMN_CYPRUS_MAX_CCG_PROTOCOL_LINKS; linkid++) {
+        const struct mod_cmn_cyprus_agentid_to_linkid_map *linkid_config =
+            &ccg_config->remote_agentid_to_linkid_map[linkid];
+
+        /*
+         * Skip configuring link if both start and end are 0, indicating
+         * there's no link
+         */
+        if ((linkid_config->remote_agentid_start == 0) &&
+            (linkid_config->remote_agentid_end == 0)) {
+            continue;
+        }
+
+        FWK_LOG_INFO(
+            MOD_NAME "  Remote [AgentID %d - AgentID %d] Link %d",
+            linkid_config->remote_agentid_start,
+            linkid_config->remote_agentid_end,
+            linkid);
+
+        configure_agentid_to_linkid(
+            ccg_config->ldid,
+            linkid,
+            linkid_config->remote_agentid_start,
+            linkid_config->remote_agentid_end);
+    }
+}
+
 void cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
 {
     unsigned int ccg_idx;
@@ -120,5 +208,8 @@ void cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
 
         /* Program the RA SAM */
         program_ra_sam(ccg_config);
+
+        /* Assign LinkIDs to remote CML protocol links */
+        assign_linkid_to_remote_agents(ccg_config);
     }
 }
