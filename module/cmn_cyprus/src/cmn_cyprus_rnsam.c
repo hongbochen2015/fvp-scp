@@ -77,6 +77,7 @@
 enum sam_node_type {
     SAM_NODE_TYPE_HN_F = 0,
     SAM_NODE_TYPE_HN_I,
+    SAM_NODE_TYPE_CXRA,
     SAM_NODE_TYPE_COUNT
 };
 
@@ -85,6 +86,7 @@ static const char *const mmap_type_name[] = {
     [MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO] = "I/O",
     [MOD_CMN_CYPRUS_MEM_REGION_TYPE_SYSCACHE] = "System Cache",
     [MOD_CMN_CYPRUS_MEM_REGION_TYPE_SYSCACHE_SUB] = "Sub-System Cache",
+    [MOD_CMN_CYPRUS_REGION_TYPE_CCG] = "CCG",
 };
 #endif
 
@@ -748,6 +750,89 @@ static struct mod_cmn_cyprus_rnsam_memmap_api rnsam_memmap_api = {
     .map_io_region = map_io_region,
 };
 
+static void configure_ccg_region(
+    struct cmn_cyprus_rnsam_reg *rnsam,
+    uint64_t region_base,
+    uint64_t region_size,
+    uint32_t region_idx,
+    unsigned int target_node_id)
+{
+    configure_rnsam_region(
+        rnsam,
+        region_idx,
+        region_base,
+        region_size,
+        SAM_NODE_TYPE_CXRA,
+        SAM_TYPE_NON_HASH_MEM_REGION);
+
+    set_non_hashed_region_target(rnsam, region_idx, target_node_id);
+}
+
+static void program_rnsam_ccg_region(
+    unsigned int ccg_idx,
+    const struct mod_cmn_cyprus_mem_region_map *region,
+    unsigned int region_idx)
+{
+    unsigned int ccg_ra_ldid;
+    unsigned int target_node_id;
+    unsigned int rnsam_idx;
+    struct cmn_cyprus_rnsam_reg *rnsam;
+
+    /* Calculate the target node ID for the CCG region */
+    ccg_ra_ldid = shared_ctx->config->ccg_config_table[ccg_idx].ldid;
+    target_node_id = shared_ctx->ccg_ra_reg_table[ccg_ra_ldid].node_id;
+
+    for (rnsam_idx = 0; rnsam_idx < shared_ctx->rnsam_count; rnsam_idx++) {
+        rnsam = shared_ctx->rnsam_table[rnsam_idx];
+
+        /* Configure the address range and the target node in RN SAM */
+        configure_ccg_region(
+            rnsam, region->base, region->size, region_idx, target_node_id);
+    }
+}
+
+static void setup_rnsam_ccg_regions(void)
+{
+    const struct mod_cmn_cyprus_config *config;
+    const struct mod_cmn_cyprus_mem_region_map *region;
+    unsigned int ccg_idx, region_idx;
+
+    config = shared_ctx->config;
+
+    /* Iterate through each CCG configuration */
+    for (ccg_idx = 0; ccg_idx < config->ccg_table_count; ccg_idx++) {
+        /* Iterate through each remote memory map entry in the CCG config */
+        for (region_idx = 0; region_idx < CMN_CYPRUS_MAX_RA_SAM_ADDR_REGION;
+             region_idx++) {
+            region = &config->ccg_config_table[ccg_idx]
+                          .remote_mmap_table[region_idx];
+
+            if (region->size == 0) {
+                /* Skip empty entries in the table */
+                continue;
+            }
+
+            fwk_assert(region->type == MOD_CMN_CYPRUS_REGION_TYPE_CCG);
+
+            FWK_LOG_INFO(
+                MOD_NAME "  [0x%llx - 0x%llx] %s",
+                region->base,
+                region->base + region->size - 1,
+                mmap_type_name[region->type]);
+
+            /* Program the CCG region in RN SAM */
+            program_rnsam_ccg_region(
+                ccg_idx, region, shared_ctx->io_region_count);
+
+            /*
+             * Increment the IO count as CCG region is programmed as non-hashed
+             * region currently.
+             */
+            shared_ctx->io_region_count++;
+        }
+    }
+}
+
 void cmn_cyprus_setup_rnsam(struct cmn_cyprus_ctx *ctx)
 {
     unsigned int region_idx;
@@ -764,6 +849,9 @@ void cmn_cyprus_setup_rnsam(struct cmn_cyprus_ctx *ctx)
          region_idx++) {
         program_rnsam_region(&shared_ctx->config->mmap_table[region_idx]);
     }
+
+    /* Program the CCG regions in RN SAM */
+    setup_rnsam_ccg_regions();
 
     rnsam_unstall();
 
