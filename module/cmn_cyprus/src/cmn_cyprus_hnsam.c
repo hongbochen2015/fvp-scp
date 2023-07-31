@@ -146,7 +146,12 @@ static void map_syscache_sub_region(
     const struct mod_cmn_cyprus_mem_region_map *region,
     unsigned int region_idx)
 {
-    uint64_t base = region->base;
+    uint64_t base;
+
+    /* Offset the base with chip address space base on chip-id */
+    base =
+        ((uint64_t)(shared_ctx->config->chip_addr_space * shared_ctx->chip_id) +
+         region->base);
 
     /* Only 2 range-based memory regions can be configured */
     fwk_assert(region_idx < 2);

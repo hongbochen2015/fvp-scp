@@ -146,7 +146,11 @@ static void print_rnsam_config_info(void)
     for (idx = 0; idx < shared_ctx->config->mmap_count; idx++) {
         region = &shared_ctx->config->mmap_table[idx];
 
-        base = region->base;
+        /* Offset the base with chip address space based on chip-id */
+        base =
+            ((uint64_t)(
+                 shared_ctx->config->chip_addr_space * shared_ctx->chip_id) +
+             region->base);
 
         FWK_LOG_INFO(
             MOD_NAME "  [0x%llx - 0x%llx] %s",
@@ -287,6 +291,7 @@ static void configure_non_hashed_region(
     unsigned int target_node_id)
 {
     unsigned int idx;
+    uint64_t base;
     struct cmn_cyprus_rnsam_reg *rnsam;
 
     if (region_idx >= MAX_NON_HASH_REGION_COUNT) {
@@ -298,6 +303,11 @@ static void configure_non_hashed_region(
         fwk_unexpected();
     }
 
+    /* Offset the base with chip address space based on chip-id */
+    base =
+        ((uint64_t)(shared_ctx->config->chip_addr_space * shared_ctx->chip_id) +
+         region_base);
+
     /* Iterate through each RN SAM node and configure the region */
     for (idx = 0; idx < shared_ctx->rnsam_count; idx++) {
         rnsam = shared_ctx->rnsam_table[idx];
@@ -305,7 +315,7 @@ static void configure_non_hashed_region(
         configure_rnsam_region(
             rnsam,
             region_idx,
-            region_base,
+            base,
             region_size,
             SAM_NODE_TYPE_HN_I,
             SAM_TYPE_NON_HASH_MEM_REGION);
@@ -468,6 +478,8 @@ static void configure_scg_hier_hashing(
 {
     unsigned int register_idx;
     unsigned int hns_count_per_cluster;
+    unsigned int hns_count;
+    unsigned int hns_cluster_count;
 
     /*
      * If CAL mode is enabled, only the even numbered HN-S nodes are
@@ -506,7 +518,7 @@ static void configure_scg_hier_hashing(
 
     /* Configure the number of HN-S nodes in each cluster */
     rnsam->HASHED_TARGET_GRP_HASH_CNTL[scg_idx] =
-         (hns_count_per_cluster << CMN_CYPRUS_RNSAM_HIER_HASH_NODES_POS));
+        (hns_count_per_cluster << CMN_CYPRUS_RNSAM_HIER_HASH_NODES_POS);
 
     register_idx =
         scg_idx / CMN_CYPRUS_RNSAM_SYS_CACHE_GRP_SN_ATTR_ENTRIES_PER_GRP;

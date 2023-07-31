@@ -16,9 +16,11 @@
 
 #include <mod_clock.h>
 #include <mod_cmn_cyprus.h>
+#include <mod_system_info.h>
 
 #include <fwk_assert.h>
 #include <fwk_id.h>
+#include <fwk_log.h>
 #include <fwk_mm.h>
 #include <fwk_module.h>
 #include <fwk_notification.h>
@@ -49,40 +51,91 @@ static int cmn_cyprus_setup(void)
     return FWK_SUCCESS;
 }
 
-/* Framework handlers */
-static int cmn_cyprus_init(
-    fwk_id_t module_id,
-    unsigned int unused,
-    const void *data)
+static int validate_config_data()
 {
-    fwk_assert(data != NULL);
+    struct mod_cmn_cyprus_config *config =
+        &ctx->config_table->chip_config_data[ctx->chip_id];
 
-    /* Allocate memory for the module context table */
-    ctx = fwk_mm_calloc(1, sizeof(struct cmn_cyprus_ctx));
-
-    ctx->config = data;
-    ctx->root = (struct cmn_cyprus_cfgm_reg *)ctx->config->base;
-
-    /* Validate config data */
-    if (ctx->config->base == 0) {
+    if (config->base == 0) {
         return FWK_E_DATA;
     }
 
-    if ((ctx->config->mesh_size_x == 0) ||
-        (ctx->config->mesh_size_x > CMN_CYPRUS_MESH_X_MAX)) {
+    if ((config->mesh_size_x == 0) ||
+        (config->mesh_size_x > CMN_CYPRUS_MESH_X_MAX)) {
         return FWK_E_DATA;
     }
 
-    if ((ctx->config->mesh_size_y == 0) ||
-        (ctx->config->mesh_size_y > CMN_CYPRUS_MESH_Y_MAX)) {
+    if ((config->mesh_size_y == 0) ||
+        (config->mesh_size_y > CMN_CYPRUS_MESH_Y_MAX)) {
         return FWK_E_DATA;
     }
 
     return FWK_SUCCESS;
 }
 
+/* Framework handlers */
+static int cmn_cyprus_init(
+    fwk_id_t module_id,
+    unsigned int unused,
+    const void *data)
+{
+    struct mod_cmn_cyprus_config_table *config_table;
+
+    fwk_assert(data != NULL);
+
+    config_table = (struct mod_cmn_cyprus_config_table *)data;
+
+    /* Allocate memory for the module context table */
+    ctx = fwk_mm_calloc(1, sizeof(struct cmn_cyprus_ctx));
+
+    ctx->config_table = config_table;
+
+    return FWK_SUCCESS;
+}
+
+static int cmn_cyprus_bind(fwk_id_t id, unsigned int round)
+{
+    /* Bind to system info module to obtain multi-chip info */
+    return fwk_module_bind(
+        FWK_ID_MODULE(FWK_MODULE_IDX_SYSTEM_INFO),
+        FWK_ID_API(FWK_MODULE_IDX_SYSTEM_INFO, MOD_SYSTEM_INFO_GET_API_IDX),
+        &ctx->system_info_api);
+}
+
 int cmn_cyprus_start(fwk_id_t id)
 {
+    int status;
+    /* Structure used to store the system info from system info API */
+    const struct mod_system_info *system_info;
+
+    status = ctx->system_info_api->get_system_info(&system_info);
+    if (status != FWK_SUCCESS) {
+        return status;
+    }
+
+    ctx->chip_id = system_info->chip_id;
+
+    FWK_LOG_INFO(
+        MOD_NAME "Multichip mode: %s",
+        system_info->multi_chip_mode ? "Enabled" : "Disabled");
+    FWK_LOG_INFO(MOD_NAME "Chip ID: %d", ctx->chip_id);
+
+    if (ctx->chip_id > ctx->config_table->chip_count) {
+        FWK_LOG_ERR(
+            MOD_NAME "No config data available for chip %u", ctx->chip_id);
+        return FWK_E_DATA;
+    }
+
+    status = validate_config_data();
+    if (status != FWK_SUCCESS) {
+        return status;
+    }
+
+    /* Initialize the chip-specific config data in the context */
+    ctx->config = &ctx->config_table->chip_config_data[ctx->chip_id];
+
+    ctx->root = (struct cmn_cyprus_cfgm_reg *)ctx->config->base;
+
     if (fwk_id_is_equal(ctx->config->clock_id, FWK_ID_NONE)) {
         return cmn_cyprus_setup();
     }
@@ -144,6 +197,7 @@ const struct fwk_module module_cmn_cyprus = {
     .type = FWK_MODULE_TYPE_DRIVER,
     .api_count = MOD_CMN_CYPRUS_API_COUNT,
     .init = cmn_cyprus_init,
+    .bind = cmn_cyprus_bind,
     .start = cmn_cyprus_start,
     .process_notification = cmn_cyprus_process_notification,
     .process_bind_request = cmn_cyprus_process_bind_request,

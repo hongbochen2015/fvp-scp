@@ -50,6 +50,9 @@ struct ccla_reg_tuple {
 
 struct cmn_cyprus_ctx {
     /*! CMN Cyprus driver configuration data */
+    const struct mod_cmn_cyprus_config_table *config_table;
+
+    /*! Chip-specific configuration data */
     const struct mod_cmn_cyprus_config *config;
 
     /*! Base address of the CMN Cyprus configuration register */
@@ -99,6 +102,12 @@ struct cmn_cyprus_ctx {
 
     /* Node count of CCG_RA, CCG_HA, CCLA nodes each. */
     size_t ccg_node_count;
+
+    /* System Info module API */
+    struct mod_system_info_get_info_api *system_info_api;
+
+    /* Chip ID */
+    uint8_t chip_id;
 };
 
 #endif /* INTERNAL_CMN_CYPRUS_CTX_H */
