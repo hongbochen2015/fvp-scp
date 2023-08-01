@@ -54,6 +54,42 @@
 #define CCLA_ULL_STATUS_SEND_TX_ULL_STATE_MASK    UINT64_C(0x1)
 #define CCLA_ULL_STATUS_TIMEOUT                   UINT32_C(100)
 
+/* CCG link control & status defines */
+#define CCG_LINK_CTRL_EN_MASK         UINT64_C(0x0000000000000001)
+#define CCG_LINK_CTRL_REQ_MASK        UINT64_C(0x0000000000000002)
+#define CCG_LINK_CTRL_UP_MASK         UINT64_C(0x0000000000000004)
+#define CCG_LINK_STATUS_ACK_MASK      UINT64_C(0x0000000000000001)
+#define CCG_LINK_STATUS_DOWN_MASK     UINT64_C(0x0000000000000002)
+#define CCG_CCPRTCL_LINK_CTRL_TIMEOUT UINT32_C(100)
+
+/*
+ * CCG Link UP stages.
+ *
+ * Each stage has an associated condition to be verified and this enum
+ * is used to identify the condition.
+ */
+enum ccg_link_up_wait_cond {
+    CCG_LINK_CTRL_EN_BIT_SET,
+    CCG_LINK_CTRL_UP_BIT_CLR,
+    CCG_LINK_STATUS_DWN_BIT_SET,
+    CCG_LINK_STATUS_DWN_BIT_CLR,
+    CCG_LINK_STATUS_ACK_BIT_SET,
+    CCG_LINK_STATUS_ACK_BIT_CLR,
+    CCG_LINK_UP_SEQ_COUNT,
+};
+
+/*
+ * Structure to be passed to the timer API
+ */
+struct ccg_wait_condition_data {
+    /* Link ID */
+    uint8_t linkid;
+    /* Condition to be verified for \ref linkid */
+    enum ccg_link_up_wait_cond cond;
+    /* CCG config data */
+    const struct mod_cmn_cyprus_ccg_config *ccg_config;
+};
+
 /* Shared driver context pointer */
 static struct cmn_cyprus_ctx *shared_ctx;
 
@@ -646,9 +682,276 @@ static void enable_ull_to_ull_mode(
         MOD_NAME "Enabling ULL to ULL mode in CCG %u... Done", ccg_ldid);
 }
 
+static bool ccg_link_wait_condition(void *data)
+{
+    bool ret;
+    uint8_t linkid;
+    uint64_t val1;
+    uint64_t val2;
+    unsigned int ccg_ldid;
+    struct ccg_wait_condition_data *wait_data;
+    struct cmn_cyprus_ccg_ra_reg *ccg_ra_reg;
+    struct cmn_cyprus_ccg_ha_reg *ccg_ha_reg;
+
+    fwk_assert(data != NULL);
+
+    wait_data = (struct ccg_wait_condition_data *)data;
+
+    ccg_ldid = wait_data->ccg_config->ldid;
+    ccg_ra_reg = shared_ctx->ccg_ra_reg_table[ccg_ldid].ccg_ra_reg;
+    ccg_ha_reg = shared_ctx->ccg_ha_reg_table[ccg_ldid].ccg_ha_reg;
+    linkid = wait_data->linkid;
+
+    switch (wait_data->cond) {
+    case CCG_LINK_CTRL_EN_BIT_SET:
+        /* Check if the link enable bits are set */
+        val1 = ccg_ra_reg->LINK_REGS[linkid].CCG_CCPRTCL_LINK_CTRL;
+        val2 = ccg_ha_reg->LINK_REGS[linkid].CCG_CCPRTCL_LINK_CTRL;
+        ret = ((val1 & CCG_LINK_CTRL_EN_MASK) > 0) &&
+            ((val2 & CCG_LINK_CTRL_EN_MASK) > 0);
+        break;
+
+    case CCG_LINK_CTRL_UP_BIT_CLR:
+        /* Check if the link up bits are cleared */
+        val1 = ccg_ra_reg->LINK_REGS[linkid].CCG_CCPRTCL_LINK_CTRL;
+        val2 = ccg_ha_reg->LINK_REGS[linkid].CCG_CCPRTCL_LINK_CTRL;
+        ret =
+            (((val1 & CCG_LINK_CTRL_UP_MASK) == 0) &&
+             ((val2 & CCG_LINK_CTRL_UP_MASK) == 0));
+        break;
+
+    case CCG_LINK_STATUS_DWN_BIT_SET:
+        /* Check if the link down bits are set */
+        val1 = ccg_ra_reg->LINK_REGS[linkid].CCG_CCPRTCL_LINK_STATUS;
+        val2 = ccg_ha_reg->LINK_REGS[linkid].CCG_CCPRTCL_LINK_STATUS;
+        ret = ((val1 & CCG_LINK_STATUS_DOWN_MASK) > 0) &&
+            ((val2 & CCG_LINK_STATUS_DOWN_MASK) > 0);
+        break;
+
+    case CCG_LINK_STATUS_DWN_BIT_CLR:
+        /* Check if link down bits are cleared */
+        val1 = ccg_ra_reg->LINK_REGS[linkid].CCG_CCPRTCL_LINK_STATUS;
+        val2 = ccg_ha_reg->LINK_REGS[linkid].CCG_CCPRTCL_LINK_STATUS;
+        ret =
+            (((val1 & CCG_LINK_STATUS_DOWN_MASK) == 0) &&
+             ((val2 & CCG_LINK_STATUS_DOWN_MASK) == 0));
+        break;
+
+    case CCG_LINK_STATUS_ACK_BIT_SET:
+        /* Check if link ACK bits are set */
+        val1 = ccg_ra_reg->LINK_REGS[linkid].CCG_CCPRTCL_LINK_STATUS;
+        val2 = ccg_ha_reg->LINK_REGS[linkid].CCG_CCPRTCL_LINK_STATUS;
+        ret = ((val1 & CCG_LINK_STATUS_ACK_MASK) > 0) &&
+            ((val2 & CCG_LINK_STATUS_ACK_MASK) > 0);
+        break;
+
+    case CCG_LINK_STATUS_ACK_BIT_CLR:
+        /* Check if link ACK bits are clear */
+        val1 = ccg_ra_reg->LINK_REGS[linkid].CCG_CCPRTCL_LINK_STATUS;
+        val2 = ccg_ha_reg->LINK_REGS[linkid].CCG_CCPRTCL_LINK_STATUS;
+        ret =
+            (((val1 & CCG_LINK_STATUS_ACK_MASK) == 0) &&
+             ((val2 & CCG_LINK_STATUS_ACK_MASK) == 0));
+        break;
+
+    default:
+        fwk_unexpected();
+        ret = false;
+    }
+
+    return ret;
+}
+
+static void enable_ccg_link(
+    uint8_t linkid,
+    const struct mod_cmn_cyprus_ccg_config *ccg_config)
+{
+    int status;
+    unsigned int ccg_ldid;
+    struct ccg_wait_condition_data wait_data;
+    struct cmn_cyprus_ccg_ra_reg *ccg_ra_reg;
+    struct cmn_cyprus_ccg_ha_reg *ccg_ha_reg;
+
+    ccg_ldid = ccg_config->ldid;
+    ccg_ra_reg = shared_ctx->ccg_ra_reg_table[ccg_ldid].ccg_ra_reg;
+    ccg_ha_reg = shared_ctx->ccg_ha_reg_table[ccg_ldid].ccg_ha_reg;
+
+    if (linkid > 2) {
+        FWK_LOG_ERR(MOD_NAME "Error! LinkID must be in the range 0-2");
+    }
+
+    FWK_LOG_INFO(MOD_NAME "Enabling CCG %u link %d...", ccg_ldid, linkid);
+
+    /* Set link enable bit to enable the CCG link */
+    ccg_ra_reg->LINK_REGS[linkid].CCG_CCPRTCL_LINK_CTRL |=
+        CCG_LINK_CTRL_EN_MASK;
+    ccg_ha_reg->LINK_REGS[linkid].CCG_CCPRTCL_LINK_CTRL |=
+        CCG_LINK_CTRL_EN_MASK;
+
+    /* Configure the wait condition */
+    wait_data.ccg_config = ccg_config;
+    wait_data.linkid = linkid;
+    wait_data.cond = CCG_LINK_CTRL_EN_BIT_SET;
+
+    /* Wait until link enable bits are set */
+    status = shared_ctx->timer_api->wait(
+        FWK_ID_ELEMENT(FWK_MODULE_IDX_TIMER, 0),
+        CCG_CCPRTCL_LINK_CTRL_TIMEOUT,
+        ccg_link_wait_condition,
+        &wait_data);
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR(
+            MOD_NAME "Enabling CCG %u link %d... Failed", ccg_ldid, linkid);
+        fwk_trap();
+    }
+
+    FWK_LOG_INFO(MOD_NAME "Enabling CCG %u link %d... Done", ccg_ldid, linkid);
+}
+
+static void verify_ccg_link_is_down(
+    uint8_t linkid,
+    const struct mod_cmn_cyprus_ccg_config *ccg_config)
+{
+    int status;
+    struct ccg_wait_condition_data wait_data;
+
+    FWK_LOG_INFO(
+        MOD_NAME "Verifying CCG %u link %u is down...",
+        ccg_config->ldid,
+        linkid);
+
+    /* Configure the wait condition */
+    wait_data.ccg_config = ccg_config;
+    wait_data.linkid = linkid;
+    wait_data.cond = CCG_LINK_CTRL_UP_BIT_CLR;
+
+    /* Wait till link up bits are cleared in control register */
+    status = shared_ctx->timer_api->wait(
+        FWK_ID_ELEMENT(FWK_MODULE_IDX_TIMER, 0),
+        CCG_CCPRTCL_LINK_CTRL_TIMEOUT,
+        ccg_link_wait_condition,
+        &wait_data);
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR(MOD_NAME "Error! Link up bits are not cleared");
+        FWK_LOG_ERR(
+            MOD_NAME "Verifying CCG %u link %u down status... Failed",
+            ccg_config->ldid,
+            linkid);
+        fwk_trap();
+    }
+
+    /* Wait till link down bits are set in status register */
+    wait_data.cond = CCG_LINK_STATUS_DWN_BIT_SET;
+    status = shared_ctx->timer_api->wait(
+        FWK_ID_ELEMENT(FWK_MODULE_IDX_TIMER, 0),
+        CCG_CCPRTCL_LINK_CTRL_TIMEOUT,
+        ccg_link_wait_condition,
+        &wait_data);
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR(MOD_NAME "Error! Link down bits are not set");
+        FWK_LOG_ERR(
+            MOD_NAME "Verifying CCG %u link %u down status... Failed",
+            ccg_config->ldid,
+            linkid);
+        fwk_trap();
+    }
+
+    /* Wait till link ACK bits are cleared in status register */
+    wait_data.cond = CCG_LINK_STATUS_ACK_BIT_CLR;
+    status = shared_ctx->timer_api->wait(
+        FWK_ID_ELEMENT(FWK_MODULE_IDX_TIMER, 0),
+        CCG_CCPRTCL_LINK_CTRL_TIMEOUT,
+        ccg_link_wait_condition,
+        &wait_data);
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR(MOD_NAME "Error! Link ack bits are not cleared");
+        FWK_LOG_ERR(
+            MOD_NAME "Verifying CCG %u link %u down status... Failed",
+            ccg_config->ldid,
+            linkid);
+        fwk_trap();
+        fwk_trap();
+    }
+
+    FWK_LOG_ERR(
+        MOD_NAME "Verifying CCG %u link %u down status... Done",
+        ccg_config->ldid,
+        linkid);
+}
+
+static void bring_up_ccg_link(
+    uint8_t linkid,
+    const struct mod_cmn_cyprus_ccg_config *ccg_config)
+{
+    unsigned int ccg_ldid;
+    struct ccg_wait_condition_data wait_data;
+    struct cmn_cyprus_ccg_ra_reg *ccg_ra_reg;
+    struct cmn_cyprus_ccg_ha_reg *ccg_ha_reg;
+    int status;
+
+    ccg_ldid = ccg_config->ldid;
+    ccg_ra_reg = shared_ctx->ccg_ra_reg_table[ccg_ldid].ccg_ra_reg;
+    ccg_ha_reg = shared_ctx->ccg_ha_reg_table[ccg_ldid].ccg_ha_reg;
+
+    FWK_LOG_INFO(MOD_NAME "Bringing up CCG %u link %u...", ccg_ldid, linkid);
+
+    /* Bring up link using link request bit */
+    ccg_ra_reg->LINK_REGS[linkid].CCG_CCPRTCL_LINK_CTRL |=
+        CCG_LINK_CTRL_REQ_MASK;
+    ccg_ha_reg->LINK_REGS[linkid].CCG_CCPRTCL_LINK_CTRL |=
+        CCG_LINK_CTRL_REQ_MASK;
+
+    /* Configure the wait condition */
+    wait_data.ccg_config = ccg_config;
+    wait_data.linkid = linkid;
+    wait_data.cond = CCG_LINK_STATUS_ACK_BIT_SET;
+
+    /* Wait till link ACK bits are set in status register */
+    status = shared_ctx->timer_api->wait(
+        FWK_ID_ELEMENT(FWK_MODULE_IDX_TIMER, 0),
+        CCG_CCPRTCL_LINK_CTRL_TIMEOUT,
+        ccg_link_wait_condition,
+        &wait_data);
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR(MOD_NAME "Error! Link ack bits are not set");
+        FWK_LOG_ERR(
+            MOD_NAME "Bringing up CCG %u link %u... Failed", ccg_ldid, linkid);
+        fwk_trap();
+    }
+
+    /* Wait till link down bits are cleared in status register */
+    wait_data.cond = CCG_LINK_STATUS_DWN_BIT_CLR;
+    status = shared_ctx->timer_api->wait(
+        FWK_ID_ELEMENT(FWK_MODULE_IDX_TIMER, 0),
+        CCG_CCPRTCL_LINK_CTRL_TIMEOUT,
+        ccg_link_wait_condition,
+        &wait_data);
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR(MOD_NAME "Error! Link down bits are not cleared");
+        FWK_LOG_ERR(
+            MOD_NAME "Bringing up CCG %u link %u... Failed", ccg_ldid, linkid);
+        fwk_trap();
+    }
+
+    FWK_LOG_INFO(
+        MOD_NAME "Bringing up CCG %u link %u... Done", ccg_ldid, linkid);
+}
+
+static void bring_up_cml_protocol_links(
+    uint8_t linkid,
+    const struct mod_cmn_cyprus_ccg_config *ccg_config)
+{
+    enable_ccg_link(linkid, ccg_config);
+
+    verify_ccg_link_is_down(linkid, ccg_config);
+
+    bring_up_ccg_link(linkid, ccg_config);
+}
+
 void cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
 {
     unsigned int ccg_idx;
+    uint8_t linkid;
     const struct mod_cmn_cyprus_ccg_config *ccg_config;
 
     /* Initialize the shared context pointer */
@@ -697,5 +1000,11 @@ void cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
         if (ccg_config->ull_to_ull_mode) {
             enable_ull_to_ull_mode(ccg_config);
         }
+
+        /* Only link 0 is supported at the moment */
+        linkid = 0;
+
+        /* Establish protocol between local CCG and remote CCG */
+        bring_up_cml_protocol_links(linkid, ccg_config);
     }
 }
