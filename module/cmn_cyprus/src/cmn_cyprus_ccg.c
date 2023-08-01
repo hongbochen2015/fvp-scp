@@ -42,6 +42,10 @@
 #define NUM_BITS_RESERVED_FOR_RAID  16
 #define LDID_TO_EXP_RAID_VALID_MASK (UINT64_C(1) << 15)
 
+/* SMP Mode related defines */
+#define CCG_RA_CCPRTCL_LINK_CTRL_SMP_MODE_EN_SHIFT_VAL 16
+#define CCG_HA_CCPRTCL_LINK_CTRL_SMP_MODE_EN_SHIFT_VAL 16
+
 /* Shared driver context pointer */
 static struct cmn_cyprus_ctx *shared_ctx;
 
@@ -545,6 +549,24 @@ static void program_ldid_to_raid_lut(
     }
 }
 
+static void enable_smp_mode(const struct mod_cmn_cyprus_ccg_config *ccg_config)
+{
+    unsigned int ccg_ldid;
+    struct cmn_cyprus_ccg_ra_reg *ccg_ra_reg;
+    struct cmn_cyprus_ccg_ha_reg *ccg_ha_reg;
+
+    ccg_ldid = ccg_config->ldid;
+    ccg_ra_reg = shared_ctx->ccg_ra_reg_table[ccg_ldid].ccg_ra_reg;
+    ccg_ha_reg = shared_ctx->ccg_ha_reg_table[ccg_ldid].ccg_ha_reg;
+
+    ccg_ra_reg->LINK_REGS[0].CCG_CCPRTCL_LINK_CTRL |=
+        (1 << CCG_RA_CCPRTCL_LINK_CTRL_SMP_MODE_EN_SHIFT_VAL);
+    ccg_ha_reg->LINK_REGS[0].CCG_CCPRTCL_LINK_CTRL |=
+        (1 << CCG_HA_CCPRTCL_LINK_CTRL_SMP_MODE_EN_SHIFT_VAL);
+
+    FWK_LOG_INFO(MOD_NAME "SMP Mode Enabled");
+}
+
 void cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
 {
     unsigned int ccg_idx;
@@ -588,5 +610,9 @@ void cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
          * LDID-to-RAID LUT.
          */
         program_ldid_to_raid_lut(ccg_config);
+
+        if (ccg_config->smp_mode) {
+            enable_smp_mode(ccg_config);
+        }
     }
 }
