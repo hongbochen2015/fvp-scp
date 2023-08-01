@@ -55,12 +55,15 @@
 #define CCLA_ULL_STATUS_TIMEOUT                   UINT32_C(100)
 
 /* CCG link control & status defines */
-#define CCG_LINK_CTRL_EN_MASK         UINT64_C(0x0000000000000001)
-#define CCG_LINK_CTRL_REQ_MASK        UINT64_C(0x0000000000000002)
-#define CCG_LINK_CTRL_UP_MASK         UINT64_C(0x0000000000000004)
-#define CCG_LINK_STATUS_ACK_MASK      UINT64_C(0x0000000000000001)
-#define CCG_LINK_STATUS_DOWN_MASK     UINT64_C(0x0000000000000002)
-#define CCG_CCPRTCL_LINK_CTRL_TIMEOUT UINT32_C(100)
+#define CCG_LINK_CTRL_EN_MASK              UINT64_C(0x0000000000000001)
+#define CCG_LINK_CTRL_REQ_MASK             UINT64_C(0x0000000000000002)
+#define CCG_LINK_CTRL_UP_MASK              UINT64_C(0x0000000000000004)
+#define CCG_LINK_STATUS_ACK_MASK           UINT64_C(0x0000000000000001)
+#define CCG_LINK_STATUS_DOWN_MASK          UINT64_C(0x0000000000000002)
+#define CCG_CCPRTCL_LINK_CTRL_TIMEOUT      UINT32_C(100)
+#define CCG_LINK_CTRL_DVMDOMAIN_REQ_MASK   UINT64_C(0x0000000000000008)
+#define CCG_LINK_STATUS_DVMDOMAIN_ACK_MASK UINT64_C(0x0000000000000004)
+#define CCG_CCPRTCL_LINK_DVMDOMAIN_TIMEOUT UINT32_C(100)
 
 /*
  * CCG Link UP stages.
@@ -75,6 +78,8 @@ enum ccg_link_up_wait_cond {
     CCG_LINK_STATUS_DWN_BIT_CLR,
     CCG_LINK_STATUS_ACK_BIT_SET,
     CCG_LINK_STATUS_ACK_BIT_CLR,
+    CCG_LINK_STATUS_HA_DVMDOMAIN_ACK_BIT_SET,
+    CCG_LINK_STATUS_RA_DVMDOMAIN_ACK_BIT_SET,
     CCG_LINK_UP_SEQ_COUNT,
 };
 
@@ -754,6 +759,18 @@ static bool ccg_link_wait_condition(void *data)
              ((val2 & CCG_LINK_STATUS_ACK_MASK) == 0));
         break;
 
+    case CCG_LINK_STATUS_HA_DVMDOMAIN_ACK_BIT_SET:
+        /* Check if DVMDOMAIN ACK bit is set in CCG HA register */
+        val1 = ccg_ha_reg->LINK_REGS[linkid].CCG_CCPRTCL_LINK_STATUS;
+        ret = (((val1 & CCG_LINK_STATUS_DVMDOMAIN_ACK_MASK)) != 0);
+        break;
+
+    case CCG_LINK_STATUS_RA_DVMDOMAIN_ACK_BIT_SET:
+        /* Check if DVMDOMAIN ACK bit is set in CCG RA register */
+        val1 = ccg_ra_reg->LINK_REGS[linkid].CCG_CCPRTCL_LINK_STATUS;
+        ret = (((val1 & CCG_LINK_STATUS_DVMDOMAIN_ACK_MASK)) != 0);
+        break;
+
     default:
         fwk_unexpected();
         ret = false;
@@ -948,6 +965,148 @@ static void bring_up_cml_protocol_links(
     bring_up_ccg_link(linkid, ccg_config);
 }
 
+static void ccg_exchange_protocol_credit(
+    uint8_t linkid,
+    const struct mod_cmn_cyprus_ccg_config *ccg_config)
+{
+    unsigned int ccg_ldid;
+    struct cmn_cyprus_ccg_ra_reg *ccg_ra_reg;
+    struct cmn_cyprus_ccg_ha_reg *ccg_ha_reg;
+
+    ccg_ldid = ccg_config->ldid;
+    ccg_ra_reg = shared_ctx->ccg_ra_reg_table[ccg_ldid].ccg_ra_reg;
+    ccg_ha_reg = shared_ctx->ccg_ha_reg_table[ccg_ldid].ccg_ha_reg;
+
+    FWK_LOG_INFO(
+        MOD_NAME "Exchanging protocol credits for CCG %u link %d...",
+        ccg_ldid,
+        linkid);
+
+    /* Exchange protocol credits using link up bit */
+    ccg_ra_reg->LINK_REGS[linkid].CCG_CCPRTCL_LINK_CTRL |=
+        CCG_LINK_CTRL_UP_MASK;
+    ccg_ha_reg->LINK_REGS[linkid].CCG_CCPRTCL_LINK_CTRL |=
+        CCG_LINK_CTRL_UP_MASK;
+
+    FWK_LOG_INFO(
+        MOD_NAME "Exchanging protocol credits for CCG %u link %d... Done",
+        ccg_ldid,
+        linkid);
+}
+
+static void ccg_enter_system_coherency(
+    uint8_t linkid,
+    const struct mod_cmn_cyprus_ccg_config *ccg_config)
+{
+    int status;
+    unsigned int ccg_ldid;
+    struct ccg_wait_condition_data wait_data;
+    struct cmn_cyprus_ccg_ha_reg *ccg_ha_reg;
+
+    ccg_ldid = ccg_config->ldid;
+    ccg_ha_reg = shared_ctx->ccg_ha_reg_table[ccg_ldid].ccg_ha_reg;
+
+    FWK_LOG_INFO(
+        MOD_NAME "Entering system coherency for CCG %u link %d...",
+        ccg_ldid,
+        linkid);
+
+    /* Enter system coherency by setting DVMDOMAIN request bit */
+    ccg_ha_reg->LINK_REGS[linkid].CCG_CCPRTCL_LINK_CTRL |=
+        CCG_LINK_CTRL_DVMDOMAIN_REQ_MASK;
+
+    /* Configure the wait condition */
+    wait_data.linkid = linkid;
+    wait_data.ccg_config = ccg_config;
+    wait_data.cond = CCG_LINK_STATUS_HA_DVMDOMAIN_ACK_BIT_SET;
+
+    /* Wait till DVMDOMAIN ACK bit is set in status register */
+    status = shared_ctx->timer_api->wait(
+        FWK_ID_ELEMENT(FWK_MODULE_IDX_TIMER, 0),
+        CCG_CCPRTCL_LINK_DVMDOMAIN_TIMEOUT,
+        ccg_link_wait_condition,
+        &wait_data);
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR(
+            MOD_NAME "Entering system coherency for CCG %u link %d... Failed",
+            ccg_ldid,
+            linkid);
+        fwk_trap();
+    }
+
+    FWK_LOG_INFO(
+        MOD_NAME "Entering system coherency for CCG %u link %d... Done",
+        ccg_ldid,
+        linkid);
+}
+
+static void ccg_enter_dvm_domain(
+    uint8_t linkid,
+    const struct mod_cmn_cyprus_ccg_config *ccg_config)
+{
+    int status;
+    unsigned int ccg_ldid;
+    struct ccg_wait_condition_data wait_data;
+    struct cmn_cyprus_ccg_ra_reg *ccg_ra_reg;
+
+    ccg_ldid = ccg_config->ldid;
+    wait_data.ccg_config = ccg_config;
+    ccg_ra_reg = shared_ctx->ccg_ra_reg_table[ccg_ldid].ccg_ra_reg;
+
+    FWK_LOG_INFO(
+        MOD_NAME "Entering DVM domain for CCG %u link %d...", ccg_ldid, linkid);
+
+    /* DVM domain entry by setting DVMDOMAIN request bit */
+    ccg_ra_reg->LINK_REGS[linkid].CCG_CCPRTCL_LINK_CTRL |=
+        CCG_LINK_CTRL_DVMDOMAIN_REQ_MASK;
+
+    /* Configure wait data */
+    wait_data.linkid = linkid;
+    wait_data.cond = CCG_LINK_STATUS_RA_DVMDOMAIN_ACK_BIT_SET;
+
+    /* Wait till DVMDOMAIN ACK bit is set in status register */
+    status = shared_ctx->timer_api->wait(
+        FWK_ID_ELEMENT(FWK_MODULE_IDX_TIMER, 0),
+        CCG_CCPRTCL_LINK_DVMDOMAIN_TIMEOUT,
+        ccg_link_wait_condition,
+        &wait_data);
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR(
+            MOD_NAME "Entering DVM domain for CCG %u link %d... Failed",
+            ccg_ldid,
+            linkid);
+        fwk_trap();
+    }
+
+    FWK_LOG_INFO(
+        MOD_NAME "Entering DVM domain for CCG %u link %d... Done",
+        ccg_ldid,
+        linkid);
+}
+
+static void setup_cml_protocol_links(void)
+{
+    const struct mod_cmn_cyprus_ccg_config *ccg_config;
+    unsigned int ccg_idx;
+    uint8_t linkid;
+
+    linkid = 0;
+
+    for (ccg_idx = 0; ccg_idx < shared_ctx->config->ccg_table_count;
+         ccg_idx++) {
+        ccg_config = &shared_ctx->config->ccg_config_table[ccg_idx];
+
+        /* Exchange protocol credits with remote CML link */
+        ccg_exchange_protocol_credit(linkid, ccg_config);
+
+        /* Enable the CML links to enter system coherency domain */
+        ccg_enter_system_coherency(linkid, ccg_config);
+
+        /* Enable the CML links to enter DVM domain */
+        ccg_enter_dvm_domain(linkid, ccg_config);
+    }
+}
+
 void cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
 {
     unsigned int ccg_idx;
@@ -1007,4 +1166,14 @@ void cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
         /* Establish protocol between local CCG and remote CCG */
         bring_up_cml_protocol_links(linkid, ccg_config);
     }
+
+    /*
+     * Enable the CML protocol links to exchange protocol credits,
+     * enter system coherency domain and DVM domain.
+     *
+     * Note: Only Link 0 is supported at the moment.
+     */
+    setup_cml_protocol_links();
+
+    FWK_LOG_INFO(MOD_NAME "CML setup complete");
 }
