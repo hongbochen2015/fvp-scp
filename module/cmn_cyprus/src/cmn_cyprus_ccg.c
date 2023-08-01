@@ -39,6 +39,9 @@
 #define HNS_RN_PHYS_RN_LOCAL_REMOTE_SHIFT_VAL 16
 #define REMOTE_CCG_NODE                       1
 
+#define NUM_BITS_RESERVED_FOR_RAID  16
+#define LDID_TO_EXP_RAID_VALID_MASK (UINT64_C(1) << 15)
+
 /* Shared driver context pointer */
 static struct cmn_cyprus_ctx *shared_ctx;
 
@@ -388,6 +391,160 @@ static void program_hns_ldid_to_rn_nodeid(
     }
 }
 
+static void configure_ccg_ra_rnf_ldid_to_exp_raid_reg(
+    uint8_t ccg_ldid,
+    uint8_t rnf_ldid_value,
+    uint16_t raid)
+{
+    uint32_t register_offset = 0;
+    uint32_t ldid_value_offset = 0;
+    struct cmn_cyprus_ccg_ra_reg *ccg_ra_reg;
+
+    ccg_ra_reg = shared_ctx->ccg_ra_reg_table[ccg_ldid].ccg_ra_reg;
+
+    /* Each 64-bit RA RNF LDID-to-RAID register holds 4 LDIDs */
+    register_offset = rnf_ldid_value / 4;
+    ldid_value_offset = rnf_ldid_value % 4;
+
+    fwk_assert(register_offset < 128);
+
+    /* Configure raid_value in LDID-to-RAID register */
+    ccg_ra_reg->CCG_RA_RNF_LDID_TO_EXP_RAID_REG[register_offset] |=
+        ((uint64_t)raid << (ldid_value_offset * NUM_BITS_RESERVED_FOR_RAID));
+
+    /* Set corresponding valid bit */
+    ccg_ra_reg->CCG_RA_RNF_LDID_TO_EXP_RAID_REG[register_offset] |=
+        (LDID_TO_EXP_RAID_VALID_MASK)
+        << (ldid_value_offset * NUM_BITS_RESERVED_FOR_RAID);
+}
+
+static void configure_ccg_ra_rnd_ldid_to_exp_raid_reg(
+    uint8_t ccg_ldid,
+    uint8_t ldid_value,
+    uint16_t raid)
+{
+    uint32_t register_offset = 0;
+    uint32_t ldid_value_offset = 0;
+    struct cmn_cyprus_ccg_ra_reg *ccg_ra_reg;
+
+    ccg_ra_reg = shared_ctx->ccg_ra_reg_table[ccg_ldid].ccg_ra_reg;
+
+    /* Each 64-bit RA RND LDID-to-RAID register holds 4 LDIDs */
+    register_offset = ldid_value / 4;
+    ldid_value_offset = ldid_value % 4;
+
+    fwk_assert(register_offset < 10);
+
+    /* Configure raid_value in LDID-to-RAID register */
+    ccg_ra_reg->CCG_RA_RND_LDID_TO_EXP_RAID_REG[register_offset] |=
+        ((uint64_t)raid << (ldid_value_offset * NUM_BITS_RESERVED_FOR_RAID));
+
+    /* Set corresponding valid bit */
+    ccg_ra_reg->CCG_RA_RND_LDID_TO_EXP_RAID_REG[register_offset] |=
+        (LDID_TO_EXP_RAID_VALID_MASK)
+        << (ldid_value_offset * NUM_BITS_RESERVED_FOR_RAID);
+}
+
+static void configure_ccg_ra_rni_ldid_to_exp_raid_reg(
+    uint8_t ccg_ldid,
+    uint8_t ldid_value,
+    uint16_t raid)
+{
+    uint32_t register_offset = 0;
+    uint32_t ldid_value_offset = 0;
+    struct cmn_cyprus_ccg_ra_reg *ccg_ra_reg;
+
+    ccg_ra_reg = shared_ctx->ccg_ra_reg_table[ccg_ldid].ccg_ra_reg;
+
+    /* Each 64-bit RA RND LDID-to-RAID register holds 4 LDIDs */
+    register_offset = ldid_value / 4;
+    ldid_value_offset = ldid_value % 4;
+
+    fwk_assert(register_offset < 10);
+
+    /* Configure raid_value in LDID-to-RAID register */
+    ccg_ra_reg->CCG_RA_RNI_LDID_TO_EXP_RAID_REG[register_offset] |=
+        ((uint64_t)raid << (ldid_value_offset * NUM_BITS_RESERVED_FOR_RAID));
+
+    /* Set corresponding valid bit */
+    ccg_ra_reg->CCG_RA_RNI_LDID_TO_EXP_RAID_REG[register_offset] |=
+        (LDID_TO_EXP_RAID_VALID_MASK)
+        << (ldid_value_offset * NUM_BITS_RESERVED_FOR_RAID);
+}
+
+static void program_ldid_to_raid_lut(
+    const struct mod_cmn_cyprus_ccg_config *ccg_config)
+{
+    uint8_t rnf_ldid;
+    uint8_t rni_ldid;
+    uint8_t rnd_ldid;
+    uint16_t raid_value;
+    uint16_t offset_id;
+    unsigned int local_ra_count;
+    uint16_t agentid;
+
+    /*
+     * Get the local Request Agent count i.e., maximum of local request
+     * node types (RN-Fs, RN-Is, RN-Ds).
+     */
+    local_ra_count = get_local_ra_count();
+
+    /*
+     * In order to assign unique AgentIDs across multiple chips, chip_id is
+     * used as factor to offset the AgentID value
+     */
+    offset_id = (shared_ctx->chip_id * local_ra_count);
+
+    raid_value = 0;
+
+    for (rnf_ldid = 0; rnf_ldid < shared_ctx->rnf_count; rnf_ldid++) {
+        agentid = (raid_value + offset_id);
+
+        /* Program RAID values in CCRA LDID to RAID LUT */
+        configure_ccg_ra_rnf_ldid_to_exp_raid_reg(
+            ccg_config->ldid, rnf_ldid, agentid);
+
+        /* RAID value is assigned sequentially */
+        raid_value++;
+    }
+
+    /*
+     * Reset the RAID value when programming for RN-D nodes
+     * RAID values can overlap among the request nodes within a chip.
+     */
+    raid_value = 0;
+
+    for (rnd_ldid = 0; rnd_ldid < shared_ctx->rnd_count; rnd_ldid++) {
+        /* Determine agentid of the remote agents */
+        agentid = (raid_value + offset_id);
+
+        /* Program RAID values in CCRA LDID to RAID LUT */
+        configure_ccg_ra_rnd_ldid_to_exp_raid_reg(
+            ccg_config->ldid, rnd_ldid, agentid);
+
+        /* RAID value is assigned sequentially */
+        raid_value++;
+    }
+
+    /*
+     * Reset the RAID value when programming for RN-I nodes
+     * RAID values can overlap among the request nodes within a chip.
+     */
+    raid_value = 0;
+
+    for (rni_ldid = 0; rni_ldid < shared_ctx->rni_count; rni_ldid++) {
+        /* Determine agentid of the remote agents */
+        agentid = (raid_value + offset_id);
+
+        /* Program RAID values in CCRA LDID to RAID LUT */
+        configure_ccg_ra_rni_ldid_to_exp_raid_reg(
+            ccg_config->ldid, rni_ldid, agentid);
+
+        /* RAID value is assigned sequentially */
+        raid_value++;
+    }
+}
+
 void cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
 {
     unsigned int ccg_idx;
@@ -425,5 +582,11 @@ void cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
          * in HN-S nodes.
          */
         program_hns_ldid_to_rn_nodeid(ccg_config);
+
+        /*
+         * Program unique RAID for each Request Node in CCG RA
+         * LDID-to-RAID LUT.
+         */
+        program_ldid_to_raid_lut(ccg_config);
     }
 }
