@@ -14,6 +14,7 @@
 #include <internal/cmn_cyprus_utils.h>
 
 #include <mod_cmn_cyprus.h>
+#include <mod_timer.h>
 
 #include <fwk_assert.h>
 #include <fwk_log.h>
@@ -45,6 +46,13 @@
 /* SMP Mode related defines */
 #define CCG_RA_CCPRTCL_LINK_CTRL_SMP_MODE_EN_SHIFT_VAL 16
 #define CCG_HA_CCPRTCL_LINK_CTRL_SMP_MODE_EN_SHIFT_VAL 16
+
+/* ULL to ULL Mode related defines */
+#define CCLA_ULL_CTL_ULL_TO_ULL_MODE_EN_SHIFT_VAL 1
+#define CCLA_ULL_CTL_SEND_VD_INIT_SHIFT_VAL       0
+#define CCLA_ULL_STATUS_SEND_RX_ULL_STATE_MASK    UINT64_C(0x2)
+#define CCLA_ULL_STATUS_SEND_TX_ULL_STATE_MASK    UINT64_C(0x1)
+#define CCLA_ULL_STATUS_TIMEOUT                   UINT32_C(100)
 
 /* Shared driver context pointer */
 static struct cmn_cyprus_ctx *shared_ctx;
@@ -567,6 +575,77 @@ static void enable_smp_mode(const struct mod_cmn_cyprus_ccg_config *ccg_config)
     FWK_LOG_INFO(MOD_NAME "SMP Mode Enabled");
 }
 
+/*
+ * Helper function to check the status of the Upper link layer direct connect
+ * (ull to ull) mode
+ */
+static bool check_ccla_ull_status(void *ccg_ldid)
+{
+    bool rx_ull_run_state;
+    bool tx_ull_run_state;
+    struct cmn_cyprus_ccla_reg *ccla_reg;
+
+    ccla_reg = shared_ctx->ccla_reg_table[*(uint8_t *)ccg_ldid].ccla_reg;
+
+    /* Read Rx ULL state */
+    rx_ull_run_state =
+        ((ccla_reg->CCLA_ULL_STATUS & CCLA_ULL_STATUS_SEND_RX_ULL_STATE_MASK) >
+         0);
+
+    /* Read Tx ULL state */
+    tx_ull_run_state =
+        ((ccla_reg->CCLA_ULL_STATUS & CCLA_ULL_STATUS_SEND_TX_ULL_STATE_MASK) >
+         0);
+
+    /* Check if both Rx ULL state and Tx ULL state bits are set to run state */
+    return (rx_ull_run_state && tx_ull_run_state);
+}
+
+static void enable_ull_to_ull_mode(
+    const struct mod_cmn_cyprus_ccg_config *ccg_config)
+{
+    int status;
+    unsigned int ccg_ldid;
+    struct cmn_cyprus_ccla_reg *ccla_reg;
+
+    ccg_ldid = ccg_config->ldid;
+    ccla_reg = shared_ctx->ccla_reg_table[ccg_ldid].ccla_reg;
+
+    FWK_LOG_INFO(MOD_NAME "Enabling ULL to ULL mode in CCG %u", ccg_ldid);
+
+    /* Enable ULL-to-ULL mode */
+    ccla_reg->CCLA_ULL_CTL = (1 << CCLA_ULL_CTL_ULL_TO_ULL_MODE_EN_SHIFT_VAL);
+
+    /* Set send_vd_init */
+    ccla_reg->CCLA_ULL_CTL |= (1 << CCLA_ULL_CTL_SEND_VD_INIT_SHIFT_VAL);
+
+    /* Wait until link enable bits are set */
+    status = shared_ctx->timer_api->wait(
+        FWK_ID_ELEMENT(FWK_MODULE_IDX_TIMER, 0),
+        CCLA_ULL_STATUS_TIMEOUT,
+        check_ccla_ull_status,
+        (void *)&ccg_ldid);
+
+    if (status != FWK_SUCCESS) {
+        if ((ccla_reg->CCLA_ULL_STATUS &
+             CCLA_ULL_STATUS_SEND_RX_ULL_STATE_MASK) == 0) {
+            FWK_LOG_ERR(MOD_NAME "Rx ULL is in Stop state");
+        }
+
+        if ((ccla_reg->CCLA_ULL_STATUS &
+             CCLA_ULL_STATUS_SEND_TX_ULL_STATE_MASK) == 0) {
+            FWK_LOG_ERR(MOD_NAME "Tx ULL is in Stop state");
+        }
+
+        FWK_LOG_ERR(
+            MOD_NAME "Enabling ULL to ULL mode in CCG %u... Failed", ccg_ldid);
+        fwk_trap();
+    }
+
+    FWK_LOG_INFO(
+        MOD_NAME "Enabling ULL to ULL mode in CCG %u... Done", ccg_ldid);
+}
+
 void cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
 {
     unsigned int ccg_idx;
@@ -613,6 +692,10 @@ void cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
 
         if (ccg_config->smp_mode) {
             enable_smp_mode(ccg_config);
+        }
+
+        if (ccg_config->ull_to_ull_mode) {
+            enable_ull_to_ull_mode(ccg_config);
         }
     }
 }

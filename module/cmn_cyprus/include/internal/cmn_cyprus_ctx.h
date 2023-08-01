@@ -114,6 +114,9 @@ struct cmn_cyprus_ctx {
      * value in HN-S nodes during the CML programming.
      */
     unsigned int remote_rnf_ldid_value;
+
+    /* Timer module API */
+    struct mod_timer_api *timer_api;
 };
 
 #endif /* INTERNAL_CMN_CYPRUS_CTX_H */

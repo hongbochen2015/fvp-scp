@@ -18,6 +18,7 @@
 #include <mod_clock.h>
 #include <mod_cmn_cyprus.h>
 #include <mod_system_info.h>
+#include <mod_timer.h>
 
 #include <fwk_assert.h>
 #include <fwk_id.h>
@@ -99,6 +100,15 @@ static int cmn_cyprus_init(
 
 static int cmn_cyprus_bind(fwk_id_t id, unsigned int round)
 {
+    /* Use second round only (round numbering is zero-indexed) */
+    if (round == 1) {
+        /* Bind to the timer component */
+        return fwk_module_bind(
+            FWK_ID_ELEMENT(FWK_MODULE_IDX_TIMER, 0),
+            FWK_ID_API(FWK_MODULE_IDX_TIMER, MOD_TIMER_API_IDX_TIMER),
+            &ctx->timer_api);
+    }
+
     /* Bind to system info module to obtain multi-chip info */
     return fwk_module_bind(
         FWK_ID_MODULE(FWK_MODULE_IDX_SYSTEM_INFO),
