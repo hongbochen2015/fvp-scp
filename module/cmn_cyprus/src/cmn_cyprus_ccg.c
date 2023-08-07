@@ -221,54 +221,33 @@ static void configure_linkid_reg(
     ccg_ha_reg->CCG_HA_AGENTID_TO_LINKID_VAL |= (UINT64_C(0x1) << agentid);
 }
 
-static void configure_agentid_to_linkid(
-    unsigned int ldid,
-    uint8_t linkid,
-    uint32_t remote_agentid_start,
-    uint32_t remote_agentid_end)
-{
-    uint32_t agentid;
-
-    /* Program the link IDs for remote agent IDs */
-    for (agentid = remote_agentid_start; agentid <= remote_agentid_end;
-         agentid++) {
-        /* Program the linkID in the AgentID to LinkID register */
-        configure_linkid_reg(ldid, linkid, agentid);
-    }
-}
-
-static void assign_linkid_to_remote_agents(
+static void program_agentid_to_linkid_lut(
     const struct mod_cmn_cyprus_ccg_config *ccg_config)
 {
     uint8_t linkid = 0;
+    uint8_t remote_chip_id = ccg_config->remote_chip_id[linkid];
+    uint8_t rnf_idx;
+    uint16_t agent_id;
+    uint8_t offset_id;
+    uint8_t offset_pos;
 
     FWK_LOG_INFO(MOD_NAME "Program AgentID-to-LinkID LUT");
 
-    /* Configure AgentID to LinkID registers for each CCG link */
-    for (linkid = 0; linkid < CMN_CYPRUS_MAX_CCG_PROTOCOL_LINKS; linkid++) {
-        const struct mod_cmn_cyprus_agentid_to_linkid_map *linkid_config =
-            &ccg_config->remote_agentid_to_linkid_map[linkid];
+    offset_id = (remote_chip_id * get_local_ra_count());
+    offset_pos = fwk_math_log2(shared_ctx->config_table->chip_count);
 
-        /*
-         * Skip configuring link if both start and end are 0, indicating
-         * there's no link
-         */
-        if ((linkid_config->remote_agentid_start == 0) &&
-            (linkid_config->remote_agentid_end == 0)) {
-            continue;
-        }
+    /* Program the link IDs for remote agent IDs */
+    for (rnf_idx = 0; rnf_idx <= shared_ctx->rnf_count; rnf_idx++) {
+        agent_id = (remote_chip_id) | (offset_id << offset_pos);
 
-        FWK_LOG_INFO(
-            MOD_NAME "  Remote [AgentID %d - AgentID %d] Link %d",
-            linkid_config->remote_agentid_start,
-            linkid_config->remote_agentid_end,
-            linkid);
+        /* Extract [5:0] bits */
+        agent_id = (agent_id & 0x3F);
 
-        configure_agentid_to_linkid(
-            ccg_config->ldid,
-            linkid,
-            linkid_config->remote_agentid_start,
-            linkid_config->remote_agentid_end);
+        /* Program the linkID in the AgentID to LinkID register */
+        configure_linkid_reg(ccg_config->ldid, linkid, agent_id);
+
+        /* Increment the offset ID to calculate the next agent id */
+        offset_id++;
     }
 }
 
@@ -299,10 +278,11 @@ static void configure_ccg_ha_raid_to_ldid_reg(
 static void program_raid_to_ldid_lut(
     const struct mod_cmn_cyprus_ccg_config *ccg_config)
 {
-    unsigned int i;
     unsigned int unique_remote_rnf_ldid_value;
     unsigned int local_ra_count;
-    uint8_t remote_agentid;
+    uint16_t raid;
+    uint8_t offset_pos;
+    uint8_t offset_id;
 
     /*
      * Get the local Request Agent count i.e., maximum of local request
@@ -325,27 +305,28 @@ static void program_raid_to_ldid_lut(
         fwk_unexpected();
     }
 
-    for (i = 0; i < ccg_config->remote_rnf_count; i++) {
-        /*
-         * The remote_agentid (RAID) should not include the current chip's
-         * AgentIDs. If `block` is less than the current chip_id, then
-         * include the AgentIDs starting from chip 0 till (not including)
-         * current chip. If the `block` is equal or greater than the current
-         * chip, then include the AgentIDs from next chip till the max chip.
-         */
-        if ((i / shared_ctx->rnf_count) < shared_ctx->chip_id) {
-            remote_agentid = (i % shared_ctx->rnf_count) +
-                (local_ra_count * (i / shared_ctx->rnf_count));
-        } else {
-            remote_agentid = (i % shared_ctx->rnf_count) + local_ra_count +
-                (local_ra_count * (i / shared_ctx->rnf_count));
+    FWK_LOG_ERR(MOD_NAME "Program RAID-to-LDID LUT in CCG HA");
+
+    offset_pos = fwk_math_log2(shared_ctx->config_table->chip_count);
+
+    for (uint8_t chip = 0; chip < shared_ctx->config_table->chip_count;
+         chip++) {
+        /* Skip local RN-Fs */
+        if (chip == shared_ctx->chip_id) {
+            continue;
         }
+        offset_id = (chip * local_ra_count);
 
-        /* Program the CCHA RN-F RAID to LDID LUT */
-        configure_ccg_ha_raid_to_ldid_reg(
-            ccg_config->ldid, remote_agentid, unique_remote_rnf_ldid_value);
-
-        unique_remote_rnf_ldid_value++;
+        /* Assign RAIDs for remote RN-Fs within the chip */
+        for (unsigned int rnf_idx = 0; rnf_idx < shared_ctx->rnf_count;
+             rnf_idx++) {
+            raid = chip | (offset_id << offset_pos);
+            /* Program the CCHA RN-F RAID to LDID LUT */
+            configure_ccg_ha_raid_to_ldid_reg(
+                ccg_config->ldid, raid, unique_remote_rnf_ldid_value);
+            offset_id++;
+            unique_remote_rnf_ldid_value++;
+        }
     }
 }
 
@@ -401,46 +382,23 @@ static void program_hns_ldid_to_rn_nodeid(
     const struct mod_cmn_cyprus_ccg_config *ccg_config)
 {
     uint8_t linkid;
-    uint32_t agentid;
-    /* Node ID of the request node i.e., local CCG HA node */
     uint32_t rn_nodeid;
-    unsigned int remote_agentid_start;
-    unsigned int remote_agentid_end;
+    unsigned int remote_rnf_ldid_value;
 
     /* Assign the NodeID of CCHA as the remote Request node's NodeID */
     rn_nodeid = shared_ctx->ccg_ha_reg_table[ccg_config->ldid].node_id;
 
+    /* Only link 0 is supported currently */
+    linkid = 0;
+
+    remote_rnf_ldid_value =
+        (ccg_config->remote_chip_id[linkid] * shared_ctx->rnf_count);
+
     FWK_LOG_INFO(MOD_NAME "Programming LDID for remote RN-Fs in HN-S nodes");
 
-    for (linkid = 0; linkid < CMN_CYPRUS_MAX_CCG_PROTOCOL_LINKS; linkid++) {
-        remote_agentid_start = ccg_config->remote_agentid_to_linkid_map[linkid]
-                                   .remote_agentid_start;
-
-        remote_agentid_end =
-            ccg_config->remote_agentid_to_linkid_map[linkid].remote_agentid_end;
-
-        /*
-         * Skip configuring link if both start and end are 0, indicating
-         * there's no link
-         */
-        if ((remote_agentid_start == 0) && (remote_agentid_end == 0)) {
-            continue;
-        }
-
-        FWK_LOG_INFO(
-            MOD_NAME "  HA Node ID: %" PRIu32
-                     " -> Remote [AgentID %u - AgentID %u]",
-            rn_nodeid,
-            remote_agentid_start,
-            remote_agentid_end);
-
-        for (agentid = remote_agentid_start; agentid <= remote_agentid_end;
-             agentid++) {
-            program_hns_ldid_to_chi_node_id(
-                rn_nodeid, shared_ctx->remote_rnf_ldid_value);
-
-            shared_ctx->remote_rnf_ldid_value++;
-        }
+    for (uint8_t i = 0; i < shared_ctx->rnf_count; i++) {
+        program_hns_ldid_to_chi_node_id(rn_nodeid, remote_rnf_ldid_value);
+        remote_rnf_ldid_value++;
     }
 }
 
@@ -531,10 +489,10 @@ static void program_ldid_to_raid_lut(
     uint8_t rnf_ldid;
     uint8_t rni_ldid;
     uint8_t rnd_ldid;
-    uint16_t raid_value;
-    uint16_t offset_id;
     unsigned int local_ra_count;
-    uint16_t agentid;
+    uint16_t raid;
+    uint16_t offset_id;
+    uint8_t offset_id_pos;
 
     /*
      * Get the local Request Agent count i.e., maximum of local request
@@ -542,59 +500,58 @@ static void program_ldid_to_raid_lut(
      */
     local_ra_count = get_local_ra_count();
 
-    /*
-     * In order to assign unique AgentIDs across multiple chips, chip_id is
-     * used as factor to offset the AgentID value
-     */
+    /* Calculate the number of bits required to represent chip id */
+    offset_id_pos = fwk_math_log2(shared_ctx->config_table->chip_count);
+
+    /* Use chip ID for generating unique base IDs */
     offset_id = (shared_ctx->chip_id * local_ra_count);
 
-    raid_value = 0;
-
     for (rnf_ldid = 0; rnf_ldid < shared_ctx->rnf_count; rnf_ldid++) {
-        agentid = (raid_value + offset_id);
+        /* Generate unique Request Agent ID */
+        raid = (shared_ctx->chip_id | (offset_id << offset_id_pos));
 
         /* Program RAID values in CCRA LDID to RAID LUT */
         configure_ccg_ra_rnf_ldid_to_exp_raid_reg(
-            ccg_config->ldid, rnf_ldid, agentid);
+            ccg_config->ldid, rnf_ldid, raid);
 
-        /* RAID value is assigned sequentially */
-        raid_value++;
+        /* Increment the offset value sequentially */
+        offset_id++;
     }
 
     /*
      * Reset the RAID value when programming for RN-D nodes
      * RAID values can overlap among the request nodes within a chip.
      */
-    raid_value = 0;
+    offset_id = (shared_ctx->chip_id * local_ra_count);
 
     for (rnd_ldid = 0; rnd_ldid < shared_ctx->rnd_count; rnd_ldid++) {
-        /* Determine agentid of the remote agents */
-        agentid = (raid_value + offset_id);
+        /* Generate unique Request Agent ID */
+        raid = (shared_ctx->chip_id | (offset_id << offset_id_pos));
 
         /* Program RAID values in CCRA LDID to RAID LUT */
         configure_ccg_ra_rnd_ldid_to_exp_raid_reg(
-            ccg_config->ldid, rnd_ldid, agentid);
+            ccg_config->ldid, rnd_ldid, raid);
 
         /* RAID value is assigned sequentially */
-        raid_value++;
+        offset_id++;
     }
 
     /*
      * Reset the RAID value when programming for RN-I nodes
      * RAID values can overlap among the request nodes within a chip.
      */
-    raid_value = 0;
+    offset_id = (shared_ctx->chip_id * local_ra_count);
 
     for (rni_ldid = 0; rni_ldid < shared_ctx->rni_count; rni_ldid++) {
-        /* Determine agentid of the remote agents */
-        agentid = (raid_value + offset_id);
+        /* Generate unique Request Agent ID */
+        raid = (shared_ctx->chip_id | (offset_id << offset_id_pos));
 
         /* Program RAID values in CCRA LDID to RAID LUT */
         configure_ccg_ra_rni_ldid_to_exp_raid_reg(
-            ccg_config->ldid, rni_ldid, agentid);
+            ccg_config->ldid, rni_ldid, raid);
 
         /* RAID value is assigned sequentially */
-        raid_value++;
+        offset_id++;
     }
 }
 
@@ -1104,6 +1061,11 @@ static void setup_cml_protocol_links(void)
 
         /* Enable the CML links to enter DVM domain */
         ccg_enter_dvm_domain(linkid, ccg_config);
+
+        FWK_LOG_INFO(
+            MOD_NAME "Chip %u to Chip %u CML configured",
+            shared_ctx->chip_id,
+            ccg_config->remote_chip_id[0]);
     }
 }
 
@@ -1132,7 +1094,7 @@ void cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
         program_ra_sam(ccg_config);
 
         /* Assign LinkIDs to remote CML protocol links */
-        assign_linkid_to_remote_agents(ccg_config);
+        program_agentid_to_linkid_lut(ccg_config);
 
         /* Program the HAID in the CCG HA node */
         program_ccg_ha_id(ccg_config);

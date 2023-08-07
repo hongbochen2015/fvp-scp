@@ -223,29 +223,6 @@ struct mod_cmn_cyprus_mem_region_map {
     struct node_pos hns_pos_end;
 };
 
-/*
- * \brief Remote Agent to Link ID mapping
- *
- * \details Each CCG nodes can communicate up to three remote CCG protocol
- *      links. Each remote agent, identified by their AgentID (RAID or HAID)
- *      will be behind one of these three links. This structure holds the start
- *      and end Agent IDs for each link. The remote AgentID to LinkID LUT
- *      registers (por_{ccg_ra,ccg_ha}_agentid_to_linkid_reg<X>) will be
- *      configured sequentially from
- *      ::mod_cmn_cyprus_agentid_to_linkid_map::remote_agentid_start and
- *      ::mod_cmn_cyprus_agentid_to_linkid_map::remote_agentid_end values. For
- *      all three links, corresponding to these remote Agent IDs, HN-S's
- *      RN_PHYS_ID registers will be programmed with the node id of the CCG
- *      block.
- */
-struct mod_cmn_cyprus_agentid_to_linkid_map {
-    /*! Remote Agent ID start */
-    unsigned int remote_agentid_start;
-
-    /*! Remote Agent ID end */
-    unsigned int remote_agentid_end;
-};
-
 /*!
  * \brief Remote Memory region map descriptor for RA SAM programming
  */
@@ -265,41 +242,43 @@ struct mod_cmn_cyprus_ra_mem_region_map {
  *
  * \details Each CCG block can have up to eight remote memory map
  *      ::mod_cmn_cyprus_ra_mem_region_map descriptors and can have three links
- *      which can target range of remote agent ids. User is expected to assign
- *      an Home AgentID (HAID) ::mod_cmn_cyprus_ccg_config::haid for each
- *      logical ids of the CCG blocks. Overall structure of the descriptor is
- *      shown below:
+ *      which can target different remote chips. User is expected to configure
+ *      remote chip id ::mod_cmn_cyprus_ccg_config::remote_chip_id for
+ *      link 0 as only link 0 is supported at the moment. The remote chip ID is
+ *      used to assign unique request agent IDs across the chips. The overall
+ *      structure of the descriptor is shown below:
  *
  *         +----------------------------------------------------------+
- *         | mod_cmn_cyprus_ccg_config<ldid>                              |
+ *         | mod_cmn_cyprus_ccg_config<ldid>                          |
  *         |                                                          |
  *         |   HAID = haid                                            |
  *         +----------------------------------+-----------------------+
- *         | ra_mmap_table0                   | agentid_to_linkid_map0|
- *         |                                  |  remote_agent_id_start|
- *         | base..base+size --> remote_haid  |  .                    |
- *         |                                  |  .                    |
- *         +----------------------------------+  .                    |
- *         | ra_mmap_table1                   |  .                    |
- *         |                                  |  remote_agent_id_end  |
+ *         | ra_mmap_table0                   |                       |
+ *         |                                  |                       |
+ *         | base..base+size --> remote_haid  |                       |
+ *         |                                  |    remote_chip_id     |
+ *         +----------------------------------+                       |
+ *         | ra_mmap_table1                   |                       |
+ *         |                                  |                       |
  *         | base..base+size --> remote_haid  |                       |
  *         |                                  +-----------------------+
- *         +----------------------------------+ agentid_to_linkid_map1|
- *         | .                                |  remote_agent_id_start|
- *         | .                                |  .                    |
- *         | .                                |  .                    |
- *         | .                                |  .                    |
- *         | .                                |  .                    |
- *         | .                                |  remote_agent_id_end  |
+ *         +----------------------------------+                       |
+ *         | .                                |                       |
+ *         | .                                |                       |
+ *         | .                                |                       |
+ *         | .                                |    remote_chip_id     |
+ *         | .                                |                       |
+ *         | .                                |                       |
+ *         | .                                |                       |
  *         +----------------------------------+                       |
  *         | ra_mmap_table6                   +-----------------------+
- *         |                                  | agentid_to_linkid_map2|
- *         | base..base+size --> remote_haid  |  remote_agent_id_start|
- *         |                                  |  .                    |
- *         +----------------------------------+  .                    |
- *         | ra_mmap_table7                   |  .                    |
- *         |                                  |  .                    |
- *         | base..base+size --> remote_haid  |  remote_agent_id_end  |
+ *         |                                  |                       |
+ *         | base..base+size --> remote_haid  |                       |
+ *         |                                  |                       |
+ *         +----------------------------------+                       |
+ *         | ra_mmap_table7                   |    remote_chip_id     |
+ *         |                                  |                       |
+ *         | base..base+size --> remote_haid  |                       |
  *         |                                  |                       |
  *         +----------------------------------+-----------------------+
  */
@@ -327,9 +306,8 @@ struct mod_cmn_cyprus_ccg_config {
     const struct mod_cmn_cyprus_ra_mem_region_map
         ra_mmap_table[CMN_CYPRUS_MAX_RA_SAM_ADDR_REGION];
 
-    /*! Table of remote agent ids start and end backed by the links */
-    struct mod_cmn_cyprus_agentid_to_linkid_map
-        remote_agentid_to_linkid_map[CMN_CYPRUS_MAX_CCG_PROTOCOL_LINKS];
+    /* ID of the remote chip that is connected to this CCG link */
+    unsigned int remote_chip_id[CMN_CYPRUS_MAX_CCG_PROTOCOL_LINKS];
 
     /*! SMP Mode */
     bool smp_mode;
