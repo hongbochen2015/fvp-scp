@@ -98,7 +98,7 @@ static const struct fwk_element transport_element_table[] = {
         }),
     },
     [SCP_CFGD_MOD_TRANSPORT_EIDX_RESET] = {
-        .name = "PLATFORM_SYSTEM_TRANSPORT_RESET",
+        .name = "SCP_PLATFORM_TRANSPORT_RESET",
         .data = &((
             struct mod_transport_channel_config) {
             .transport_type = MOD_TRANSPORT_CHANNEL_TRANSPORT_TYPE_NONE,
@@ -106,12 +106,12 @@ static const struct fwk_element transport_element_table[] = {
             .channel_type = MOD_TRANSPORT_CHANNEL_TYPE_REQUESTER,
             .signal_api_id =
                 FWK_ID_API_INIT(
-                    FWK_MODULE_IDX_PLATFORM_SYSTEM,
-                    MOD_PLATFORM_SYSTEM_API_IDX_TRANSPORT_SIGNAL),
+                    FWK_MODULE_IDX_SCP_PLATFORM,
+                    MOD_SCP_PLATFORM_API_IDX_TRANSPORT_SIGNAL),
             .driver_id =
                 FWK_ID_SUB_ELEMENT_INIT(
                     FWK_MODULE_IDX_MHU3,
-                    SCP_PLATFORM_MHU_DEVICE_IDX_SCP_RSS_S,
+                    SCP_CFGD_MOD_MHU3_EIDX_SCP_RSS_S,
                     2),
             .driver_api_id =
                 FWK_ID_API_INIT(

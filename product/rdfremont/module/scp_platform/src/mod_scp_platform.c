@@ -68,6 +68,10 @@ fwk_id_t pd_transition_notification_id =
     FWK_ID_NOTIFICATION_INIT(FWK_MODULE_IDX_POWER_DOMAIN,
                         MOD_PD_NOTIFICATION_IDX_POWER_STATE_TRANSITION);
 
+/* Transport channel identifier. Used for sending reset events to RSS */
+static fwk_id_t reset_ch_transport_id = FWK_ID_ELEMENT_INIT(
+    FWK_MODULE_IDX_TRANSPORT, SCP_CFGD_MOD_TRANSPORT_EIDX_RESET);
+
 /* SCMI services required to enable the messaging stack */
 static unsigned int scmi_notification_table[] = {
     SCP_CFGD_MOD_SCMI_EIDX_PSCI,
@@ -250,7 +254,18 @@ static struct scp_platform_isr isrs[] = {
  */
 static int scp_platform_shutdown(enum mod_pd_system_shutdown system_shutdown)
 {
-    NVIC_SystemReset();
+    int status;
+
+    status = scp_platform_ctx.transport_api->trigger_interrupt(
+            reset_ch_transport_id);
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR("[PLATFORM_SYSTEM] FATAL ERROR! Unable to trigger"
+                "RSS doorbell for reset event\n");
+        return FWK_E_PANIC;
+    }
+
+    /* wait for RSS to complete the system wide reset */
+    __WFI();
 
     return FWK_E_DEVICE;
 }
@@ -339,6 +354,15 @@ static int scp_platform_bind(fwk_id_t id, unsigned int round)
     /* Bind to transport module firmware api */
     status = fwk_module_bind(
         transport_id,
+        FWK_ID_API(FWK_MODULE_IDX_TRANSPORT, MOD_TRANSPORT_API_IDX_FIRMWARE),
+        &scp_platform_ctx.transport_api);
+    if (status != FWK_SUCCESS) {
+        return status;
+    }
+
+    /* Bind to transport module firmware api */
+    status = fwk_module_bind(
+        reset_ch_transport_id,
         FWK_ID_API(FWK_MODULE_IDX_TRANSPORT, MOD_TRANSPORT_API_IDX_FIRMWARE),
         &scp_platform_ctx.transport_api);
     if (status != FWK_SUCCESS) {
