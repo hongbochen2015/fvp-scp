@@ -79,9 +79,11 @@ struct cmn_cyprus_hns_reg {
     FWK_RW  uint64_t  SAM_CONTROL_2;
             uint8_t   RESERVED4[0xD38 - 0xD30];
     FWK_RW  uint64_t  SAM_MEMREGION_END_ADDR[2];
-            uint8_t   RESERVED5[0x1900 - 0xD48];
+            uint8_t   RESERVED5[0xFB0 - 0xD48];
+    FWK_RW  uint64_t  CML_PORT_AGGR_GRP_REG[2];
+            uint8_t   RESERVED6[0x1900 - 0xFC0];
     FWK_RW  uint64_t  PPU_PWPR;
-            uint8_t   RESERVED6[0x3C00 - 0x1908];
+            uint8_t   RESERVED7[0x3C00 - 0x1908];
     FWK_RW  uint64_t
         HNS_RN_CLUSTER_PHYSID[HNS_RN_CLUSTER_MAX][HNS_RN_PHYIDS_REG_MAX];
 };
@@ -121,13 +123,20 @@ struct cmn_cyprus_rnsam_reg {
     FWK_RW  uint64_t  SYS_CACHE_GRP_CAL_MODE;
     FWK_RW  uint64_t  HASHED_TARGET_GRP_CAL_MODE[3];
     FWK_RW  uint64_t  SYS_CACHE_GRP_SN_SAM_CFG[4];
-            uint8_t   RESERVED10[0x20C0 - 0x1160];
+            uint8_t   RESERVED10[0x11A0 - 0x1160];
+    FWK_RW  uint64_t  CML_PORT_AGGR_MODE_CTRL_REG[4];
+            uint8_t   RESERVED11[0x11F0 - 0x11C0];
+    FWK_RW  uint64_t  CML_PORT_AGGR_GRP_REG[3];
+    FWK_RW  uint64_t  CML_PORT_AGGR_CTRL_REG[16];
+            uint8_t   RESERVED12[0x20C0 - 0x1288];
     FWK_RW  uint64_t  NON_HASH_MEM_REGION_GRP2[NON_HASH_MEM_REG_GRP2_COUNT];
-            uint8_t   RESERVED11[0x24C0 - 0x2200];
+            uint8_t   RESERVED13[0x24C0 - 0x2200];
     FWK_RW  uint64_t  NON_HASH_MEM_REGION_CFG2_GRP2[NON_HASH_MEM_REG_GRP2_COUNT];
-            uint8_t   RESERVED12[0x3100 - 0x2600];
+            uint8_t   RESERVED14[0x2B00 - 0x2600];
+    FWK_RW  uint64_t  CML_CPAG_BASE_INDX_GRP_REG[8];
+            uint8_t   RESERVED15[0x3100 - 0x2B40];
     FWK_RW  uint64_t  HASHED_TGT_GRP_CFG2_REGION[32];
-            uint8_t   RESERVED13[0x3400 - 0x3200];
+            uint8_t   RESERVED16[0x3400 - 0x3200];
     FWK_RW  uint64_t  HASHED_TARGET_GRP_HASH_CNTL[32];
 };
 // clang-format on

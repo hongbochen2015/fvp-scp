@@ -72,6 +72,21 @@
 #define CMN_CYPRUS_RNSAM_SYS_CACHE_GRP_SN_SAM_CFG_ENTRIES_PER_GRP 2
 
 /*
+ * Used by RNSAM CPA registers
+ *
+ * CPA - CCIX Port Aggregation
+ * PAG - Port Aggregation Group
+ * GRPID - Group ID
+ */
+#define CML_PORT_AGGR_MODE_CTRL_REGIONS_PER_GROUP    10
+#define CML_PORT_AGGR_MODE_CTRL_PAG_WIDTH_PER_REGION 6
+#define CML_PORT_AGGR_MODE_CTRL_PAG_GRPID_OFFSET     1
+#define CML_PORT_AGGR_CTRL_CPAG_PER_GROUP            5
+#define CML_PORT_AGGR_CTRL_NUM_CXG_PAG_WIDTH         12
+#define CML_CPAG_BASE_INDX_WIDTH_PER_CPAG            8
+#define CML_CPAG_BASE_INDX_CPAG_PER_GROUP            8
+
+/*
  * RN SAM node type.
  */
 enum sam_node_type {
@@ -781,18 +796,12 @@ static void configure_ccg_region(
 }
 
 static void program_rnsam_ccg_region(
-    unsigned int ccg_idx,
+    unsigned int target_node_id,
     const struct mod_cmn_cyprus_mem_region_map *region,
     unsigned int region_idx)
 {
-    unsigned int ccg_ra_ldid;
-    unsigned int target_node_id;
     unsigned int rnsam_idx;
     struct cmn_cyprus_rnsam_reg *rnsam;
-
-    /* Calculate the target node ID for the CCG region */
-    ccg_ra_ldid = shared_ctx->config->ccg_config_table[ccg_idx].ldid;
-    target_node_id = shared_ctx->ccg_ra_reg_table[ccg_ra_ldid].node_id;
 
     for (rnsam_idx = 0; rnsam_idx < shared_ctx->rnsam_count; rnsam_idx++) {
         rnsam = shared_ctx->rnsam_table[rnsam_idx];
@@ -803,11 +812,107 @@ static void program_rnsam_ccg_region(
     }
 }
 
+static void configure_rnsam_cpag(
+    struct cmn_cyprus_rnsam_reg *rnsam,
+    unsigned int region_idx,
+    const struct mod_cmn_cyprus_ccg_config *ccg_config)
+{
+    unsigned int register_idx;
+    unsigned int bit_pos;
+
+    register_idx = (region_idx / CML_PORT_AGGR_MODE_CTRL_REGIONS_PER_GROUP);
+    bit_pos =
+        ((region_idx % CML_PORT_AGGR_MODE_CTRL_REGIONS_PER_GROUP) *
+         CML_PORT_AGGR_MODE_CTRL_PAG_WIDTH_PER_REGION);
+
+    /* Only 0-3 CML_PORT_AGGR_MODE_CTRL registers are defined */
+    fwk_assert(register_idx < 4);
+
+    /* Enable CPA mode for non-hashed memory region */
+    rnsam->CML_PORT_AGGR_MODE_CTRL_REG[register_idx] |=
+        (UINT64_C(0x1) << (bit_pos));
+
+    /* Configure the CPAG ID */
+    rnsam->CML_PORT_AGGR_MODE_CTRL_REG[register_idx] |=
+        ((uint64_t)ccg_config->cpag_id
+         << (bit_pos + CML_PORT_AGGR_MODE_CTRL_PAG_GRPID_OFFSET));
+
+    /* Configure the number of CCG ports in the CPAG */
+    register_idx = (ccg_config->cpag_id / CML_PORT_AGGR_CTRL_CPAG_PER_GROUP);
+    rnsam->CML_PORT_AGGR_CTRL_REG[register_idx] |=
+        (ccg_config->num_ports_in_cpag - 1)
+        << ((ccg_config->cpag_id % CML_PORT_AGGR_CTRL_CPAG_PER_GROUP) *
+            CML_PORT_AGGR_CTRL_NUM_CXG_PAG_WIDTH);
+
+    /* Configure the port type as CML SMP */
+    rnsam->CML_PORT_AGGR_CTRL_REG[register_idx] |= 0x1
+        << (((ccg_config->cpag_id % CML_PORT_AGGR_CTRL_CPAG_PER_GROUP) *
+             CML_PORT_AGGR_CTRL_NUM_CXG_PAG_WIDTH) +
+            0x5u);
+
+    /* Configure the target CCG node IDs within the CPAG */
+    for (uint8_t idx = 0; idx < ccg_config->num_ports_in_cpag; idx++) {
+        unsigned int ccg_ra_ldid = ccg_config->ldid[idx];
+        unsigned int ccg_ra_node_id =
+            shared_ctx->ccg_ra_reg_table[ccg_ra_ldid].node_id;
+
+        /* Calculate the register index */
+        register_idx =
+            (ccg_config->cpag_id * ccg_config->num_ports_in_cpag + idx) /
+            CMN_PORT_AGGR_GRP_PAG_TGTID_PER_GROUP;
+
+        /* Calculate the bit position */
+        bit_pos =
+            (((ccg_config->cpag_id * ccg_config->num_ports_in_cpag + idx) *
+              CMN_PORT_AGGR_GRP_PAG_TGTID_WIDTH) %
+             CMN_PORT_AGGR_GRP_PAG_TGTID_WIDTH_PER_GROUP);
+
+        /* Only 0-2 CML_PORT_AGGR_GRP registers are defined */
+        fwk_assert(register_idx < 3);
+
+        /* Configure the target node ID */
+        rnsam->CML_PORT_AGGR_GRP_REG[register_idx] |= ((uint64_t)ccg_ra_node_id)
+            << bit_pos;
+    }
+
+    /* Configure the CPAG base index */
+    register_idx = (ccg_config->cpag_id / CML_CPAG_BASE_INDX_CPAG_PER_GROUP);
+    bit_pos =
+        ((ccg_config->cpag_id % CML_CPAG_BASE_INDX_CPAG_PER_GROUP) *
+         CML_CPAG_BASE_INDX_WIDTH_PER_CPAG);
+
+    /*
+     * Note: The following calculation is based on the assumption that the
+     * number of CCG ports per CPAG is the same for all the CPAGs in the mesh.
+     */
+    rnsam->CML_CPAG_BASE_INDX_GRP_REG[register_idx] &= ~(0x3F << bit_pos);
+    rnsam->CML_CPAG_BASE_INDX_GRP_REG[register_idx] |=
+        ((ccg_config->cpag_id * ccg_config->num_ports_in_cpag) << bit_pos);
+}
+
+static void program_rnsam_cpag(
+    const struct mod_cmn_cyprus_ccg_config *ccg_config)
+{
+    unsigned int rnsam_idx;
+    struct cmn_cyprus_rnsam_reg *rnsam;
+
+    /* To-Do: Check if the number of CCG ports in CPAG is valid */
+
+    for (rnsam_idx = 0; rnsam_idx < shared_ctx->rnsam_count; rnsam_idx++) {
+        rnsam = shared_ctx->rnsam_table[rnsam_idx];
+
+        /* Configure the CPA registers in RN SAM */
+        configure_rnsam_cpag(rnsam, shared_ctx->io_region_count, ccg_config);
+    }
+}
+
 static void setup_rnsam_ccg_regions(void)
 {
     const struct mod_cmn_cyprus_config *config;
     const struct mod_cmn_cyprus_mem_region_map *region;
+    const struct mod_cmn_cyprus_ccg_config *ccg_config;
     unsigned int ccg_idx, region_idx;
+    unsigned int target_node_id, ccg_ra_ldid;
 
     config = shared_ctx->config;
 
@@ -816,8 +921,8 @@ static void setup_rnsam_ccg_regions(void)
         /* Iterate through each remote memory map entry in the CCG config */
         for (region_idx = 0; region_idx < CMN_CYPRUS_MAX_RA_SAM_ADDR_REGION;
              region_idx++) {
-            region = &config->ccg_config_table[ccg_idx]
-                          .remote_mmap_table[region_idx];
+            ccg_config = &config->ccg_config_table[ccg_idx];
+            region = &ccg_config->remote_mmap_table[region_idx];
 
             if (region->size == 0) {
                 /* Skip empty entries in the table */
@@ -832,9 +937,18 @@ static void setup_rnsam_ccg_regions(void)
                 region->base + region->size - 1,
                 mmap_type_name[region->type]);
 
+            /* Calculate the target node ID for the CCG region */
+            ccg_ra_ldid = ccg_config->ldid[0];
+            target_node_id = shared_ctx->ccg_ra_reg_table[ccg_ra_ldid].node_id;
+
             /* Program the CCG region in RN SAM */
             program_rnsam_ccg_region(
-                ccg_idx, region, shared_ctx->io_region_count);
+                target_node_id, region, shared_ctx->io_region_count);
+
+            /* Program CPAG */
+            if (ccg_config->cpa_mode) {
+                program_rnsam_cpag(ccg_config);
+            }
 
             /*
              * Increment the IO count as CCG region is programmed as non-hashed

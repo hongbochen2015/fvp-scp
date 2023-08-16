@@ -233,8 +233,8 @@ struct mod_cmn_cyprus_ra_mem_region_map {
     /*! Region size in bytes */
     uint64_t size;
 
-    /*! Target HAID of remote CCG for this remote address region */
-    unsigned int remote_haid;
+    /*! Target HAIDs of remote CCGs for this remote address region */
+    unsigned int *remote_haid;
 };
 
 /*!
@@ -283,11 +283,11 @@ struct mod_cmn_cyprus_ra_mem_region_map {
  *         +----------------------------------+-----------------------+
  */
 struct mod_cmn_cyprus_ccg_config {
-    /*! Logical ID of the CCG block to which this configuration applies */
-    unsigned int ldid;
+    /*! Logical IDs of the CCG blocks to which this configuration applies */
+    unsigned int *ldid;
 
-    /*! Unique HAID in a multi-chip system. This has to be assigned manually */
-    unsigned int haid;
+    /*! Unique HAIDs in a multi-chip system. This has to be assigned manually */
+    unsigned int *haid;
 
     /*! Number of remote RN Caching agents. */
     unsigned int remote_rnf_count;
@@ -321,6 +321,15 @@ struct mod_cmn_cyprus_ccg_config {
      * upper link layer connection between CCLAs.
      */
     bool ull_to_ull_mode;
+
+    /*! CCG Port Aggregation Mode */
+    bool cpa_mode;
+
+    /*! CCG Port Aggregation Group ID */
+    uint8_t cpag_id;
+
+    /*! Number of CCG Ports in the CPAG */
+    uint8_t num_ports_in_cpag;
 };
 
 /*!

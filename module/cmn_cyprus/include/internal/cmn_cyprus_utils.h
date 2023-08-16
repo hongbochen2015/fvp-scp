@@ -19,6 +19,17 @@
 /* SAM Granularity of RN-SAM and HN-F SAM */
 #define SAM_GRANULARITY (64 * FWK_MIB)
 
+/*
+ * Used by RNSAM and HNSAM CPA registers
+ *
+ * CPA - CCIX Port Aggregation
+ * PAG - Port Aggregation Group
+ * GRPID - Group ID
+ */
+#define CMN_PORT_AGGR_GRP_PAG_TGTID_PER_GROUP       5
+#define CMN_PORT_AGGR_GRP_PAG_TGTID_WIDTH           12
+#define CMN_PORT_AGGR_GRP_PAG_TGTID_WIDTH_PER_GROUP 60
+
 /*!
  * RN SAM SAM region types.
  */
