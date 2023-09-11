@@ -430,6 +430,16 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[] = {
 #endif
     {
         /*
+         * GPC_SMMU region
+         * Map: 0x03_0000_0000 - 0x03_07FF_FFFF (128 MB)
+         */
+        .base = UINT64_C(0x300000000),
+        .size = UINT64_C(128) * FWK_MIB,
+        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
+        .node_id = NODE_ID_HND,
+    },
+    {
+        /*
          * Non Secure NOR Flash 0/1
          * Map: 0x06_0000_0000 - 0x06_07FF_FFFF (128 MB)
          */
