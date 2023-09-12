@@ -44,6 +44,7 @@
 /* Offsets within SCP's Address Translation Window0 */
 #define SCP_ATW0_LCP_AND_CLUSTER_UTILITY_OFFSET (0x0)
 #define SCP_ATW0_AP_PERIPHERAL_SRAM_OFFSET (0x10000000)
+#define SCP_ATW0_SYSTEM_CONTROL_SRAM_OFFSET (0x18000000)
 
 /* Offsets within SCP's Address Translation Window1 */
 #define SCP_ATW1_CMN_OFFSET (0x0)
@@ -88,6 +89,13 @@
         SCP_ATW0_LCP_AND_CLUSTER_UTILITY_OFFSET + \
         (n * SCP_LCP_AND_CLUSTER_UTILITY_SIZE) + \
 	SCP_CLUSTER_UTILITY_CORE_PPU_OFFSET)
+
+/*
+ * System Control SRAM (shared between RSS, MCP, SCP and AP) is mapped by ATU in
+ * the SCP address translation window 0 at the address 0x7800_0000.
+ */
+#define SCP_SYSTEM_CONTROL_SRAM_BASE (SCP_ADDRESS_TRANSLATION_WINDOW0_BASE + \
+    SCP_ATW0_SYSTEM_CONTROL_SRAM_OFFSET)
 
 /* CMN config space is mapped in the SCP address translation window 1 */
 #define SCP_CMN_BASE (SCP_ADDRESS_TRANSLATION_WINDOW1_BASE + \
