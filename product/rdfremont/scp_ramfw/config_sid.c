@@ -16,7 +16,13 @@
 #include <fwk_id.h>
 #include <fwk_module.h>
 
+#if (PLATFORM_VARIANT == 0)
 #define RD_FREMONT_PART_NUMBER 0x7EE
+#elif (PLATFORM_VARIANT == 1)
+#define RD_FREMONT_PART_NUMBER 0x7F9
+#else
+#error "Unsupported platform variant"
+#endif
 
 static const struct fwk_element subsystem_table[] = {
     {

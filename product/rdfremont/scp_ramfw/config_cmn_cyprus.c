@@ -65,6 +65,23 @@
 
 #define MESH_SIZE_X 7
 #define MESH_SIZE_Y 6
+#elif (PLATFORM_VARIANT == 1)
+#define MEM_CNTRL0_ID 32
+#define MEM_CNTRL1_ID 64
+
+#define NODE_ID_HND  68
+
+#define NODE_ID_HNT0 0
+#define NODE_ID_HNP0 2
+#define NODE_ID_HNP1 3
+
+#define NODE_ID_SBSX 66
+
+#define NODE_ID_NON_PCIE_IO_MACRO NODE_ID_HNP1
+
+#define MESH_SIZE_X 3
+#define MESH_SIZE_Y 3
+#endif
 
 static const unsigned int snf_table[] = {
     MEM_CNTRL0_ID, /* Maps to HN-F logical node 0  */
@@ -75,6 +92,7 @@ static const unsigned int snf_table[] = {
     MEM_CNTRL1_ID, /* Maps to HN-F logical node 5  */
     MEM_CNTRL1_ID, /* Maps to HN-F logical node 6  */
     MEM_CNTRL1_ID, /* Maps to HN-F logical node 7  */
+#if (PLATFORM_VARIANT == 0)
     MEM_CNTRL2_ID, /* Maps to HN-F logical node 8  */
     MEM_CNTRL2_ID, /* Maps to HN-F logical node 9  */
     MEM_CNTRL2_ID, /* Maps to HN-F logical node 10  */
@@ -99,6 +117,7 @@ static const unsigned int snf_table[] = {
     MEM_CNTRL7_ID, /* Maps to HN-F logical node 29  */
     MEM_CNTRL7_ID, /* Maps to HN-F logical node 30  */
     MEM_CNTRL7_ID, /* Maps to HN-F logical node 31  */
+#endif
 };
 #endif
 
@@ -132,7 +151,11 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[] = {
         .base = UINT64_C(0x0008000000),
         .size = UINT64_C(128) * FWK_MIB,
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
+#if (PLATFORM_VARIANT == 0)
         .node_id = NODE_ID_HNT1,
+#else
+        .node_id = NODE_ID_HNT0,
+#endif
     },
     {
         /*

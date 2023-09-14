@@ -38,10 +38,13 @@ static const struct fwk_element system_pll_element_table[] = {
     CFGD_MOD_SYSTEM_PLL_ELEMENT_CPU(1),
     CFGD_MOD_SYSTEM_PLL_ELEMENT_CPU(2),
     CFGD_MOD_SYSTEM_PLL_ELEMENT_CPU(3),
+#if (PLATFORM_VARIANT == 0 || PLATFORM_VARIANT == 1)
     CFGD_MOD_SYSTEM_PLL_ELEMENT_CPU(4),
     CFGD_MOD_SYSTEM_PLL_ELEMENT_CPU(5),
     CFGD_MOD_SYSTEM_PLL_ELEMENT_CPU(6),
     CFGD_MOD_SYSTEM_PLL_ELEMENT_CPU(7),
+#endif
+#if (PLATFORM_VARIANT == 0)
     CFGD_MOD_SYSTEM_PLL_ELEMENT_CPU(8),
     CFGD_MOD_SYSTEM_PLL_ELEMENT_CPU(9),
     CFGD_MOD_SYSTEM_PLL_ELEMENT_CPU(10),
@@ -50,6 +53,7 @@ static const struct fwk_element system_pll_element_table[] = {
     CFGD_MOD_SYSTEM_PLL_ELEMENT_CPU(13),
     CFGD_MOD_SYSTEM_PLL_ELEMENT_CPU(14),
     CFGD_MOD_SYSTEM_PLL_ELEMENT_CPU(15),
+#endif
     [CFGD_MOD_SYSTEM_PLL_EIDX_SYS] = {
         .name = "SYS_PLL",
         .data = &((struct mod_system_pll_dev_config) {

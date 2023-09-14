@@ -7,5 +7,21 @@
 
 add_library(${SCP_MODULE_TARGET} SCP_MODULE)
 
+# SCP_PLATFORM_VARIANT value for supported RD-Fremont platform variants:
+# - '0' for RD-Fremont platform
+# - '1' for RD-Fremont-Cfg1 platform
+
+if (SCP_PLATFORM_VARIANT STREQUAL "0")
+     target_compile_definitions(${SCP_MODULE_TARGET}
+                                 PUBLIC -DPLATFORM_VARIANT=0)
+elseif (SCP_PLATFORM_VARIANT STREQUAL "1")
+      target_compile_definitions(${SCP_MODULE_TARGET}
+                                 PUBLIC -DPLATFORM_VARIANT=1)
+else()
+      message(FATAL_ERROR "Please set SCP_PLATFORM_VARIANT to \n"
+                                "'0' for RD-Fremont\n"
+                                "'1' for RD-Fremont-Cfg1\n"
+endif()
+
 target_sources(${SCP_MODULE_TARGET}
                PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/mod_lcp_platform.c")
