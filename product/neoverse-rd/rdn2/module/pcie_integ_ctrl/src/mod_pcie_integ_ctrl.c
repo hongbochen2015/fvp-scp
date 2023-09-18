@@ -603,13 +603,9 @@ static int pcie_integ_ctrl_start(fwk_id_t id)
 
     config = get_config(id);
 
-    if (fwk_id_is_equal(config->clock_id, FWK_ID_NONE)) {
-        return FWK_SUCCESS;
-    }
-
-    /* Register the element for clock state notifications */
-    status = fwk_notification_subscribe(
-        mod_clock_notification_id_state_changed, config->clock_id, id);
+    /* Configure the PCIe integration config registers */
+    status = configure_pcie_ecam_mmio_space(
+            fwk_id_get_element_idx(id), config);
     if (status != FWK_SUCCESS) {
         return status;
     }
@@ -942,7 +938,6 @@ static int pcie_integ_ctrl_process_notification(
     struct fwk_event *resp_event)
 {
     const struct mod_pcie_integ_ctrl_config *config;
-    struct clock_notification_params *params;
     int status, index;
     int element_count;
 
@@ -986,25 +981,6 @@ static int pcie_integ_ctrl_process_notification(
 #endif // BUILD_HAS_PCIE_MULTICHIP_SUPPORT
             }
         }
-        /* Unsubscribe to the notification */
-        return fwk_notification_unsubscribe(
-            event->id, event->source_id, event->target_id);
-    }
-
-    fwk_assert(
-        fwk_id_is_equal(event->id, mod_clock_notification_id_state_changed));
-    params = (struct clock_notification_params *)event->params;
-
-    if (params->new_state == MOD_CLOCK_STATE_RUNNING) {
-        config = get_config(event->target_id);
-
-        /* Configure the PCIe integration config registers */
-        status = configure_pcie_ecam_mmio_space(
-            fwk_id_get_element_idx(event->target_id), config);
-        if (status != FWK_SUCCESS) {
-            return status;
-        }
-
         /* Unsubscribe to the notification */
         return fwk_notification_unsubscribe(
             event->id, event->source_id, event->target_id);
