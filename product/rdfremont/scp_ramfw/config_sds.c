@@ -96,6 +96,15 @@ static struct fwk_element sds_element_table[] = {
             .finalize = true,
         }),
     },
+    [SCP_CFGD_MOD_SDS_EIDX_PCIE_MMAP] = {
+        .name = "PCIE MMAP",
+        .data = &((struct mod_sds_structure_desc){
+            .id = SDS_PCIE_MMAP_INFO,
+            .size = SCP_CFGD_MOD_SDS_PCIE_MMAP_SIZE,
+            .region_id = SCP_CFGD_MOD_SDS_REGION_IDX_SECURE,
+            .finalize = true,
+        }),
+    },
     [SCP_CFGD_MOD_SDS_EIDX_COUNT] = { 0 }, /* Termination description. */
 };
 

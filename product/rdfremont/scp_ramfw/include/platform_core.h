@@ -18,10 +18,13 @@
 #define CORES_PER_CLUSTER  1
 #if (PLATFORM_VARIANT == 0)
 #define NUMBER_OF_CLUSTERS 16
+#define NUM_PCIE_INTEG_CTRL 4
 #elif (PLATFORM_VARIANT == 1)
 #define NUMBER_OF_CLUSTERS 8
+#define NUM_PCIE_INTEG_CTRL 1
 #elif (PLATFORM_VARIANT == 2)
 #define NUMBER_OF_CLUSTERS 4
+#define NUM_PCIE_INTEG_CTRL 1
 #else
 #error "Unsupported PLATFORM_VARIANT value"
 #endif
