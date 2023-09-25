@@ -35,4 +35,5 @@ target_sources(${SCP_MODULE_TARGET}
 
 target_link_libraries(${SCP_MODULE_TARGET}
     PRIVATE module-sds module-clock  module-system-info module-transport
-            module-pcie_enumeration module-tower-nci module-cmn-cyprus)
+            module-pcie_enumeration module-tower-nci module-cmn-cyprus
+            module-atu)

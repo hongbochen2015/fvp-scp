@@ -36,4 +36,4 @@ target_sources(${SCP_MODULE_TARGET}
 target_link_libraries(${SCP_MODULE_TARGET}
     PRIVATE module-sds module-clock module-power-domain module-ppu-v1
             module-scmi module-system-power module-system-info module-transport
-            module-timer module-pcie-setup)
+            module-timer module-pcie-setup module-tower-nci)

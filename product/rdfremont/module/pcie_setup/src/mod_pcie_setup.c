@@ -8,6 +8,7 @@
  *     RD-Fremont PCIe Setup.
  */
 
+#include <mod_atu.h>
 #include <mod_clock.h>
 #include <mod_cmn_cyprus.h>
 #include <mod_pcie_enumeration.h>
@@ -65,6 +66,9 @@ struct mod_pcie_setup_context {
 
     /* APIs to configure CMN moudle. */
     struct mod_cmn_cyprus_rnsam_memmap_api *memmap_rnsam_api;
+
+    /* APIs to memory map regions during runtime. */
+    struct mod_atu_api *atu_api;
 };
 
 struct mod_pcie_setup_context pcie_setup_context;
@@ -184,14 +188,19 @@ static int mod_pcie_setup_bind(fwk_id_t id, unsigned int round)
         }
     }
 
+    if (pcie_setup_context.atu_api == NULL) {
+        status = fwk_module_bind(
+            FWK_ID_ELEMENT(FWK_MODULE_IDX_ATU, 0),
+            FWK_ID_API(FWK_MODULE_IDX_ATU, MOD_ATU_API_IDX_ATU),
+            &pcie_setup_context.atu_api);
+        if (status != FWK_SUCCESS) {
+            return status;
+        }
+    }
+
     return fwk_module_bind(FWK_ID_MODULE(FWK_MODULE_IDX_PCIE_ENUMERATION),
             FWK_ID_API(FWK_MODULE_IDX_PCIE_ENUMERATION, 0),
             &pcie_setup_context.pcie_enumeration_api);
-}
-
-static uintptr_t get_mapped_ecam_base(uint64_t ecam)
-{
-    return pcie_setup_context.resource_info.mapped_ecam_base + (uint32_t)ecam;
 }
 
 static int pcie_setup_update_sds(
@@ -350,17 +359,43 @@ static int map_region_in_nci(
             base, &ansi_map);
 }
 
+static int map_tcu_smmu_registers(struct mod_pcie_setup_config *config)
+{
+    struct mod_pcie_setup_resource_info *res_info;
+    struct tower_nci_psam_region *reg_map;
+    uintptr_t reg_base;
+    int status;
+
+    res_info = &pcie_setup_context.resource_info;
+    reg_map = config->reg_map;
+    reg_base = res_info->mapped_nci_gvp_base;
+    while (reg_map->base_address != 0) {
+        status = map_region_in_nci(reg_base, reg_map->node_id,
+                reg_map->base_address,
+                reg_map->size);
+        if (status != FWK_SUCCESS) {
+            FWK_LOG_ERR("Register mapping in NCI failed");
+            return status;
+        }
+        reg_map++;
+    }
+
+    return FWK_SUCCESS;
+}
+
 static int discover_and_configure_pcie_device(
-        uintptr_t reg_base, unsigned int amni_id,
+        unsigned int amni_id,
         struct mod_pcie_setup_ep_config *ep_config,
         struct mod_pcie_setup_mmap *mmap)
 {
     struct pcie_mmap_size mmap_size = { 0 };
     struct mod_pcie_enumeration_api *pcie_enumeration_api;
     struct mod_pcie_setup_resource_info *res_info;
+    uintptr_t reg_base;
     int status;
 
     res_info = &pcie_setup_context.resource_info;
+    reg_base = res_info->mapped_nci_gvp_base;
 
     status = map_region_in_nci(reg_base, amni_id,
                                res_info->mmap.ecam1.start,
@@ -372,7 +407,7 @@ static int discover_and_configure_pcie_device(
 
     pcie_enumeration_api = pcie_setup_context.pcie_enumeration_api;
     pcie_enumeration_api->calculate_resource(
-            get_mapped_ecam_base(res_info->mmap.ecam1.start),
+            res_info->mapped_ecam_base,
             &mmap_size, res_info->mmap.bus.start, NULL);
     get_address_range(mmap, &mmap_size);
 
@@ -413,6 +448,8 @@ static int pcie_setup_configure_pcie_controller(
         unsigned int index,
         struct mod_pcie_setup_config *config)
 {
+    struct atu_region_map atu_map;
+    struct mod_atu_api *atu_api;
     struct mod_cmn_cyprus_rnsam_memmap_api *memmap_rnsam_api;
     struct mod_pcie_setup_ep_mmap *ep_mmap;
     struct mod_pcie_setup_resource_info *res_info;
@@ -424,6 +461,8 @@ static int pcie_setup_configure_pcie_controller(
     size_t mmiol_size;
     size_t mmioh_size;
     int status;
+    uint8_t gvp_index;
+    uint8_t cmn_index;
 
     chip_id = pcie_setup_context.system_info->chip_id;
     res_info = &pcie_setup_context.resource_info;
@@ -440,6 +479,32 @@ static int pcie_setup_configure_pcie_controller(
     mmiol_size = 0;
     mmioh_size = 0;
 
+    atu_api = pcie_setup_context.atu_api;
+    atu_map.region_owner_id = FWK_ID_MODULE(FWK_MODULE_IDX_PCIE_SETUP);
+    atu_map.attributes = ATU_ENCODE_ATTRIBUTES_ROOT_PAS;
+    atu_map.log_addr_base = res_info->mapped_nci_gvp_base;
+    atu_map.region_size = res_info->mapped_nci_gvp_size;
+    atu_map.phy_addr_base = config->reg_base;
+    status = atu_api->add_region(&atu_map,
+                                 FWK_ID_ELEMENT(FWK_MODULE_IDX_ATU, 0),
+                                 &gvp_index);
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_INFO(MOD_NAME"NCI GVP register map in ATU failed");
+        return status;
+    }
+
+    atu_map.log_addr_base = res_info->mapped_ecam_base;
+    atu_map.region_size = res_info->mmap.ecam1.size;
+    atu_map.phy_addr_base = res_info->mmap.ecam1.start;
+    atu_map.attributes = ATU_ENCODE_ATTRIBUTES_NON_SECURE_PAS;
+    status = atu_api->add_region(&atu_map,
+                                 FWK_ID_ELEMENT(FWK_MODULE_IDX_ATU, 0),
+                                 &cmn_index);
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_INFO(MOD_NAME"CMN map in ATU failed");
+        return status;
+    }
+
     memmap_rnsam_api = pcie_setup_context.memmap_rnsam_api;
     status = memmap_rnsam_api->map_io_region(
             res_info->mmap.ecam1.start,
@@ -449,9 +514,13 @@ static int pcie_setup_configure_pcie_controller(
         return status;
     }
 
+    status = map_tcu_smmu_registers(config);
+    if (status != FWK_SUCCESS) {
+        return status;
+    }
+
     if (config->x8.valid) {
         status = discover_and_configure_pcie_device(
-                config->reg_base,
                 res_info->x8_amni_id,
                 &config->x8,
                 &ep_mmap->x8);
@@ -467,7 +536,6 @@ static int pcie_setup_configure_pcie_controller(
 
     if (config->x4.valid) {
         status = discover_and_configure_pcie_device(
-                config->reg_base,
                 res_info->x4_amni_id,
                 &config->x4,
                 &ep_mmap->x4);
@@ -483,7 +551,6 @@ static int pcie_setup_configure_pcie_controller(
 
     if (config->x2_1.valid) {
         status = discover_and_configure_pcie_device(
-                config->reg_base,
                 res_info->x2_1_amni_id,
                 &config->x2_1,
                 &ep_mmap->x2_1);
@@ -499,7 +566,6 @@ static int pcie_setup_configure_pcie_controller(
 
     if (config->x2_0.valid) {
         status = discover_and_configure_pcie_device(
-                config->reg_base,
                 res_info->x2_0_amni_id,
                 &config->x2_0,
                 &ep_mmap->x2_0);
@@ -515,7 +581,6 @@ static int pcie_setup_configure_pcie_controller(
 
     if (config->x1.valid) {
         status = discover_and_configure_pcie_device(
-                config->reg_base,
                 res_info->x1_amni_id,
                 &config->x1,
                 &ep_mmap->x1);
@@ -527,6 +592,22 @@ static int pcie_setup_configure_pcie_controller(
         ecam_size += ep_mmap->x1.ecam1.size;
         mmiol_size += ep_mmap->x1.mmiol.size;
         mmioh_size += ep_mmap->x1.mmioh.size;
+    }
+
+    status = atu_api->remove_region(gvp_index,
+                                 FWK_ID_ELEMENT(FWK_MODULE_IDX_ATU, 0),
+                                 atu_map.region_owner_id);
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_INFO(MOD_NAME"NCI GVP register unmap in ATU failed");
+        return status;
+    }
+
+    status = atu_api->remove_region(cmn_index,
+                                 FWK_ID_ELEMENT(FWK_MODULE_IDX_ATU, 0),
+                                 atu_map.region_owner_id);
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_INFO(MOD_NAME"CMN unmap in ATU failed");
+        return status;
     }
 
     if (ecam_size != 0) {

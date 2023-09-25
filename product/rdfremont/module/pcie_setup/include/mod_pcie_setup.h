@@ -11,9 +11,12 @@
 #ifndef MOD_PCIE_SETUP_H
 #define MOD_PCIE_SETUP_H
 
+#include <mod_tower_nci.h>
+
 #include <fwk_id.h>
 #include <fwk_module_idx.h>
 
+#include <stddef.h>
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -107,6 +110,10 @@ struct mod_pcie_setup_resource_info {
     uint32_t sds_struct_id;
     /*! Base address of mapped ECAM address in ATU. */
     uintptr_t mapped_ecam_base;
+    /*! Base address of mapped NCI GVP register region address in ATU. */
+    uintptr_t mapped_nci_gvp_base;
+    /*! Size of mapped NCI GVP register region address in ATU. */
+    size_t mapped_nci_gvp_size;
     /*! target amni id. */
     unsigned int x1_amni_id;
     unsigned int x2_0_amni_id;
@@ -144,7 +151,7 @@ struct mod_pcie_setup_config {
     /*! ID of the node in the CMN mesh configuration */
     unsigned int cmn_node_id;
     /*! NCI GVP base */
-    uintptr_t reg_base;
+    uint64_t reg_base;
     /*! Identifier of the clock that this module depends on */
     fwk_id_t clock_id;
     /*!
@@ -154,6 +161,9 @@ struct mod_pcie_setup_config {
 
     /*! Id of the IO Macro block */
     uint64_t hostbridge_id;
+
+    /*! Region for mapping register mapping of TCU & SMMU. */
+    struct tower_nci_psam_region *reg_map;
 };
 
 /*!
