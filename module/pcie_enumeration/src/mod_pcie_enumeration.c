@@ -202,7 +202,7 @@ static uint8_t pcie_bus_scan(
                 }
             }
 
-            FWK_LOG_TRACE(
+            FWK_LOG_INFO(
                 "[PCIE]: Found device: %d:%d:%d\n", pri_bnum, dev_num, fn_num);
 
             /*

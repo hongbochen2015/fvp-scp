@@ -8,8 +8,9 @@
  *     Configuration data for module 'cmn_cyprus'.
  */
 
-#include "scp_clock.h"
+#include "cmn_node_id.h"
 #include "platform_core.h"
+#include "scp_clock.h"
 #include "scp_css_mmap.h"
 #include "scp_exp_mmap.h"
 
@@ -24,92 +25,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* PCIe ECAM and MMIO constants */
-#define AP_PCIE_ECAM_BASE  (0x4000000000ULL)
-#define AP_PCIE_MMIOL_BASE (0x60000000)
-#define AP_PCIE_MMIOH_BASE (0x4040000000ULL)
-
-#define AP_PCIE_ECAM_SIZE_PER_RC  (64ULL * FWK_MIB)
-#define AP_PCIE_MMIOL_SIZE_PER_RC (128 * FWK_MIB)
-#define AP_PCIE_MMIOH_SIZE_PER_RC (64ULL * FWK_GIB)
-
-/*
- * CMN_CYPRUS nodes
- */
-#if (PLATFORM_VARIANT == 0)
-#define MEM_CNTRL0_ID 64
-#define MEM_CNTRL1_ID 128
-#define MEM_CNTRL2_ID 192
-#define MEM_CNTRL3_ID 256
-#define MEM_CNTRL4_ID 104
-#define MEM_CNTRL5_ID 168
-#define MEM_CNTRL6_ID 232
-#define MEM_CNTRL7_ID 296
-
-#define NODE_ID_HND  300
-
-#define NODE_ID_HNT0 4
-#define NODE_ID_HNT1 260
-#define NODE_ID_HNT2 44
-
-#define NODE_ID_HNP0 324
-#define NODE_ID_HNP1 332
-#define NODE_ID_HNP2 340
-#define NODE_ID_HNP3 348
-#define NODE_ID_HNP4 356
-#define NODE_ID_HNP5 364
-
-#define NODE_ID_SBSX 172
-
-#define NODE_ID_NON_PCIE_IO_MACRO NODE_ID_HNP4
-
-#define MESH_SIZE_X 7
-#define MESH_SIZE_Y 6
-#elif (PLATFORM_VARIANT == 1)
-#define MEM_CNTRL0_ID 32
-#define MEM_CNTRL1_ID 64
-
-#define NODE_ID_HND  68
-
-#define NODE_ID_HNT0 0
-#define NODE_ID_HNP0 2
-#define NODE_ID_HNP1 3
-
-#define NODE_ID_SBSX 66
-
-#define NODE_ID_NON_PCIE_IO_MACRO NODE_ID_HNP1
-
-#define MESH_SIZE_X 3
-#define MESH_SIZE_Y 3
-#elif (PLATFORM_VARIANT == 2)
-#define MEM_CNTRL0_ID 0x40
-#define MEM_CNTRL1_ID 0x80
-#define MEM_CNTRL2_ID 0xC0
-#define MEM_CNTRL3_ID 0x100
-#define MEM_CNTRL4_ID 0x68
-#define MEM_CNTRL5_ID 0xA8
-#define MEM_CNTRL6_ID 0xE8
-#define MEM_CNTRL7_ID 0x128
-
-#define NODE_ID_HND  0x12C
-
-#define NODE_ID_HNT0 0x4
-#define NODE_ID_HNT1 0x104
-#define NODE_ID_HNT2 0x2c
-
-#define NODE_ID_HNP0 0x144
-#define NODE_ID_HNP1 0x14C
-#define NODE_ID_HNP2 0x154
-#define NODE_ID_HNP3 0x15C
-#define NODE_ID_HNP4 0x164
-#define NODE_ID_HNP5 0x16C
-
-#define NODE_ID_SBSX 0xAC
-
-#define NODE_ID_NON_PCIE_IO_MACRO NODE_ID_HNP4
-
-#define MESH_SIZE_X 7
-#define MESH_SIZE_Y 6
+#if (PLATFORM_VARIANT == 2)
 
 /* CCG ports available on the variant 2 */
 enum rdfremontcfg2_cmn_cyprus_ccg_port {
@@ -128,9 +44,7 @@ enum rdfremontcfg2_cmn_cyprus_ccg_port {
 
 /* Total RN-Fs (Poseidon CPUs) per chips for variant 2 */
 #define RNF_PER_CHIP_CFG2 32
-#endif
 
-#if (PLATFORM_VARIANT == 2)
 static const unsigned int snf_table[] = {
     MEM_CNTRL0_ID, /* Maps to HN-S logical node 0  */
     MEM_CNTRL0_ID, /* Maps to HN-S logical node 1  */
@@ -272,82 +186,6 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[] = {
     },
     {
         /*
-         * Peripherals, PCIe 32-bit MMIO to IO Macro 0
-         */
-        .base = AP_PCIE_MMIOL_BASE,
-        .size = AP_PCIE_MMIOL_SIZE_PER_RC,
-        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
-        .node_id = NODE_ID_HNP0,
-    },
-#if (PLATFORM_VARIANT == 0)
-    {
-        /*
-         * Peripherals, PCIe 32-bit MMIO to IO Macro 1
-         */
-        .base = AP_PCIE_MMIOL_BASE + (1 * AP_PCIE_MMIOL_SIZE_PER_RC),
-        .size = AP_PCIE_MMIOL_SIZE_PER_RC,
-        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
-        .node_id = NODE_ID_HNP1,
-    },
-    {
-        /*
-         * Peripherals, PCIe 32-bit MMIO to IO Macro 2
-         */
-        .base = AP_PCIE_MMIOL_BASE + (2 * AP_PCIE_MMIOL_SIZE_PER_RC),
-        .size = AP_PCIE_MMIOL_SIZE_PER_RC,
-        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
-        .node_id = NODE_ID_HNP2,
-    },
-    {
-        /*
-         * Peripherals, PCIe 32-bit MMIO to IO Macro 3
-         */
-        .base = AP_PCIE_MMIOL_BASE + (3 * AP_PCIE_MMIOL_SIZE_PER_RC),
-        .size = AP_PCIE_MMIOL_SIZE_PER_RC,
-        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
-        .node_id = NODE_ID_HNP3,
-    },
-#endif
-    {
-        /*
-         * PCIe ECAM0 to IO Macro 0
-         */
-        .base = AP_PCIE_ECAM_BASE,
-        .size = AP_PCIE_ECAM_SIZE_PER_RC,
-        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
-        .node_id = NODE_ID_HNP0,
-    },
-#if (PLATFORM_VARIANT == 0)
-    {
-        /*
-         * PCIe ECAM0 to IO Macro 1
-         */
-        .base = AP_PCIE_ECAM_BASE + (1 * AP_PCIE_ECAM_SIZE_PER_RC),
-        .size = AP_PCIE_ECAM_SIZE_PER_RC,
-        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
-        .node_id = NODE_ID_HNP1,
-    },
-    {
-        /*
-         * PCIe ECAM0 to IO Macro 2
-         */
-        .base = AP_PCIE_ECAM_BASE + (2 * AP_PCIE_ECAM_SIZE_PER_RC),
-        .size = AP_PCIE_ECAM_SIZE_PER_RC,
-        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
-        .node_id = NODE_ID_HNP2,
-    },
-    {
-        /*
-         * PCIe ECAM0 to IO Macro 3
-         */
-        .base = AP_PCIE_ECAM_BASE + (3 * AP_PCIE_ECAM_SIZE_PER_RC),
-        .size = AP_PCIE_ECAM_SIZE_PER_RC,
-        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
-        .node_id = NODE_ID_HNP3,
-    },
-#endif
-    {
-        /*
          * CMN_CYPRUS GPV
          * Map: 0x01_0000_0000 - 0x01_3FFF_FFFF (1 GB)
          */
@@ -384,7 +222,7 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[] = {
         .base = UINT64_C(0x0280000000),
         .size = UINT64_C(128) * FWK_MIB,
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
-        .node_id = NODE_ID_HNP0,
+        .node_id = IOVB_NODE_ID0,
     },
 #if (PLATFORM_VARIANT == 0)
     {
@@ -395,7 +233,7 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[] = {
         .base = UINT64_C(0x0288000000),
         .size = UINT64_C(128) * FWK_MIB,
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
-        .node_id = NODE_ID_HNP1,
+        .node_id = IOVB_NODE_ID1,
     },
     {
         /*
@@ -405,7 +243,7 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[] = {
         .base = UINT64_C(0x0290000000),
         .size = UINT64_C(128) * FWK_MIB,
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
-        .node_id = NODE_ID_HNP2,
+        .node_id = IOVB_NODE_ID2,
     },
     {
         /*
@@ -415,7 +253,7 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[] = {
         .base = UINT64_C(0x0298000000),
         .size = UINT64_C(128) * FWK_MIB,
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
-        .node_id = NODE_ID_HNP3,
+        .node_id = IOVB_NODE_ID3,
     },
     {
         /*
@@ -425,7 +263,7 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[] = {
         .base = UINT64_C(0x02A0000000),
         .size = UINT64_C(128) * FWK_MIB,
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
-        .node_id = NODE_ID_HNP4,
+        .node_id = IOVB_NODE_ID4,
     },
 #endif
     {
@@ -458,44 +296,6 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[] = {
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
         .node_id = NODE_ID_HND,
     },
-    {
-        /*
-         * Peripherals, PCIe 64-bit MMIO to IO Macro 0
-         */
-        .base = AP_PCIE_MMIOH_BASE,
-        .size = AP_PCIE_MMIOH_SIZE_PER_RC,
-        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
-        .node_id = NODE_ID_HNP0,
-    },
-#if (PLATFORM_VARIANT == 0)
-    {
-        /*
-         * Peripherals, PCIe 64-bit MMIO to IO Macro 1
-         */
-        .base = AP_PCIE_MMIOH_BASE + (1 * AP_PCIE_MMIOH_SIZE_PER_RC),
-        .size = AP_PCIE_MMIOH_SIZE_PER_RC,
-        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
-        .node_id = NODE_ID_HNP1,
-    },
-    {
-        /*
-         * Peripherals, PCIe 64-bit MMIO to IO Macro 2
-         */
-        .base = AP_PCIE_MMIOH_BASE + (2 * AP_PCIE_MMIOH_SIZE_PER_RC),
-        .size = AP_PCIE_MMIOH_SIZE_PER_RC,
-        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
-        .node_id = NODE_ID_HNP2,
-    },
-    {
-        /*
-         * Peripherals, PCIe 64-bit MMIO to IO Macro 3
-         */
-        .base = AP_PCIE_MMIOH_BASE + (3 * AP_PCIE_MMIOH_SIZE_PER_RC),
-        .size = AP_PCIE_MMIOH_SIZE_PER_RC,
-        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
-        .node_id = NODE_ID_HNP3,
-    },
-#endif
 };
 
 #if (PLATFORM_VARIANT == 2)

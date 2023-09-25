@@ -29,6 +29,7 @@ set(SCP_ENABLE_ATU_DELEGATE TRUE)
 
 list(PREPEND SCP_MODULE_PATHS
      "${CMAKE_CURRENT_LIST_DIR}/../module/scp_platform"
+     "${CMAKE_CURRENT_LIST_DIR}/../module/pcie_setup"
      "${CMAKE_SOURCE_DIR}/module/mhu3")
 
 # The order of the modules in the following list is the order in which the
@@ -46,7 +47,6 @@ list(APPEND SCP_MODULES "css-clock")
 list(APPEND SCP_MODULES "clock")
 list(APPEND SCP_MODULES "gtimer")
 list(APPEND SCP_MODULES "timer")
-list(APPEND SCP_MODULES "cmn_cyprus")
 list(APPEND SCP_MODULES "apcontext")
 list(APPEND SCP_MODULES "ppu-v1")
 list(APPEND SCP_MODULES "system-power")
@@ -54,8 +54,12 @@ list(APPEND SCP_MODULES "mhu3")
 list(APPEND SCP_MODULES "transport")
 list(APPEND SCP_MODULES "scmi")
 list(APPEND SCP_MODULES "sds")
+list(APPEND SCP_MODULES "pcie_enumeration")
 list(APPEND SCP_MODULES "system-pll")
 list(APPEND SCP_MODULES "power-domain")
 list(APPEND SCP_MODULES "scmi-power-domain")
 list(APPEND SCP_MODULES "scmi-system-power")
+list(APPEND SCP_MODULES "cmn_cyprus")
+list(APPEND SCP_MODULES "tower_nci")
+list(APPEND SCP_MODULES "pcie-setup")
 list(APPEND SCP_MODULES "scp-platform")
