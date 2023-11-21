@@ -65,6 +65,9 @@ struct ccla_info {
  */
 struct cmn_cyprus_ctx {
     /*! CMN Cyprus driver configuration data */
+    const struct mod_cmn_cyprus_config_table *config_table;
+
+    /*! Chip-specific configuration data */
     const struct mod_cmn_cyprus_config *config;
 
     /*! Base address of the CMN Cyprus configuration register */

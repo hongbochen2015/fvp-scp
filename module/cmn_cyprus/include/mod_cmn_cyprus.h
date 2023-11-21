@@ -344,6 +344,17 @@ struct mod_cmn_cyprus_config {
 };
 
 /*!
+ * \brief CMN Cyprus configuration table.
+ */
+struct mod_cmn_cyprus_config_table {
+    /*! Table of chip-specific CMN config data */
+    struct mod_cmn_cyprus_config *chip_config_data;
+
+    /*! Number of entries in the \ref chip_config_data */
+    size_t chip_count;
+};
+
+/*!
  * \brief Module API indices
  */
 enum mod_cmn_cyprus_api_idx {

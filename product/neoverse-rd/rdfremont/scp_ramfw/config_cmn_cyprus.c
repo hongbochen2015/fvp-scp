@@ -266,6 +266,11 @@ static struct mod_cmn_cyprus_config cmn_config_data = {
     },
 };
 
+struct mod_cmn_cyprus_config_table cmn_driver_config = {
+    .chip_config_data = &cmn_config_data,
+    .chip_count = PLATFORM_CHIP_COUNT,
+};
+
 const struct fwk_module_config config_cmn_cyprus = {
-    .data = (void *)&cmn_config_data,
+    .data = (void *)&cmn_driver_config,
 };
