@@ -341,6 +341,9 @@ struct mod_cmn_cyprus_config {
 
     /*! RNSAM SCG configuration data */
     struct mod_cmn_cyprus_rnsam_scg_config rnsam_scg_config;
+
+    /*! Address space size of the chip */
+    uint64_t chip_addr_space;
 };
 
 /*!

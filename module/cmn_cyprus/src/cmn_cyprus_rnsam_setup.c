@@ -69,6 +69,7 @@ static void print_rnsam_config_info(
     size_t mmap_count)
 {
 #if FWK_LOG_LEVEL <= FWK_LOG_LEVEL_INFO
+    uint64_t base;
     unsigned int idx;
     const struct mod_cmn_cyprus_mem_region_map *region;
 
@@ -77,10 +78,16 @@ static void print_rnsam_config_info(
     for (idx = 0; idx < mmap_count; idx++) {
         region = &mmap_table[idx];
 
+        /* Offset the base with chip address space base on chip-id */
+        base =
+            ((uint64_t)(
+                 shared_ctx->config->chip_addr_space * shared_ctx->chip_id) +
+             region->base);
+
         FWK_LOG_INFO(
             MOD_NAME "  [0x%llx - 0x%llx] %s",
-            region->base,
-            (region->base + region->size - 1),
+            base,
+            (base + region->size - 1),
             mmap_type_name[region->type]);
     }
 #endif
@@ -93,6 +100,7 @@ static int program_io_region(
     unsigned int target_node_id)
 {
     int status;
+    uint64_t base;
     unsigned int rnsam_idx;
     struct cmn_cyprus_rnsam_reg *rnsam;
 
@@ -110,9 +118,15 @@ static int program_io_region(
     for (rnsam_idx = 0; rnsam_idx < shared_ctx->rnsam_count; rnsam_idx++) {
         rnsam = shared_ctx->rnsam_table[rnsam_idx];
 
+        /* Offset the base with chip address space base on chip-id */
+        base =
+            ((uint64_t)(
+                 shared_ctx->config->chip_addr_space * shared_ctx->chip_id) +
+             region_base);
+
         /* Configure the I/O memory region range */
         status = rnsam_configure_non_hashed_region(
-            rnsam, region_idx, region_base, region_size, SAM_NODE_TYPE_HN_I);
+            rnsam, region_idx, base, region_size, SAM_NODE_TYPE_HN_I);
         if (status != FWK_SUCCESS) {
             return status;
         }

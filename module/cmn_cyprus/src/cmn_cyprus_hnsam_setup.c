@@ -221,6 +221,7 @@ static int configure_non_hashed_region(
 {
     bool hnsam_range_comp_en_mode;
     unsigned int hns_idx;
+    uint64_t base;
     struct cmn_cyprus_hns_reg *hns;
 
     /* Only 2 range-based memory regions can be configured */
@@ -245,11 +246,17 @@ static int configure_non_hashed_region(
             continue;
         }
 
+        /* Offset the base with chip address space base on chip-id */
+        base =
+            ((uint64_t)(
+                 shared_ctx->config->chip_addr_space * shared_ctx->chip_id) +
+             region->base);
+
         /* Configure non-hashed region address range */
         hns_configure_non_hashed_region_addr_range(
             hns,
             hnsam_range_comp_en_mode,
-            region->base,
+            base,
             region->size,
             non_hashed_region_idx);
 
