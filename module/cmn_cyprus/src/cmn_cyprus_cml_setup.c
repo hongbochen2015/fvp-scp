@@ -116,6 +116,8 @@ int cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
 
          /* Assign LinkIDs to remote CML protocol links */
         program_agentid_to_linkid(ccg_ra, ccg_ha);
+
+        ccg_ha_configure_haid(ccg_ha, cml_config->haid);
     }
 
     FWK_LOG_INFO(MOD_NAME "CML setup complete");

@@ -325,6 +325,9 @@ struct mod_cmn_cyprus_cml_config {
     /*! Logical Device ID of the CCG node */
     unsigned int ccg_ldid;
 
+    /* HAID to be assigned to the CCG HA node */
+    unsigned int haid;
+
     /*!
      * Table of remote chip memory regions.
      * Used to configure RNSAM.
