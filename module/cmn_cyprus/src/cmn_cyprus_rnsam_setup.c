@@ -287,6 +287,42 @@ static int program_scg_region(
     return FWK_SUCCESS;
 }
 
+static int program_remote_non_hashed_region(
+    uint64_t region_base,
+    uint64_t region_size,
+    uint32_t region_idx,
+    unsigned int target_node_id)
+{
+    unsigned int rnsam_idx;
+    struct cmn_cyprus_rnsam_reg *rnsam;
+
+    if (region_idx >= RNSAM_NON_HASH_MEM_REGION_COUNT) {
+        FWK_LOG_ERR(
+            MOD_NAME "Error! Invalid non-hashed region %lu", region_idx);
+        FWK_LOG_ERR(
+            MOD_NAME "Max non-hashed region supported is %u",
+            RNSAM_NON_HASH_MEM_REGION_COUNT);
+        return FWK_E_RANGE;
+    }
+
+    /* Iterate through each RNSAM node and configure the region */
+    for (rnsam_idx = 0; rnsam_idx < shared_ctx->rnsam_count; rnsam_idx++) {
+        rnsam = shared_ctx->rnsam_table[rnsam_idx];
+
+        /* Configure the remote memory region range */
+        rnsam_configure_non_hashed_region(
+            rnsam, region_idx, region_base, region_size, SAM_NODE_TYPE_CXRA);
+
+        /* Configure the remote memory region target node ID */
+        rnsam_set_non_hashed_region_target(rnsam, region_idx, target_node_id);
+
+        /* Mark the region as valid */
+        rnsam_set_non_hash_region_valid(rnsam, region_idx);
+    }
+
+    return FWK_SUCCESS;
+}
+
 static int program_rnsam_region(
     const struct mod_cmn_cyprus_mem_region_map *region)
 {
@@ -305,6 +341,13 @@ static int program_rnsam_region(
         region_idx = shared_ctx->scg_count++;
         /* Configure SCG region */
         status = program_scg_region(region, region_idx);
+        break;
+
+    case MOD_CMN_CYPRUS_MEM_REGION_TYPE_REMOTE_NON_HASHED:
+        region_idx = shared_ctx->io_region_count++;
+        /* Configure remote non-hashed region */
+        status = program_remote_non_hashed_region(
+            region->base, region->size, region_idx, region->node_id);
         break;
 
     default:
@@ -471,6 +514,42 @@ static struct interface_cmn_memmap_rnsam_api memmap_rnsam_api = {
     .map_io_region = map_io_region,
 };
 
+static int program_rnsam_remote_regions(void)
+{
+    int status;
+    uint8_t idx;
+    uint8_t region_idx;
+    const struct mod_cmn_cyprus_config *config;
+    const struct mod_cmn_cyprus_cml_config *cml_config;
+    const struct mod_cmn_cyprus_remote_region *region;
+
+    config = shared_ctx->config;
+
+    FWK_LOG_ERR("Program remote regions in RNSAM");
+
+    /* Iterate through each CML configuration */
+    for (idx = 0; idx < config->cml_table_count; idx++) {
+        /* Iterate through each remote memory map entry in the CCG config */
+        for (region_idx = 0; region_idx < CMN_CYPRUS_MAX_RA_SAM_ADDR_REGION;
+             region_idx++) {
+            cml_config = &config->cml_config_table[idx];
+            region = &cml_config->remote_mmap_table[region_idx];
+
+            if (region->region_mmap.size == 0) {
+                /* Skip empty entries in the table */
+                continue;
+            }
+
+            status = program_rnsam_region(&region->region_mmap);
+            if (status != FWK_SUCCESS) {
+                return status;
+            }
+        }
+    }
+
+    return FWK_SUCCESS;
+}
+
 void get_rnsam_memmap_api(const void **api)
 {
     *api = &memmap_rnsam_api;
@@ -517,6 +596,13 @@ int cmn_cyprus_setup_rnsam(struct cmn_cyprus_ctx *ctx)
         }
 
         status = program_rnsam_region(region);
+        if (status != FWK_SUCCESS) {
+            return status;
+        }
+    }
+
+    if (shared_ctx->config_table->chip_count > 1) {
+        status = program_rnsam_remote_regions();
         if (status != FWK_SUCCESS) {
             return status;
         }
