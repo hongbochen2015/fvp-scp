@@ -950,8 +950,10 @@ int cmn_cyprus_discovery(struct cmn_cyprus_ctx *ctx)
 
         if (ctx->config_table->chip_count > 1) {
             /* Allocate memory for RAID table */
-            shared_ctx->raid_table =
-                fwk_mm_calloc(ctx->max_rn_count, sizeof(*ctx->raid_table));
+            shared_ctx->raid_table = fwk_mm_calloc(
+                (shared_ctx->max_rn_count *
+                 shared_ctx->config_table->chip_count),
+                sizeof(*shared_ctx->raid_table));
         }
     }
 

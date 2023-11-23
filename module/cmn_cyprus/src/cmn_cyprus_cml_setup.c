@@ -142,6 +142,41 @@ static void program_ccg_ra_ldid_to_raid_lut(
     }
 }
 
+static void program_ccg_ha_raid_to_ldid_lut(
+    struct cmn_cyprus_ccg_ha_reg *ccg_ha)
+{
+    uint8_t chip_id;
+    uint8_t offset_idx;
+    uint8_t ra_idx;
+    uint16_t remote_ldid;
+
+    offset_idx = (shared_ctx->chip_id * shared_ctx->max_rn_count);
+    remote_ldid = shared_ctx->max_rn_count;
+
+    /* Assign LDID to remote RAIDs */
+    for (chip_id = 0; chip_id < shared_ctx->config_table->chip_count;
+         chip_id++) {
+        /* Skip local chip */
+        if (chip_id == shared_ctx->chip_id) {
+            continue;
+        }
+
+        offset_idx = (chip_id * shared_ctx->max_rn_count);
+
+        for (ra_idx = 0; ra_idx < shared_ctx->max_rn_count; ra_idx++) {
+            ccg_ha_configure_raid_to_ldid(
+                ccg_ha,
+                shared_ctx->raid_table[ra_idx + offset_idx],
+                remote_ldid);
+
+            ccg_ha_set_raid_as_rnf(
+                ccg_ha, shared_ctx->raid_table[ra_idx + offset_idx]);
+
+            remote_ldid++;
+        }
+    }
+}
+
 int cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
 {
     uint8_t idx;
@@ -180,6 +215,9 @@ int cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
 
         /* Assign expanded RAID to local request agents */
         program_ccg_ra_ldid_to_raid_lut(ccg_ra);
+
+        /* Assign LDIDs for remote request agents */
+        program_ccg_ha_raid_to_ldid_lut(ccg_ha);
     }
 
     FWK_LOG_INFO(MOD_NAME "CML setup complete");
