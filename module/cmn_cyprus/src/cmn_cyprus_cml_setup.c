@@ -18,6 +18,7 @@
 
 #include <fwk_assert.h>
 #include <fwk_log.h>
+#include <fwk_math.h>
 #include <fwk_status.h>
 
 #include <stdbool.h>
@@ -85,6 +86,62 @@ static void program_agentid_to_linkid(
     }
 }
 
+static void init_raid_table(void)
+{
+    uint8_t idx;
+    uint8_t start_idx;
+    uint8_t offset_pos;
+    uint8_t chip_id;
+    uint16_t raid_value;
+    unsigned int offset_id;
+
+    /* Calculate the number of bits required to represent chip id */
+    offset_pos = fwk_math_log2(shared_ctx->config_table->chip_count);
+
+    for (chip_id = 0; chip_id < shared_ctx->config_table->chip_count;
+         chip_id++) {
+        start_idx = (chip_id * shared_ctx->max_rn_count);
+        offset_id = start_idx;
+
+        for (idx = 0; idx < shared_ctx->max_rn_count; idx++) {
+            /* Use chip ID and offset ID for generating unique base IDs */
+            raid_value = (chip_id | (offset_id << offset_pos));
+
+            /* Generate unique Request Agent ID */
+            shared_ctx->raid_table[idx + start_idx] = raid_value;
+
+            /* Increment the offset value sequentially */
+            offset_id++;
+        }
+    }
+}
+
+static void program_ccg_ra_ldid_to_raid_lut(
+    struct cmn_cyprus_ccg_ra_reg *ccg_ra)
+{
+    uint8_t rnf_ldid;
+    uint8_t rni_ldid;
+    uint8_t rnd_ldid;
+
+    /* Assign expanded RAID to RN-F LDIDs */
+    for (rnf_ldid = 0; rnf_ldid < shared_ctx->rnf_count; rnf_ldid++) {
+        ccg_ra_configure_rnf_ldid_to_exp_raid(
+            ccg_ra, rnf_ldid, shared_ctx->raid_table[rnf_ldid]);
+    }
+
+    /* Assign expanded RAID to RN-I LDIDs */
+    for (rni_ldid = 0; rni_ldid < shared_ctx->rni_count; rni_ldid++) {
+        ccg_ra_configure_rni_ldid_to_exp_raid(
+            ccg_ra, rni_ldid, shared_ctx->raid_table[rni_ldid]);
+    }
+
+    /* Assign expanded RAID to RN-D LDIDs */
+    for (rnd_ldid = 0; rnd_ldid < shared_ctx->rnd_count; rnd_ldid++) {
+        ccg_ra_configure_rnd_ldid_to_exp_raid(
+            ccg_ra, rnd_ldid, shared_ctx->raid_table[rnd_ldid]);
+    }
+}
+
 int cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
 {
     uint8_t idx;
@@ -102,6 +159,8 @@ int cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
     ccg_ra_info_table = shared_ctx->ccg_ra_info_table;
     ccg_ha_info_table = shared_ctx->ccg_ha_info_table;
 
+    init_raid_table();
+
     /* Iterate through each CML configuration */
     for (idx = 0; idx < shared_ctx->config->cml_table_count; idx++) {
         cml_config = &shared_ctx->config->cml_config_table[idx];
@@ -118,6 +177,9 @@ int cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
         program_agentid_to_linkid(ccg_ra, ccg_ha);
 
         ccg_ha_configure_haid(ccg_ha, cml_config->haid);
+
+        /* Assign expanded RAID to local request agents */
+        program_ccg_ra_ldid_to_raid_lut(ccg_ra);
     }
 
     FWK_LOG_INFO(MOD_NAME "CML setup complete");

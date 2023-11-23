@@ -107,6 +107,23 @@ static const char *const node_type_to_name[NODE_TYPE_COUNT] = {
 };
 #endif
 
+static void init_max_rn_count(void)
+{
+    unsigned int max_rn_count;
+
+    /* Return the max count among the RNs */
+    if ((shared_ctx->rnf_count > shared_ctx->rnd_count) &&
+        (shared_ctx->rnf_count > shared_ctx->rni_count)) {
+        max_rn_count = shared_ctx->rnf_count;
+    } else if (shared_ctx->rnd_count > shared_ctx->rni_count) {
+        max_rn_count = shared_ctx->rnd_count;
+    } else {
+        max_rn_count = shared_ctx->rni_count;
+    }
+
+    shared_ctx->max_rn_count = max_rn_count;
+}
+
 /*
  * Determine the number of bits used to represent each node coordinate based
  * on the mesh size.
@@ -898,6 +915,9 @@ int cmn_cyprus_discovery(struct cmn_cyprus_ctx *ctx)
 
     print_mesh_node_count();
 
+    /* Initialize maximum request node type count */
+    init_max_rn_count();
+
     /*
      * Allocate resources based on the discovery.
      */
@@ -927,6 +947,12 @@ int cmn_cyprus_discovery(struct cmn_cyprus_ctx *ctx)
     if (shared_ctx->ccla_reg_count != 0) {
         shared_ctx->ccla_info_table = fwk_mm_calloc(
             shared_ctx->ccla_reg_count, sizeof(*shared_ctx->ccla_info_table));
+
+        if (ctx->config_table->chip_count > 1) {
+            /* Allocate memory for RAID table */
+            shared_ctx->raid_table =
+                fwk_mm_calloc(ctx->max_rn_count, sizeof(*ctx->raid_table));
+        }
     }
 
     /* Traverse the mesh and initialize context data */
