@@ -30,6 +30,9 @@
 /* Maximum Agent ID in AgentID-to-LinkID mapping in CCG nodes */
 #define MAX_AGENT_ID 63
 
+/* CML Protocol Link 0 */
+#define CML_LINK_0 0
+
 /* Shared driver context pointer */
 static const struct cmn_cyprus_ctx *shared_ctx;
 
@@ -273,6 +276,12 @@ int cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
         program_hns_ldid_to_rn_nodeid(
             node_info_get_id(ccg_ha->CCG_HA_NODE_INFO),
             cml_config->remote_chip_id);
+
+        /* Enable SMP mode */
+        if (cml_config->enable_smp_mode) {
+            ccg_ra_set_cml_link_ctl(ccg_ra, CML_LINK_0, CCG_RA_LINK_CTL_SMP_EN);
+            ccg_ha_set_cml_link_ctl(ccg_ha, CML_LINK_0, CCG_HA_LINK_CTL_SMP_EN);
+        }
     }
 
     FWK_LOG_INFO(MOD_NAME "CML setup complete");
