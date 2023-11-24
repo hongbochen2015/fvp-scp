@@ -12,6 +12,8 @@
 #include <internal/cmn_cyprus_ccg_ra_reg.h>
 #include <internal/cmn_cyprus_cml_setup.h>
 #include <internal/cmn_cyprus_ctx.h>
+#include <internal/cmn_cyprus_hns_reg.h>
+#include <internal/cmn_cyprus_node_info_reg.h>
 #include <internal/cmn_cyprus_reg.h>
 
 #include <mod_cmn_cyprus.h>
@@ -177,6 +179,54 @@ static void program_ccg_ha_raid_to_ldid_lut(
     }
 }
 
+static void program_hns_ldid_to_rn_nodeid(
+    unsigned int ccg_ha_nodeid,
+    uint8_t remote_chip_id)
+{
+    unsigned int ldid;
+    uint8_t rn_idx;
+    uint8_t hns_idx;
+    struct cmn_cyprus_hns_info *hns_info_table;
+    struct cmn_cyprus_hns_reg *hns;
+
+    rn_idx = 0;
+
+    /* LDID start value for remote RN-Fs */
+    if (remote_chip_id == 0) {
+        ldid = shared_ctx->rnf_count;
+    } else {
+        ldid = (remote_chip_id * shared_ctx->rnf_count);
+    }
+
+    hns_info_table = shared_ctx->hns_info_table;
+
+    /*
+     * Assign LDIDs to remote caching agents.
+     *
+     * Note: The remote chips are assumed to have the same number of caching
+     * agents as the local chip.
+     */
+    while (rn_idx < shared_ctx->rnf_count) {
+        for (hns_idx = 0; hns_idx < shared_ctx->hns_count; hns_idx++) {
+            hns = hns_info_table[hns_idx].hns;
+
+            /* Skip isolated HN-S nodes */
+            if (hns == 0) {
+                continue;
+            }
+
+            /* Configure HA NodeID at the LDID index of each remote caching
+             * agent */
+            hns_configure_rn_node_id(hns, ldid, ccg_ha_nodeid);
+
+            /* Set the request node as remote */
+            hns_set_rn_node_remote(hns, ldid);
+        }
+        rn_idx++;
+        ldid++;
+    }
+}
+
 int cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
 {
     uint8_t idx;
@@ -218,6 +268,11 @@ int cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
 
         /* Assign LDIDs for remote request agents */
         program_ccg_ha_raid_to_ldid_lut(ccg_ha);
+
+        /* Configure CCG HA node id in place of remote caching agents in HN-S */
+        program_hns_ldid_to_rn_nodeid(
+            node_info_get_id(ccg_ha->CCG_HA_NODE_INFO),
+            cml_config->remote_chip_id);
     }
 
     FWK_LOG_INFO(MOD_NAME "CML setup complete");

@@ -40,6 +40,10 @@
 #define HNS_PWPR_OP_MODE_POS 4
 #define HNS_PWPR_POLICY_POS  0
 
+/* HN-S RN_CLUSTER_PHYSID */
+#define HNS_RN_PHYS_RN_ID_VALID_SHIFT_VAL     31
+#define HNS_RN_PHYS_RN_LOCAL_REMOTE_SHIFT_VAL 16
+
 void hns_enable_sn_mode(
     struct cmn_cyprus_hns_reg *hns,
     enum mod_cmn_cyprus_hnf_sam_hashed_mode sn_mode)
@@ -165,4 +169,32 @@ void hns_set_pwpr_policy(struct cmn_cyprus_hns_reg *hns, uint8_t policy)
 
     /* Configure HN-F power policy */
     hns->PPU_PWPR |= (policy << HNS_PWPR_POLICY_POS);
+}
+
+void hns_configure_rn_node_id(
+    struct cmn_cyprus_hns_reg *hns,
+    unsigned int ldid,
+    unsigned int node_id)
+{
+    /*
+     * Configure the RN node ID in non-clustered mode.
+     *
+     * Note: Each entry in the RN‑F vector index is associated with a single
+     * RN‑F. In this mode, CMN‑Cyprus is limited to a maximum of 128 RN‑Fs.
+     * This limitation is because the SF can only track cache lines from a
+     * maximum of 128 RN‑Fs. This limitation also applies to CML
+     * configurations.
+     *
+     */
+    hns->HNS_RN_CLUSTER_PHYSID[ldid][0] |= (uint64_t)node_id;
+
+    /* Mark the mapping as valid */
+    hns->HNS_RN_CLUSTER_PHYSID[ldid][0] |=
+        (uint64_t)(UINT64_C(0x1) << HNS_RN_PHYS_RN_ID_VALID_SHIFT_VAL);
+}
+
+void hns_set_rn_node_remote(struct cmn_cyprus_hns_reg *hns, unsigned int ldid)
+{
+    hns->HNS_RN_CLUSTER_PHYSID[ldid][0] |=
+        ((uint64_t)0x1 << HNS_RN_PHYS_RN_LOCAL_REMOTE_SHIFT_VAL);
 }

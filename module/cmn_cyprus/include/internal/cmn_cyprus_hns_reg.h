@@ -217,4 +217,32 @@ void hns_set_pwpr_op_mode(
  */
 void hns_set_pwpr_policy(struct cmn_cyprus_hns_reg *hns, uint8_t policy);
 
+/*
+ * Configure RN node id at the LDID index in non-clustered mode.
+ *
+ * \param hns Pointer to the HN-S node.
+ *      \pre The HN-S node pointer must be valid.
+ * \param ldid LDID index of the request node.
+ *      \pre LDID index value must be less than 128.
+ * \param node_id Node ID to be configured at the LDID index.
+ *
+ * \return None.
+ */
+void hns_configure_rn_node_id(
+    struct cmn_cyprus_hns_reg *hns,
+    unsigned int ldid,
+    unsigned int node_id);
+
+/*
+ * Configure the RN node id at the LDID as remote.
+ *
+ * \param hns Pointer to the HN-S node.
+ *      \pre The HN-S node pointer must be valid.
+ * \param ldid LDID index of the request node.
+ *      \pre LDID index value must be less than 128.
+ *
+ * \return None.
+ */
+void hns_set_rn_node_remote(struct cmn_cyprus_hns_reg *hns, unsigned int ldid);
+
 #endif /* CMN_CYPRUS_HNS_REG_INTERNAL_H */
