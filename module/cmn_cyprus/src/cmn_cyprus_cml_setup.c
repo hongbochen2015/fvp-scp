@@ -10,6 +10,7 @@
 
 #include <internal/cmn_cyprus_ccg_ha_reg.h>
 #include <internal/cmn_cyprus_ccg_ra_reg.h>
+#include <internal/cmn_cyprus_ccla_reg.h>
 #include <internal/cmn_cyprus_cml_setup.h>
 #include <internal/cmn_cyprus_ctx.h>
 #include <internal/cmn_cyprus_hns_reg.h>
@@ -17,6 +18,7 @@
 #include <internal/cmn_cyprus_reg.h>
 
 #include <mod_cmn_cyprus.h>
+#include <mod_timer.h>
 
 #include <fwk_assert.h>
 #include <fwk_log.h>
@@ -32,6 +34,9 @@
 
 /* CML Protocol Link 0 */
 #define CML_LINK_0 0
+
+// TO-DO: use timer id from config data
+static const fwk_id_t timer_id = FWK_ID_ELEMENT_INIT(FWK_MODULE_IDX_TIMER, 0);
 
 /* Shared driver context pointer */
 static const struct cmn_cyprus_ctx *shared_ctx;
@@ -230,14 +235,52 @@ static void program_hns_ldid_to_rn_nodeid(
     }
 }
 
+/*
+ * Helper function to check the status of the Upper link layer direct connect
+ * (ull to ull) mode
+ */
+static bool is_ccla_ull_in_run_state(void *ccla_reg_ptr)
+{
+    bool rx_ull_state;
+    bool tx_ull_state;
+    struct cmn_cyprus_ccla_reg *ccla_reg;
+
+    ccla_reg = (struct cmn_cyprus_ccla_reg *)ccla_reg_ptr;
+
+    /* Read Rx ULL state */
+    rx_ull_state = ccla_get_tx_ull_state(ccla_reg);
+
+    /* Read Tx ULL state */
+    tx_ull_state = ccla_get_rx_ull_state(ccla_reg);
+
+    /* Check if both Rx ULL state and Tx ULL state bits are set to run state */
+    return (rx_ull_state && tx_ull_state);
+}
+
+static int enable_ccla_direct_connect_mode(struct cmn_cyprus_ccla_reg *ccla)
+{
+    ccla_set_ull_to_ull_en(ccla);
+    ccla_set_send_vd_init(ccla);
+
+    /* Poll for ULL status */
+    return shared_ctx->timer_api->wait(
+        timer_id,
+        shared_ctx->config->cml_poll_timeout_us,
+        is_ccla_ull_in_run_state,
+        (void *)ccla);
+}
+
 int cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
 {
+    int status;
     uint8_t idx;
     const struct mod_cmn_cyprus_cml_config *cml_config;
     struct ccg_ra_info *ccg_ra_info_table;
-    struct ccg_ha_info *ccg_ha_info_table; 
+    struct ccg_ha_info *ccg_ha_info_table;
+    struct ccla_info *ccla_info_table;
     struct cmn_cyprus_ccg_ra_reg *ccg_ra;
     struct cmn_cyprus_ccg_ha_reg *ccg_ha;
+    struct cmn_cyprus_ccla_reg *ccla;
 
     if (ctx == NULL) {
         return FWK_E_PARAM;
@@ -246,6 +289,7 @@ int cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
     shared_ctx = ctx;
     ccg_ra_info_table = shared_ctx->ccg_ra_info_table;
     ccg_ha_info_table = shared_ctx->ccg_ha_info_table;
+    ccla_info_table = shared_ctx->ccla_info_table;
 
     init_raid_table();
 
@@ -281,6 +325,17 @@ int cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
         if (cml_config->enable_smp_mode) {
             ccg_ra_set_cml_link_ctl(ccg_ra, CML_LINK_0, CCG_RA_LINK_CTL_SMP_EN);
             ccg_ha_set_cml_link_ctl(ccg_ha, CML_LINK_0, CCG_HA_LINK_CTL_SMP_EN);
+        }
+
+        ccla = ccla_info_table[cml_config->ccg_ldid].ccla;
+
+        if (cml_config->enable_direct_connect_mode) {
+            status = enable_ccla_direct_connect_mode(ccla);
+            if (status != FWK_SUCCESS) {
+                FWK_LOG_ERR(MOD_NAME
+                            "Error! Failed to enable CML direct connect mode");
+                return status;
+            }
         }
     }
 
