@@ -1,6 +1,6 @@
 /*
  * Arm SCP/MCP Software
- * Copyright (c) 2021, Arm Limited and Contributors. All rights reserved.
+ * Copyright (c) 2021-2024, Arm Limited and Contributors. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  *
@@ -32,6 +32,29 @@
  *    initialization.
  * \{
  */
+
+/*!
+ * \brief Module API indices
+ */
+enum mod_pcie_integ_ctrl_api_idx {
+    /*! Interface to configure a region in the target IO block */
+    MOD_PCIE_INTEG_CTRL_API_IDX_MAP_REGION,
+    /*! Total API count */
+    MOD_PCIE_INTEG_CTRL_API_IDX_MAX,
+};
+
+enum mod_pcie_integ_ctrl_target_node_id {
+    /*! RC Node type X4_0 */
+    MOD_PCIE_INTEG_CTRL_NODE_X4_0,
+    /*! RC Node type X4_1 */
+    MOD_PCIE_INTEG_CTRL_NODE_X4_1,
+    /*! RC Node type X8 */
+    MOD_PCIE_INTEG_CTRL_NODE_X8,
+    /*! RC Node type X16 */
+    MOD_PCIE_INTEG_CTRL_NODE_X16,
+    /*! Maximum numbers of node present on the block */
+    MOD_PCIE_INTEG_CTRL_NODE_MAX
+};
 
 /*!
  * \brief ECAM1, 32-bit and 64-bit MMIO space start and end address

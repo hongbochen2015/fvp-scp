@@ -1,6 +1,6 @@
 /*
  * Arm SCP/MCP Software
- * Copyright (c) 2021-2023, Arm Limited and Contributors. All rights reserved.
+ * Copyright (c) 2021-2024, Arm Limited and Contributors. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  *
@@ -13,6 +13,8 @@
 #include <mod_apremap.h>
 #include <mod_clock.h>
 #include <mod_pcie_integ_ctrl.h>
+
+#include <interface_io_block.h>
 
 #include <fwk_assert.h>
 #include <fwk_event.h>
@@ -166,6 +168,8 @@ static int pcie_integ_ctrl_start(fwk_id_t id)
     config = ctx->config;
 
     if (fwk_id_is_equal(config->clock_id, FWK_ID_NONE)) {
+        /* Configure the PCIe integration config registers */
+        configure_pcie_ecam_mmio_space(fwk_id_get_element_idx(id), config);
         return FWK_SUCCESS;
     }
 
@@ -210,11 +214,142 @@ static int pcie_integ_ctrl_process_notification(
     return FWK_SUCCESS;
 }
 
+static struct pcie_ctrl_reg_set *get_register_set(
+    uintptr_t block_address,
+    enum mod_pcie_integ_ctrl_target_node_id node_id)
+{
+    struct pcie_ctrl_reg *pcie_integ_ctrl_reg;
+    struct pcie_ctrl_reg_set *reg;
+
+    pcie_integ_ctrl_reg = (struct pcie_ctrl_reg *)(uintptr_t)(block_address);
+    switch (node_id) {
+    case MOD_PCIE_INTEG_CTRL_NODE_X4_0:
+        reg = &pcie_integ_ctrl_reg->pcie_ctrl_x4_0;
+        break;
+    case MOD_PCIE_INTEG_CTRL_NODE_X4_1:
+        reg = &pcie_integ_ctrl_reg->pcie_ctrl_x4_1;
+        break;
+    case MOD_PCIE_INTEG_CTRL_NODE_X8:
+        reg = &pcie_integ_ctrl_reg->pcie_ctrl_x8;
+        break;
+    case MOD_PCIE_INTEG_CTRL_NODE_X16:
+        reg = &pcie_integ_ctrl_reg->pcie_ctrl_x16;
+        break;
+    default:
+        FWK_LOG_ERR("Invalid Target Node ID: %d", node_id);
+        fwk_unexpected();
+        reg = NULL;
+        break;
+    };
+
+    return reg;
+}
+
+static void program_node(
+    struct pcie_ctrl_reg_set *reg,
+    enum interface_io_block_carveout_type carveout_type,
+    uint64_t start,
+    uint64_t end,
+    bool allow_ns_access)
+{
+    switch (carveout_type) {
+    case INTERFACE_IO_BLOCK_CARVEOUT_TYPE_ECAM:
+        reg->ECAM1_START_ADDR =
+            PCIE_INTEG_CTRL_REG_START_ADDR_EN(start, allow_ns_access);
+        reg->ECAM1_END_ADDR = PCIE_INTEG_CTRL_REG_END_ADDR(end);
+        break;
+    case INTERFACE_IO_BLOCK_CARVEOUT_TYPE_MMIOL:
+        reg->MMIOL_START_ADDR =
+            PCIE_INTEG_CTRL_REG_START_ADDR_EN(start, allow_ns_access);
+        reg->MMIOL_END_ADDR = PCIE_INTEG_CTRL_REG_END_ADDR(end);
+        break;
+    case INTERFACE_IO_BLOCK_CARVEOUT_TYPE_MMIOH:
+        reg->MMIOH_START_ADDR =
+            PCIE_INTEG_CTRL_REG_START_ADDR_EN(start, allow_ns_access);
+        reg->MMIOH_END_ADDR = PCIE_INTEG_CTRL_REG_END_ADDR(end);
+        break;
+    default:
+        FWK_LOG_ERR("Invalid Carveout type: %d", carveout_type);
+        fwk_unexpected();
+        break;
+    };
+}
+
+static int map_region(struct interface_io_block_setup_mmap *mmap)
+{
+    struct pcie_ctrl_reg_set *reg;
+    unsigned int idx;
+    uint64_t start;
+    uint64_t end;
+    bool allow_ns_access;
+
+    if (mmap == NULL) {
+        return FWK_E_PARAM;
+    }
+
+    apremap_cmn_atrans_api->disable();
+
+    /* The register base for PCIe Integ ctrl is within 32 bit address range. */
+    for (idx = 0; idx < mmap->region_count; idx++) {
+        reg = get_register_set(
+            mmap->io_block_address, mmap->carveout_info[idx].target_id);
+
+        start = mmap->carveout_info[idx].base;
+        end =
+            (mmap->carveout_info[idx].base + mmap->carveout_info[idx].size) - 1;
+        allow_ns_access = mmap->carveout_info[idx].access_type ==
+            INTERFACE_IO_BLOCK_ACCESS_TYPE_NS;
+        program_node(
+            reg,
+            mmap->carveout_info[idx].carveout_type,
+            start,
+            end,
+            allow_ns_access);
+    }
+
+    apremap_cmn_atrans_api->enable();
+
+    return FWK_SUCCESS;
+}
+
+/*
+ * There are no regions in PCIe Integ Ctrl. Mapping always map the same region.
+ */
+int unmap_region(struct interface_io_block_setup_mmap *mmap)
+{
+    return FWK_SUCCESS;
+}
+
+static struct interface_io_block_memmap_api memmap_api = {
+    .map_region = map_region,
+    .unmap_region = unmap_region,
+};
+
+static int pcie_integ_ctrl_process_bind_request(
+    fwk_id_t requester_id,
+    fwk_id_t id,
+    fwk_id_t api_id,
+    const void **api)
+{
+    enum mod_pcie_integ_ctrl_api_idx api_idx;
+
+    api_idx = (enum mod_pcie_integ_ctrl_api_idx)fwk_id_get_api_idx(api_id);
+    if (api_idx != MOD_PCIE_INTEG_CTRL_API_IDX_MAP_REGION) {
+        return FWK_E_PARAM;
+    }
+
+    *api = &memmap_api;
+
+    return FWK_SUCCESS;
+}
+
 const struct fwk_module module_pcie_integ_ctrl = {
     .type = FWK_MODULE_TYPE_DRIVER,
     .init = pcie_integ_ctrl_init,
+    .api_count = MOD_PCIE_INTEG_CTRL_API_IDX_MAX,
     .element_init = pcie_integ_ctrl_element_init,
     .bind = pcie_integ_ctrl_bind,
     .start = pcie_integ_ctrl_start,
+    .process_bind_request = pcie_integ_ctrl_process_bind_request,
     .process_notification = pcie_integ_ctrl_process_notification,
 };
