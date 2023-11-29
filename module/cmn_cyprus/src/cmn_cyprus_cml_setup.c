@@ -552,6 +552,15 @@ static int setup_cml_link(
     return status;
 }
 
+static void cml_exchange_protocol_credit(
+    struct cmn_cyprus_ccg_ra_reg *ccg_ra,
+    struct cmn_cyprus_ccg_ha_reg *ccg_ha)
+{
+    /* Exchange protocol credits using link up bit */
+    ccg_ra_set_cml_link_ctl(ccg_ra, CML_LINK_0, CCG_RA_LINK_CTL_LINK_UP);
+    ccg_ha_set_cml_link_ctl(ccg_ha, CML_LINK_0, CCG_HA_LINK_CTL_LINK_UP);
+}
+
 int cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
 {
     int status;
@@ -625,6 +634,8 @@ int cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
             FWK_LOG_ERR(MOD_NAME "Error! Failed to setup CML protocol link");
             return status;
         }
+
+        cml_exchange_protocol_credit(ccg_ra, ccg_ha);
     }
 
     FWK_LOG_INFO(MOD_NAME "CML setup complete");
