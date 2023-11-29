@@ -41,6 +41,18 @@ static const fwk_id_t timer_id = FWK_ID_ELEMENT_INIT(FWK_MODULE_IDX_TIMER, 0);
 /* Shared driver context pointer */
 static const struct cmn_cyprus_ctx *shared_ctx;
 
+/* CML info structure */
+struct cml_link_info {
+    /* Link id */
+    uint8_t link;
+
+    /* Pointer to the CCG RA node */
+    struct cmn_cyprus_ccg_ra_reg *ccg_ra;
+
+    /* Pointer to the CCG HA node */
+    struct cmn_cyprus_ccg_ha_reg *ccg_ha;
+};
+
 static void program_ra_sam(
     struct cmn_cyprus_ccg_ra_reg *ccg_ra,
     const struct mod_cmn_cyprus_remote_region *remote_mmap_table)
@@ -270,6 +282,276 @@ static int enable_ccla_direct_connect_mode(struct cmn_cyprus_ccla_reg *ccla)
         (void *)ccla);
 }
 
+/*
+ * Helper function to check the status of the Upper link layer direct connect
+ * (ull to ull) mode
+ */
+static bool is_ccg_link_enabled(void *cml_link_info_ptr)
+{
+    uint8_t value;
+    struct cml_link_info *link_info;
+
+    link_info = (struct cml_link_info *)cml_link_info_ptr;
+
+    ccg_ra_get_cml_link_ctl(
+        link_info->ccg_ra, link_info->link, CCG_RA_LINK_CTL_LINK_EN, &value);
+    if (value == 0) {
+        return false;
+    }
+
+    ccg_ha_get_cml_link_ctl(
+        link_info->ccg_ha, link_info->link, CCG_HA_LINK_CTL_LINK_EN, &value);
+    if (value == 0) {
+        return false;
+    }
+
+    return true;
+}
+
+static void enable_ccg_link(struct cml_link_info *link_info)
+{
+    ccg_ra_enable_link(link_info->ccg_ra, link_info->link);
+    ccg_ha_enable_link(link_info->ccg_ha, link_info->link);
+}
+
+/*
+ * Helper function to check if the link up bits in the CCG RA and CCG HA
+ * registers are clear.
+ */
+static bool is_ccg_link_up_bits_clear(void *cml_link_info_ptr)
+{
+    uint8_t value;
+    struct cml_link_info *link_info;
+
+    link_info = (struct cml_link_info *)cml_link_info_ptr;
+
+    ccg_ra_get_cml_link_ctl(
+        link_info->ccg_ra, link_info->link, CCG_RA_LINK_CTL_LINK_UP, &value);
+    if (value != 0) {
+        return false;
+    }
+
+    ccg_ha_get_cml_link_ctl(
+        link_info->ccg_ha, link_info->link, CCG_HA_LINK_CTL_LINK_UP, &value);
+    if (value != 0) {
+        return false;
+    }
+
+    return true;
+}
+
+/*
+ * Helper function to check if the link down bits in the CCG RA and CCG HA
+ * registers are set.
+ */
+static bool is_ccg_link_down_bits_set(void *cml_link_info_ptr)
+{
+    uint8_t value;
+    struct cml_link_info *link_info;
+
+    link_info = (struct cml_link_info *)cml_link_info_ptr;
+
+    ccg_ra_get_cml_link_status(
+        link_info->ccg_ra, link_info->link, CCG_RA_LINK_STATUS_DOWN, &value);
+    if (value == 0) {
+        return false;
+    }
+
+    ccg_ha_get_cml_link_status(
+        link_info->ccg_ha, link_info->link, CCG_HA_LINK_STATUS_DOWN, &value);
+    if (value == 0) {
+        return false;
+    }
+
+    return true;
+}
+
+/*
+ * Helper function to check if the link ack bits in the CCG RA and CCG HA
+ * registers are clear.
+ */
+static bool is_ccg_link_ack_bits_clear(void *cml_link_info_ptr)
+{
+    uint8_t value;
+    struct cml_link_info *link_info;
+
+    link_info = (struct cml_link_info *)cml_link_info_ptr;
+
+    ccg_ra_get_cml_link_status(
+        link_info->ccg_ra, link_info->link, CCG_RA_LINK_STATUS_ACK, &value);
+    if (value != 0) {
+        return false;
+    }
+
+    ccg_ha_get_cml_link_status(
+        link_info->ccg_ha, link_info->link, CCG_HA_LINK_STATUS_ACK, &value);
+    if (value != 0) {
+        return false;
+    }
+
+    return true;
+}
+
+static int verify_ccg_link_is_down(struct cml_link_info *link_info)
+{
+    int status;
+
+    /* Wait till link up bits are cleared in control register */
+    status = shared_ctx->timer_api->wait(
+        timer_id,
+        shared_ctx->config->cml_poll_timeout_us,
+        is_ccg_link_up_bits_clear,
+        (void *)link_info);
+    if (status != FWK_SUCCESS) {
+        return status;
+    }
+
+    /* Wait till link down bits are set in status register */
+    status = shared_ctx->timer_api->wait(
+        timer_id,
+        shared_ctx->config->cml_poll_timeout_us,
+        is_ccg_link_down_bits_set,
+        (void *)link_info);
+    if (status != FWK_SUCCESS) {
+        return status;
+    }
+
+    /* Wait till link ACK bits are cleared in status register */
+    return shared_ctx->timer_api->wait(
+        timer_id,
+        shared_ctx->config->cml_poll_timeout_us,
+        is_ccg_link_ack_bits_clear,
+        (void *)link_info);
+}
+
+/*
+ * Helper function to check if the link ack bits in the CCG RA and CCG HA
+ * registers are set.
+ */
+static bool is_ccg_link_ack_bits_set(void *cml_link_info_ptr)
+{
+    uint8_t value;
+    struct cml_link_info *link_info;
+
+    link_info = (struct cml_link_info *)cml_link_info_ptr;
+
+    ccg_ra_get_cml_link_status(
+        link_info->ccg_ra, link_info->link, CCG_RA_LINK_STATUS_ACK, &value);
+    if (value == 0) {
+        return false;
+    }
+
+    ccg_ha_get_cml_link_status(
+        link_info->ccg_ha, link_info->link, CCG_HA_LINK_STATUS_ACK, &value);
+    if (value == 0) {
+        return false;
+    }
+
+    return true;
+}
+
+/*
+ * Helper function to check if the link down bits in the CCG RA and CCG HA
+ * registers are clear.
+ */
+static bool is_ccg_link_down_bits_clear(void *cml_link_info_ptr)
+{
+    uint8_t value;
+    struct cml_link_info *link_info;
+
+    link_info = (struct cml_link_info *)cml_link_info_ptr;
+
+    ccg_ra_get_cml_link_status(
+        link_info->ccg_ra, link_info->link, CCG_RA_LINK_STATUS_DOWN, &value);
+    if (value != 0) {
+        return false;
+    }
+
+    ccg_ha_get_cml_link_status(
+        link_info->ccg_ha, link_info->link, CCG_HA_LINK_STATUS_DOWN, &value);
+    if (value != 0) {
+        return false;
+    }
+
+    return true;
+}
+
+static void request_ccg_link_up(struct cml_link_info *link_info)
+{
+    /* Set link req bits to generate request to link up */
+    ccg_ra_set_cml_link_ctl(
+        link_info->ccg_ra, link_info->link, CCG_RA_LINK_CTL_LINK_REQ);
+
+    ccg_ha_set_cml_link_ctl(
+        link_info->ccg_ha, link_info->link, CCG_HA_LINK_CTL_LINK_REQ);
+}
+
+static int verify_ccg_link_is_up(struct cml_link_info *link_info)
+{
+    int status;
+
+    /*
+     * Poll the RA and HA protocol link status registers to ensure that the
+     * link up request is accepted.
+     */
+    status = shared_ctx->timer_api->wait(
+        timer_id,
+        shared_ctx->config->cml_poll_timeout_us,
+        is_ccg_link_ack_bits_set,
+        (void *)link_info);
+    if (status != FWK_SUCCESS) {
+        return status;
+    }
+
+    return shared_ctx->timer_api->wait(
+        timer_id,
+        shared_ctx->config->cml_poll_timeout_us,
+        is_ccg_link_down_bits_clear,
+        (void *)link_info);
+}
+
+static int setup_cml_link(
+    struct cmn_cyprus_ccg_ra_reg *ccg_ra,
+    struct cmn_cyprus_ccg_ha_reg *ccg_ha)
+{
+    int status;
+    struct cml_link_info link_info;
+
+    link_info.ccg_ra = ccg_ra;
+    link_info.ccg_ha = ccg_ha;
+    /* Only link 0 is supported */
+    link_info.link = 0;
+
+    enable_ccg_link(&link_info);
+
+    /* Ensure link is enabled */
+    status = shared_ctx->timer_api->wait(
+        timer_id,
+        shared_ctx->config->cml_poll_timeout_us,
+        is_ccg_link_enabled,
+        (void *)&link_info);
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR(MOD_NAME "Error! Failed to enable CCG link");
+        return status;
+    }
+
+    /* Verify that the link is down and can accept new link up request */
+    status = verify_ccg_link_is_down(&link_info);
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR(MOD_NAME "Error! CCG link down failed");
+        return status;
+    }
+
+    request_ccg_link_up(&link_info);
+
+    status = verify_ccg_link_is_up(&link_info);
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR(MOD_NAME "Error! CCG link up failed");
+    }
+
+    return status;
+}
+
 int cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
 {
     int status;
@@ -336,6 +618,12 @@ int cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
                             "Error! Failed to enable CML direct connect mode");
                 return status;
             }
+        }
+
+        status = setup_cml_link(ccg_ra, ccg_ha);
+        if (status != FWK_SUCCESS) {
+            FWK_LOG_ERR(MOD_NAME "Error! Failed to setup CML protocol link");
+            return status;
         }
     }
 
