@@ -561,6 +561,92 @@ static void cml_exchange_protocol_credit(
     ccg_ha_set_cml_link_ctl(ccg_ha, CML_LINK_0, CCG_HA_LINK_CTL_LINK_UP);
 }
 
+/*
+ * Helper function to check if the Snoop Coherency Domain Ack bits are set
+ * in the CCG HA node link status register.
+ */
+static bool is_ccg_link_snp_domain_ack_bits_set(void *cml_link_info_ptr)
+{
+    uint8_t value;
+    struct cml_link_info *link_info;
+
+    link_info = (struct cml_link_info *)cml_link_info_ptr;
+
+    ccg_ha_get_cml_link_status(
+        link_info->ccg_ha,
+        link_info->link,
+        CCG_HA_LINK_STATUS_DVMDOMAIN_ACK,
+        &value);
+    if (value == 0) {
+        return false;
+    }
+
+    return true;
+}
+
+/*
+ * Helper function to check if the DVM Domain Ack bits are set in the
+ * CCG RA node link status register.
+ */
+static bool is_ccg_link_dvm_domain_ack_bits_set(void *cml_link_info_ptr)
+{
+    uint8_t value;
+    struct cml_link_info *link_info;
+
+    link_info = (struct cml_link_info *)cml_link_info_ptr;
+
+    ccg_ra_get_cml_link_status(
+        link_info->ccg_ra,
+        link_info->link,
+        CCG_RA_LINK_STATUS_DVMDOMAIN_ACK,
+        &value);
+    if (value == 0) {
+        return false;
+    }
+
+    return true;
+}
+
+static int cml_enter_coherency_domain(
+    struct cmn_cyprus_ccg_ra_reg *ccg_ra,
+    struct cmn_cyprus_ccg_ha_reg *ccg_ha)
+{
+    int status;
+    struct cml_link_info link_info;
+
+    /* Enable Snoop Coherency Domain entry */
+    ccg_ha_set_cml_link_ctl(ccg_ha, CML_LINK_0, CCG_HA_LINK_CTL_DVMDOMAIN_REQ);
+
+    link_info.ccg_ra = ccg_ra;
+    link_info.ccg_ha = ccg_ha;
+    link_info.link = CML_LINK_0;
+
+    status = shared_ctx->timer_api->wait(
+        timer_id,
+        shared_ctx->config->cml_poll_timeout_us,
+        is_ccg_link_snp_domain_ack_bits_set,
+        (void *)&link_info);
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR(MOD_NAME
+                    "Error! CCG link failed to enter Snoop coherency domain");
+        return status;
+    }
+
+    /* Enable DVM Domain entry */
+    ccg_ra_set_cml_link_ctl(ccg_ra, CML_LINK_0, CCG_RA_LINK_CTL_DVMDOMAIN_REQ);
+
+    status = shared_ctx->timer_api->wait(
+        timer_id,
+        shared_ctx->config->cml_poll_timeout_us,
+        is_ccg_link_dvm_domain_ack_bits_set,
+        (void *)&link_info);
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR(MOD_NAME "Error! CCG link failed to enter DVM domain");
+    }
+
+    return status;
+}
+
 int cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
 {
     int status;
@@ -636,6 +722,13 @@ int cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
         }
 
         cml_exchange_protocol_credit(ccg_ra, ccg_ha);
+
+        status = cml_enter_coherency_domain(ccg_ra, ccg_ha);
+        if (status != FWK_SUCCESS) {
+            FWK_LOG_ERR(MOD_NAME
+                        "Error! CCG link failed to enter coherency domain");
+            return status;
+        }
     }
 
     FWK_LOG_INFO(MOD_NAME "CML setup complete");
