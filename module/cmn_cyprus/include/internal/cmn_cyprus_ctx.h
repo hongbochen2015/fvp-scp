@@ -42,6 +42,24 @@ struct cmn_cyprus_hns_info {
     uint8_t scg_idx;
 };
 
+/* Pair of CCG Request Agent (CCG_RA) register and its node-id */
+struct ccg_ra_info {
+    unsigned int node_id;
+    struct cmn_cyprus_ccg_ra_reg *ccg_ra;
+};
+
+/* Pair of CCG Request Agent (CCG_HA) register and its node-id */
+struct ccg_ha_info {
+    unsigned int node_id;
+    struct cmn_cyprus_ccg_ha_reg *ccg_ha;
+};
+
+/* Pair of CCG Link Agent (CCLA) register and its node-id */
+struct ccla_info {
+    unsigned int node_id;
+    struct cmn_cyprus_ccla_reg *ccla;
+};
+
 /*!
  * \brief CMN Cyprus driver context.
  */
@@ -93,6 +111,15 @@ struct cmn_cyprus_ctx {
 
     /* Count of isolated HN-S nodes */
     unsigned int isolated_hns_count;
+
+    /*! CCG_RA info table */
+    struct ccg_ra_info *ccg_ra_info_table;
+
+    /*! CCG_HA info table */
+    struct ccg_ha_info *ccg_ha_info_table;
+
+    /*! CCLA info table */
+    struct ccla_info *ccla_info_table;
 };
 
 #endif /* INTERNAL_CMN_CYPRUS_CTX_H */
