@@ -317,16 +317,30 @@ struct mod_cmn_cyprus_remote_region {
 };
 
 /*!
+ * \brief CML Port Aggregation Group config data.
+ */
+struct mod_cmn_cyprus_cpag_config {
+    /*! CPA group ID */
+    uint8_t cpag_id;
+    /*!
+     * Number of CCG nodes in CPAG.
+     * Note: Only CPA groups with identical number of CCG nodes is supported.
+     * So, all CPA groups in the same chip must have equal number of CCG nodes.
+     */
+    uint8_t ccg_count;
+};
+
+/*!
  * \brief Coherent Mesh Link configuration.
  *
  * \details Used to describe a remote chip connection.
  */
 struct mod_cmn_cyprus_cml_config {
     /*! Logical Device ID of the CCG node */
-    unsigned int ccg_ldid;
+    unsigned int *ccg_ldid;
 
     /* HAID to be assigned to the CCG HA node */
-    unsigned int haid;
+    unsigned int *haid;
 
     /*!
      * Remote chip id. Identifier of the remote chip that's connected
@@ -346,6 +360,12 @@ struct mod_cmn_cyprus_cml_config {
 
     /*! CCLA to CCLA direct connect mode */
     bool enable_direct_connect_mode;
+
+    /*! Enable CML Port Aggregation mode */
+    bool enable_cpa_mode;
+
+    /*! CPA group config */
+    struct mod_cmn_cyprus_cpag_config cpag_config;
 };
 
 /*!

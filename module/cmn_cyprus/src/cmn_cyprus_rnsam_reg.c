@@ -64,6 +64,24 @@
 #define RNSAM_HIER_HASH_CLUSTERS_POS           8
 #define RNSAM_HIER_HASH_NODES_POS              16
 
+/*
+ * RNSAM CPA Programming.
+ *
+ * CPA - CCIX Port Aggregation
+ * PAG - Port Aggregation Group
+ * GRPID - Group ID
+ */
+#define CML_PORT_AGGR_MODE_CTRL_REGIONS_PER_GROUP    10
+#define CML_PORT_AGGR_MODE_CTRL_PAG_WIDTH_PER_REGION 6
+#define CML_PORT_AGGR_MODE_CTRL_PAG_GRPID_OFFSET     1
+#define CML_PORT_AGGR_CTRL_CPAG_PER_GROUP            5
+#define CML_PORT_AGGR_CTRL_NUM_CXG_PAG_WIDTH         12
+#define CML_PORT_AGGR_GRP_PAG_TGTID_PER_GROUP        5
+#define CML_PORT_AGGR_GRP_PAG_TGTID_WIDTH            12
+#define CML_PORT_AGGR_GRP_PAG_TGTID_WIDTH_PER_GROUP  60
+#define CML_CPAG_BASE_INDX_WIDTH_PER_CPAG            8
+#define CML_CPAG_BASE_INDX_CPAG_PER_GROUP            8
+
 /*!
  * RNSAM programming context structure.
  */
@@ -628,6 +646,133 @@ void rnsam_enable_hier_hash_mode(
     /* Enable hierarchical hashing mode */
     rnsam->HASHED_TARGET_GRP_HASH_CNTL[scg_idx] |=
         (RNSAM_HIERARCHICAL_HASH_EN_MASK << RNSAM_HIERARCHICAL_HASH_EN_POS);
+}
+
+void rnsam_enable_non_hash_region_cpa_mode(
+    struct cmn_cyprus_rnsam_reg *rnsam,
+    uint8_t region_idx)
+{
+    uint32_t register_idx;
+    uint8_t bit_pos;
+
+    register_idx = (region_idx / CML_PORT_AGGR_MODE_CTRL_REGIONS_PER_GROUP);
+    bit_pos =
+        ((region_idx % CML_PORT_AGGR_MODE_CTRL_REGIONS_PER_GROUP) *
+         CML_PORT_AGGR_MODE_CTRL_PAG_WIDTH_PER_REGION);
+
+    /* Only 0-3 CML_PORT_AGGR_MODE_CTRL registers are defined */
+    fwk_assert(register_idx < 4);
+
+    /* Enable CPA mode for non-hashed memory region */
+    rnsam->CML_PORT_AGGR_MODE_CTRL_REG[register_idx] |=
+        (UINT64_C(0x1) << (bit_pos));
+}
+
+void rnsam_configure_non_hash_region_cpag_id(
+    struct cmn_cyprus_rnsam_reg *rnsam,
+    uint8_t region_idx,
+    uint8_t cpag_id)
+{
+    uint32_t register_idx;
+    uint8_t bit_pos;
+
+    register_idx = (region_idx / CML_PORT_AGGR_MODE_CTRL_REGIONS_PER_GROUP);
+    bit_pos =
+        ((region_idx % CML_PORT_AGGR_MODE_CTRL_REGIONS_PER_GROUP) *
+         CML_PORT_AGGR_MODE_CTRL_PAG_WIDTH_PER_REGION);
+
+    /* Only 0-3 CML_PORT_AGGR_MODE_CTRL registers are defined */
+    fwk_assert(register_idx < 4);
+
+    /* Configure the CPAG ID */
+    rnsam->CML_PORT_AGGR_MODE_CTRL_REG[register_idx] |=
+        ((uint64_t)cpag_id
+         << (bit_pos + CML_PORT_AGGR_MODE_CTRL_PAG_GRPID_OFFSET));
+}
+
+void rnsam_configure_cpag_ccg_count(
+    struct cmn_cyprus_rnsam_reg *rnsam,
+    uint8_t cpag_id,
+    uint8_t ccg_count)
+{
+    uint32_t register_idx;
+
+    /* Configure the number of CCG ports in the CPAG */
+    register_idx = (cpag_id / CML_PORT_AGGR_CTRL_CPAG_PER_GROUP);
+
+    rnsam->CML_PORT_AGGR_CTRL_REG[register_idx] |= (ccg_count - 1)
+        << ((cpag_id % CML_PORT_AGGR_CTRL_CPAG_PER_GROUP) *
+            CML_PORT_AGGR_CTRL_NUM_CXG_PAG_WIDTH);
+}
+
+void rnsam_set_cpag_port_type_smp(
+    struct cmn_cyprus_rnsam_reg *rnsam,
+    uint8_t cpag_id)
+{
+    uint32_t register_idx;
+
+    /* Configure the number of CCG ports in the CPAG */
+    register_idx = (cpag_id / CML_PORT_AGGR_CTRL_CPAG_PER_GROUP);
+
+    /* Configure the port type as CML SMP */
+    rnsam->CML_PORT_AGGR_CTRL_REG[register_idx] |= 0x1
+        << (((cpag_id % CML_PORT_AGGR_CTRL_CPAG_PER_GROUP) *
+             CML_PORT_AGGR_CTRL_NUM_CXG_PAG_WIDTH) +
+            0x5u);
+}
+
+void rnsam_configure_cpag_target_id(
+    struct cmn_cyprus_rnsam_reg *rnsam,
+    uint8_t cpag_id,
+    uint8_t cpag_ccg_count,
+    uint8_t ccg_idx_in_cpag,
+    unsigned int ccg_ra_node_id)
+{
+    uint32_t register_idx;
+    uint8_t bit_pos;
+
+    register_idx = ((cpag_id * cpag_ccg_count) + ccg_idx_in_cpag) /
+        CML_PORT_AGGR_GRP_PAG_TGTID_PER_GROUP;
+
+    /* Calculate the bit position */
+    bit_pos =
+        (((cpag_id * cpag_ccg_count + ccg_idx_in_cpag) *
+          CML_PORT_AGGR_GRP_PAG_TGTID_WIDTH) %
+         CML_PORT_AGGR_GRP_PAG_TGTID_WIDTH_PER_GROUP);
+
+    /* Only 0-2 CML_PORT_AGGR_GRP registers are defined */
+    fwk_assert(register_idx < 3);
+
+    /* Configure the target node ID */
+    rnsam->CML_PORT_AGGR_GRP_REG[register_idx] |= ((uint64_t)ccg_ra_node_id)
+        << bit_pos;
+}
+
+void rnsam_configure_cpag_base_index(
+    struct cmn_cyprus_rnsam_reg *rnsam,
+    uint8_t cpag_id,
+    uint8_t cpag_base_idx)
+{
+    uint32_t register_idx;
+    uint8_t bit_pos;
+
+    /*
+     * Note: The following calculation is based on the assumption that the
+     * number of CCG ports per CPAG is the same for all the CPAGs in the mesh.
+     */
+    register_idx = (cpag_id / CML_CPAG_BASE_INDX_CPAG_PER_GROUP);
+    bit_pos =
+        ((cpag_id % CML_CPAG_BASE_INDX_CPAG_PER_GROUP) *
+         CML_CPAG_BASE_INDX_WIDTH_PER_CPAG);
+
+    fwk_assert(register_idx < 4);
+
+    /* Clear CPAG base index */
+    rnsam->CML_CPAG_BASE_INDX_GRP_REG[register_idx] &= ~(0x3F << bit_pos);
+
+    /* Configure CPAG base index */
+    rnsam->CML_CPAG_BASE_INDX_GRP_REG[register_idx] |=
+        (cpag_base_idx << bit_pos);
 }
 
 int setup_rnsam_ctx(struct cmn_cyprus_rnsam_reg *rnsam)

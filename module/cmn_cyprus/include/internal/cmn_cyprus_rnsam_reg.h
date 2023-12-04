@@ -308,4 +308,95 @@ void rnsam_enable_hier_hash_mode(
  */
 int setup_rnsam_ctx(struct cmn_cyprus_rnsam_reg *rnsam_reg);
 
+/*
+ * Enable CPA mode for the given non-hashed region.
+ *
+ * \param rnsam Pointer to the RNSAM node.
+ *      \pre The RNSAM node pointer must be valid.
+ * \param region_idx Non-hashed region index.
+ *      \pre Non-hashed region index must be valid.
+ *
+ * \return nothing.
+ */
+void rnsam_enable_non_hash_region_cpa_mode(
+    struct cmn_cyprus_rnsam_reg *rnsam,
+    uint8_t region_idx);
+
+/*
+ * Configure CPA group ID for the given non-hashed region.
+ *
+ * \param rnsam Pointer to the RNSAM node.
+ *      \pre The RNSAM node pointer must be valid.
+ * \param region_idx Non-hashed region index.
+ *      \pre Non-hashed region index must be valid.
+ * \param cpag_id CPA group ID.
+ *
+ * \return nothing.
+ */
+void rnsam_configure_non_hash_region_cpag_id(
+    struct cmn_cyprus_rnsam_reg *rnsam,
+    uint8_t region_idx,
+    uint8_t cpag_id);
+
+/*
+ * Configure the number of CCG nodes in CPA group.
+ *
+ * \param rnsam Pointer to the RNSAM node.
+ *      \pre The RNSAM node pointer must be valid.
+ * \param cpag_id CPA group ID.
+ * \param ccg_count Number of CCG nodes.
+ *
+ * \return nothing.
+ */
+void rnsam_configure_cpag_ccg_count(
+    struct cmn_cyprus_rnsam_reg *rnsam,
+    uint8_t cpag_id,
+    uint8_t ccg_count);
+
+/*
+ * Set the CPA group port type as SMP.
+ *
+ * \param rnsam Pointer to the RNSAM node.
+ *      \pre The RNSAM node pointer must be valid.
+ * \param cpag_id CPA group ID.
+ *
+ * \return nothing.
+ */
+void rnsam_set_cpag_port_type_smp(
+    struct cmn_cyprus_rnsam_reg *rnsam,
+    uint8_t cpag_id);
+
+/*
+ * Configure the target CCG RA node ID for the given CPA group.
+ *
+ * \param rnsam Pointer to the RNSAM node.
+ *      \pre The RNSAM node pointer must be valid.
+ * \param cpag_id CPA group ID.
+ * \param cpag_ccg_count Number of CCG nodes in the CPA group.
+ * \param ccg_idx_in_cpag Index of the given CCG node in the CPA group.
+ * \param ccg_ra_node_id Target CCG RA node id.
+ *
+ * \return nothing.
+ */
+void rnsam_configure_cpag_target_id(
+    struct cmn_cyprus_rnsam_reg *rnsam,
+    uint8_t cpag_id,
+    uint8_t cpag_ccg_count,
+    uint8_t ccg_idx_in_cpag,
+    unsigned int ccg_ra_node_id);
+
+/*
+ * Configure the base index for the given CPA group.
+ *
+ * \param rnsam Pointer to the RNSAM node.
+ *      \pre The RNSAM node pointer must be valid.
+ * \param cpag_id CPA group ID.
+ * \param base_index Base index.
+ *
+ * \return nothing.
+ */
+void rnsam_configure_cpag_base_index(
+    struct cmn_cyprus_rnsam_reg *rnsam,
+    uint8_t cpag_id,
+    uint8_t base_index);
 #endif /* CMN_CYPRUS_RNSAM_REG_INTERNAL_H */

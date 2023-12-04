@@ -9,6 +9,7 @@
  */
 
 #include <internal/cmn_cyprus_ctx.h>
+#include <internal/cmn_cyprus_node_info_reg.h>
 #include <internal/cmn_cyprus_reg.h>
 #include <internal/cmn_cyprus_rnsam_reg.h>
 
@@ -514,6 +515,68 @@ static struct interface_cmn_memmap_rnsam_api memmap_rnsam_api = {
     .map_io_region = map_io_region,
 };
 
+static int program_rnsam_cpa(const struct mod_cmn_cyprus_cml_config *cml_config)
+{
+    uint8_t ccg_idx;
+    uint8_t cpag_base_idx;
+    uint8_t region_idx;
+    unsigned int rnsam_idx;
+    unsigned int ccg_ra_node_id;
+    unsigned int ccg_ra_ldid;
+    const struct mod_cmn_cyprus_cpag_config *cpag_config;
+    struct cmn_cyprus_rnsam_reg *rnsam;
+    struct ccg_ra_info *ccg_ra_info_table;
+    struct cmn_cyprus_ccg_ra_reg *ccg_ra;
+
+    cpag_config = &cml_config->cpag_config;
+    ccg_ra_info_table = shared_ctx->ccg_ra_info_table;
+
+    if ((cpag_config == NULL) || (cpag_config->ccg_count == 0)) {
+        return FWK_E_DATA;
+    }
+
+    /* Region index is the recently configured non-hashed region in the RNSAM */
+    region_idx = (shared_ctx->io_region_count - 1);
+
+    for (rnsam_idx = 0; rnsam_idx < shared_ctx->rnsam_count; rnsam_idx++) {
+        rnsam = shared_ctx->rnsam_table[rnsam_idx];
+
+        /* Enable CPA mode for remote region */
+        rnsam_enable_non_hash_region_cpa_mode(rnsam, region_idx);
+
+        /* Configure CPAG ID*/
+        rnsam_configure_non_hash_region_cpag_id(
+            rnsam, region_idx, cpag_config->cpag_id);
+
+        /* Configure number of CCG ports in CPAG */
+        rnsam_configure_cpag_ccg_count(
+            rnsam, cpag_config->cpag_id, cpag_config->ccg_count);
+
+        /* Configure port type as CML SMP */
+        rnsam_set_cpag_port_type_smp(rnsam, cpag_config->cpag_id);
+
+        /* Configure target CCG RA node IDs */
+        for (ccg_idx = 0; ccg_idx < cpag_config->ccg_count; ccg_idx++) {
+            ccg_ra_ldid = cml_config->ccg_ldid[ccg_idx];
+            ccg_ra = ccg_ra_info_table[ccg_ra_ldid].ccg_ra;
+            ccg_ra_node_id = node_info_get_id(ccg_ra->CCG_RA_NODE_INFO);
+
+            rnsam_configure_cpag_target_id(
+                rnsam,
+                cpag_config->cpag_id,
+                cpag_config->ccg_count,
+                ccg_idx,
+                ccg_ra_node_id);
+        }
+
+        cpag_base_idx = cpag_config->cpag_id * cpag_config->ccg_count;
+        rnsam_configure_cpag_base_index(
+            rnsam, cpag_config->cpag_id, cpag_base_idx);
+    }
+
+    return FWK_SUCCESS;
+}
+
 static int program_rnsam_remote_regions(void)
 {
     int status;
@@ -543,6 +606,13 @@ static int program_rnsam_remote_regions(void)
             status = program_rnsam_region(&region->region_mmap);
             if (status != FWK_SUCCESS) {
                 return status;
+            }
+
+            if (cml_config->enable_cpa_mode) {
+                status = program_rnsam_cpa(cml_config);
+                if (status != FWK_SUCCESS) {
+                    return status;
+                }
             }
         }
     }
