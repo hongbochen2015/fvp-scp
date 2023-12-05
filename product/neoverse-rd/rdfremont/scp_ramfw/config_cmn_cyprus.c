@@ -30,8 +30,62 @@
 #elif (PLATFORM_VARIANT == 1)
 #    define MMAP_TABLE_COUNT 13
 #    define SNF_TABLE_COUNT  8
+#elif (PLATFORM_VARIANT == 2)
+#    define MMAP_TABLE_COUNT 13
+#    define SNF_TABLE_COUNT  32
 #endif
 
+#if (PLATFORM_VARIANT == 2)
+static const unsigned int snf_table[SNF_TABLE_COUNT] = {
+    MEM_CNTRL0_ID, /* Maps to HN-S logical node 0  */
+    MEM_CNTRL0_ID, /* Maps to HN-S logical node 1  */
+    MEM_CNTRL0_ID, /* Maps to HN-S logical node 2  */
+    MEM_CNTRL0_ID, /* Maps to HN-S logical node 3  */
+    MEM_CNTRL0_ID, /* Maps to HN-S logical node 4  */
+    MEM_CNTRL0_ID, /* Maps to HN-S logical node 5  */
+    MEM_CNTRL0_ID, /* Maps to HN-S logical node 6  */
+    MEM_CNTRL0_ID, /* Maps to HN-S logical node 7  */
+    MEM_CNTRL1_ID, /* Maps to HN-S logical node 8  */
+    MEM_CNTRL1_ID, /* Maps to HN-S logical node 9  */
+    MEM_CNTRL1_ID, /* Maps to HN-S logical node 10  */
+    MEM_CNTRL1_ID, /* Maps to HN-S logical node 11  */
+    MEM_CNTRL1_ID, /* Maps to HN-S logical node 12  */
+    MEM_CNTRL1_ID, /* Maps to HN-S logical node 13  */
+    MEM_CNTRL1_ID, /* Maps to HN-S logical node 14  */
+    MEM_CNTRL1_ID, /* Maps to HN-S logical node 15  */
+    MEM_CNTRL2_ID, /* Maps to HN-S logical node 16  */
+    MEM_CNTRL2_ID, /* Maps to HN-S logical node 17  */
+    MEM_CNTRL2_ID, /* Maps to HN-S logical node 18  */
+    MEM_CNTRL2_ID, /* Maps to HN-S logical node 19  */
+    MEM_CNTRL2_ID, /* Maps to HN-S logical node 20  */
+    MEM_CNTRL2_ID, /* Maps to HN-S logical node 21  */
+    MEM_CNTRL2_ID, /* Maps to HN-S logical node 22  */
+    MEM_CNTRL2_ID, /* Maps to HN-S logical node 23  */
+    MEM_CNTRL3_ID, /* Maps to HN-S logical node 24  */
+    MEM_CNTRL3_ID, /* Maps to HN-S logical node 25  */
+    MEM_CNTRL3_ID, /* Maps to HN-S logical node 26  */
+    MEM_CNTRL3_ID, /* Maps to HN-S logical node 27  */
+    MEM_CNTRL3_ID, /* Maps to HN-S logical node 28  */
+    MEM_CNTRL3_ID, /* Maps to HN-S logical node 29  */
+    MEM_CNTRL3_ID, /* Maps to HN-S logical node 30  */
+    MEM_CNTRL3_ID, /* Maps to HN-S logical node 31  */
+};
+
+enum rdfremontcfg2_cmn_cyprus_ccg_port {
+    CCG_PORT_0,
+    CCG_PORT_1,
+    CCG_PORT_2,
+    CCG_PORT_3,
+    CCG_PORT_4,
+    CCG_PORT_5,
+    CCG_PORT_6,
+    CCG_PORT_7,
+    CCG_PORT_8,
+    CCG_PORT_9,
+    CCG_PER_CHIP,
+};
+
+#else
 static const unsigned int snf_table[SNF_TABLE_COUNT] = {
     MEM_CNTRL0_ID, /* Maps to HN-F logical node 0  */
     MEM_CNTRL0_ID, /* Maps to HN-F logical node 1  */
@@ -68,6 +122,7 @@ static const unsigned int snf_table[SNF_TABLE_COUNT] = {
     MEM_CNTRL7_ID, /* Maps to HN-F logical node 31  */
 #endif
 };
+#endif
 
 static const struct mod_cmn_cyprus_mem_region_map mmap[MMAP_TABLE_COUNT] = {
     {
@@ -99,7 +154,7 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[MMAP_TABLE_COUNT] = {
         .base = UINT64_C(0x0008000000),
         .size = UINT64_C(128) * FWK_MIB,
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
-#if (PLATFORM_VARIANT == 0)
+#if (PLATFORM_VARIANT == 0 || PLATFORM_VARIANT == 2)
 	.node_id = NODE_ID_HNT1,
 #else
         .node_id = NODE_ID_HNT0,
@@ -249,30 +304,413 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[MMAP_TABLE_COUNT] = {
     },
 };
 
+#if (PLATFORM_VARIANT == 2)
+//clang-format off
+/* Multichip related configuration data */
+/*
+ * Cross chip CCG connections between the chips:
+ *
+ *  +----------------------------------+             +-------------------------------+
+ *  |                                  |             |                               |
+ *  |                              CCG6+-------------+CCG6                           |
+ *  |                                  |             |                           CCG4|
+ *  |CCG4                          CCG7+-------------+CCG7                           |
+ *  |             CHIP 0               |             |             CHIP 2            |
+ *  |                              CCG8+----+  +-----+CCG8                       CCG5|
+ *  |CCG5                              |    |  |     |                               |
+ *  |                              CCG9+-+  |  |  +--+CCG9                           |
+ *  |                                  | |  |  |  |  |                               |
+ *  |   CCG0    CCG1    CCG2    CCG3   | |  |  |  |  |   CCG0   CCG1   CCG2   CCG3   |
+ *  +----+-------+-------+-------+-----+ |  |  |  |  +-----+------+------+------+----+
+ *       |       |       |       |       |  |  |  |        |      |      |      |
+ *       |       |       |       |       |  |  |  |        |      |      |      |
+ *  +----+-------+-------+-------+-----+ |  |  |  |  +-----+------+------+------+----+
+ *  |   CCG3    CCG2    CCG1    CCG0   | |  |  |  |  |    CCG3  CCG2   CCG1    CCG0  |
+ *  |                                  | |  |  |  |  |                               |
+ *  |                              CCG4+-|--|--+  |  |                               |
+ *  |                                  | |  |     |  |                               |
+ *  |                              CCG5+-|--|-----+  |                               |
+ *  |                                  | |  |        |                               |
+ *  |CCG8                              | |  +--------+CCG4                       CCG8|
+ *  |             CHIP 1               | |           |             CHIP 3            |
+ *  |                                  | +-----------+CCG5                           |
+ *  |CCG9                              |             |                           CCG9|
+ *  |                              CCG6+-------------+CCG6                           |
+ *  |                                  |             |                               |
+ *  |                              CCG7+-------------+CCG7                           |
+ *  |                                  |             |                               |
+ *  +----------------------------------+             +-------------------------------+
+ */
+//clang-format off
+
+#define CML_CPA_MODE true
+#define CCG_PER_CPAG 2
+
+#define CCG_LDID_LIST(ccg_port_x, ccg_port_y) \
+            ((unsigned int[CCG_PER_CPAG]) {ccg_port_x, ccg_port_y})
+
+#define GET_UNIQUE_RAID(chip_id, ccg_port) \
+            ((CCG_PER_CHIP * chip_id) + ccg_port)
+
+#define CCG_HAID_LIST(chip_id, ccg_port_x, ccg_port_y) \
+            ((unsigned int[CCG_PER_CPAG]) { GET_UNIQUE_RAID(chip_id, ccg_port_x), GET_UNIQUE_RAID(chip_id, ccg_port_y)})
+
+#define REMOTE_HASHED_REGION(region1_start, region1_size, region2_start, region2_size, start_pos, end_pos) \
+{ \
+        .base = UINT64_C(region1_start), \
+        .size = region1_size, \
+        .sec_region_base = UINT64_C(region2_start), \
+        .sec_region_size = region2_size, \
+        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_REMOTE_HASHED, \
+        .hns_pos_start = start_pos, \
+        .hns_pos_end = end_pos, \
+}
+
+#define MESH_START {0, 0, 0}
+
+#define MESH_END {MESH_SIZE_X - 1, MESH_SIZE_Y - 1, 1}
+
+static const struct mod_cmn_cyprus_cml_config chip0_cml_config[PLATFORM_CHIP_COUNT - 1] = {
+    {
+        /* Chip 0 to Chip 1 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_0, CCG_PORT_1),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_0, CCG_PORT_1),
+        .remote_mmap_table = {
+            {
+                .region_mmap = REMOTE_HASHED_REGION(0x1000000000, 0x1000000000, 0x100000000000, 0x100000000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_3, CCG_PORT_2),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_1,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = CML_CPA_MODE,
+        .cpag_config = {
+            .cpag_id = 0,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+    {
+        /* Chip 0 to Chip 2 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_6, CCG_PORT_7),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_6, CCG_PORT_7),
+        .remote_mmap_table = {
+            {
+                .region_mmap = REMOTE_HASHED_REGION(0x2000000000, 0x1000000000, 0x200000000000, 0x100000000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_6, CCG_PORT_7),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_2,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = CML_CPA_MODE,
+        .cpag_config = {
+            .cpag_id = 1,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+    {
+        /* Chip 0 to Chip 3 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_8, CCG_PORT_9),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_8, CCG_PORT_9),
+        .remote_mmap_table = {
+            {
+                .region_mmap = REMOTE_HASHED_REGION(0x3000000000, 0x1000000000, 0x300000000000, 0x100000000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_4, CCG_PORT_5),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_3,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = CML_CPA_MODE,
+        .cpag_config = {
+            .cpag_id = 2,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+};
+
+static const struct mod_cmn_cyprus_cml_config chip1_cml_config[PLATFORM_CHIP_COUNT - 1] = {
+    {
+        /* Chip 1 to Chip 0 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_3, CCG_PORT_2),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_3, CCG_PORT_2),
+        .remote_mmap_table = {
+            {
+                .region_mmap = REMOTE_HASHED_REGION(0x0, 0x1000000000, 0x8080000000, 0x100000000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_0, CCG_PORT_1),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_0,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = CML_CPA_MODE,
+        .cpag_config = {
+            .cpag_id = 0,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+    {
+        /* Chip 1 to Chip 2 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_4, CCG_PORT_5),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_4, CCG_PORT_5),
+        .remote_mmap_table = {
+            {
+                .region_mmap = REMOTE_HASHED_REGION(0x2000000000, 0x1000000000, 0x200000000000, 0x100000000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_8, CCG_PORT_9),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_2,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = CML_CPA_MODE,
+        .cpag_config = {
+            .cpag_id = 1,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+    {
+        /* Chip 1 to Chip 3 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_6, CCG_PORT_7),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_6, CCG_PORT_7),
+        .remote_mmap_table = {
+            {
+                .region_mmap = REMOTE_HASHED_REGION(0x3000000000, 0x1000000000, 0x300000000000, 0x100000000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_6, CCG_PORT_7),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_3,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = CML_CPA_MODE,
+        .cpag_config = {
+            .cpag_id = 2,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+};
+
+static const struct mod_cmn_cyprus_cml_config chip2_cml_config[PLATFORM_CHIP_COUNT - 1] = {
+    {
+        /* Chip 2 to Chip 0 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_6, CCG_PORT_7),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_6, CCG_PORT_7),
+        .remote_mmap_table = {
+            {
+                .region_mmap = REMOTE_HASHED_REGION(0x0, 0x1000000000, 0x8080000000, 0x100000000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_6, CCG_PORT_7),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_0,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = CML_CPA_MODE,
+        .cpag_config = {
+            .cpag_id = 0,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+    {
+        /* Chip 2 to Chip 1 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_8, CCG_PORT_9),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_8, CCG_PORT_9),
+        .remote_mmap_table = {
+            {
+                .region_mmap = REMOTE_HASHED_REGION(0x1000000000, 0x1000000000, 0x100000000000, 0x100000000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_4, CCG_PORT_5),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_1,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = CML_CPA_MODE,
+        .cpag_config = {
+            .cpag_id = 1,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+    {
+        /* Chip 2 to Chip 3 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_0, CCG_PORT_1),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_0, CCG_PORT_1),
+        .remote_mmap_table = {
+            {
+                .region_mmap = REMOTE_HASHED_REGION(0x3000000000, 0x1000000000, 0x300000000000, 0x100000000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_3, CCG_PORT_2),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_3,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = CML_CPA_MODE,
+        .cpag_config = {
+            .cpag_id = 2,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+};
+
+static const struct mod_cmn_cyprus_cml_config chip3_cml_config[PLATFORM_CHIP_COUNT - 1] = {
+    {
+        /* Chip 3 to Chip 0 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_4, CCG_PORT_5),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_4, CCG_PORT_5),
+        .remote_mmap_table = {
+            {
+                .region_mmap = REMOTE_HASHED_REGION(0x0, 0x1000000000, 0x8080000000, 0x100000000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_8, CCG_PORT_9),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_0,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = CML_CPA_MODE,
+        .cpag_config = {
+            .cpag_id = 0,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+    {
+        /* Chip 3 to Chip 1 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_6, CCG_PORT_7),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_6, CCG_PORT_7),
+        .remote_mmap_table = {
+            {
+                .region_mmap = REMOTE_HASHED_REGION(0x1000000000, 0x1000000000, 0x100000000000, 0x100000000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_6, CCG_PORT_7),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_1,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = CML_CPA_MODE,
+        .cpag_config = {
+            .cpag_id = 1,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+    {
+        /* Chip 3 to Chip 2 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_3, CCG_PORT_2),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_3, CCG_PORT_2),
+        .remote_mmap_table = {
+            {
+                .region_mmap = REMOTE_HASHED_REGION(0x2000000000, 0x1000000000, 0x200000000000, 0x100000000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_0, CCG_PORT_1),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_2,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = CML_CPA_MODE,
+        .cpag_config = {
+            .cpag_id = 2,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+};
+#endif
+
 static struct mod_cmn_cyprus_config cmn_config_table[PLATFORM_CHIP_COUNT] = {
     [PLATFORM_CHIP_0] = {
         .periphbase = SCP_CMN_BASE,
         .mesh_size_x = MESH_SIZE_X,
         .mesh_size_y = MESH_SIZE_Y,
-        .mmap_table = mmap,
-        .mmap_count = FWK_ARRAY_SIZE(mmap),
-        .hns_cal_mode = true,
         .hnf_sam_config = {
             .snf_table = snf_table,
-            .snf_count = FWK_ARRAY_SIZE(snf_table),
+            .snf_count = SNF_TABLE_COUNT,
             .hnf_sam_mode = MOD_CMN_CYPRUS_HNF_SAM_MODE_DIRECT_MAPPING,
         },
         .rnsam_scg_config = {
             .scg_hashing_mode = MOD_CMN_CYPRUS_RNSAM_SCG_POWER_OF_TWO_HASHING,
         },
+        .hns_cal_mode = true,
+        .mmap_table = mmap,
+        .mmap_count = MMAP_TABLE_COUNT,
+        .chip_addr_space = UINT64_C(64) * FWK_GIB,
+#if (PLATFORM_VARIANT == 2)
+        .cml_config_table = chip0_cml_config,
+        .cml_table_count =
+            FWK_ARRAY_SIZE(chip0_cml_config),
+        .cml_poll_timeout_us = UINT32_C(100),
+        .enable_lcn = true,
+#endif
     },
+#if (PLATFORM_VARIANT == 2)
+    [PLATFORM_CHIP_1] = {
+        .periphbase = SCP_CMN_BASE,
+        .mesh_size_x = MESH_SIZE_X,
+        .mesh_size_y = MESH_SIZE_Y,
+        .hnf_sam_config = {
+            .snf_table = snf_table,
+            .snf_count = SNF_TABLE_COUNT,
+            .hnf_sam_mode = MOD_CMN_CYPRUS_HNF_SAM_MODE_DIRECT_MAPPING,
+        },
+        .rnsam_scg_config = {
+            .scg_hashing_mode = MOD_CMN_CYPRUS_RNSAM_SCG_POWER_OF_TWO_HASHING,
+        },
+        .mmap_table = mmap,
+        .mmap_count = MMAP_TABLE_COUNT,
+        .chip_addr_space = UINT64_C(64) * FWK_GIB,
+        .cml_config_table = chip1_cml_config,
+        .cml_table_count =
+            FWK_ARRAY_SIZE(chip1_cml_config),
+        .hns_cal_mode = true,
+        .cml_poll_timeout_us = UINT32_C(100),
+        .enable_lcn = true,
+    },
+    [PLATFORM_CHIP_2] = {
+        .periphbase = SCP_CMN_BASE,
+        .mesh_size_x = MESH_SIZE_X,
+        .mesh_size_y = MESH_SIZE_Y,
+        .hnf_sam_config = {
+            .snf_table = snf_table,
+            .snf_count = SNF_TABLE_COUNT,
+            .hnf_sam_mode = MOD_CMN_CYPRUS_HNF_SAM_MODE_DIRECT_MAPPING,
+        },
+        .rnsam_scg_config = {
+            .scg_hashing_mode = MOD_CMN_CYPRUS_RNSAM_SCG_POWER_OF_TWO_HASHING,
+        },
+        .mmap_table = mmap,
+        .mmap_count = MMAP_TABLE_COUNT,
+        .chip_addr_space = UINT64_C(64) * FWK_GIB,
+        .cml_config_table = chip2_cml_config,
+        .cml_table_count =
+            FWK_ARRAY_SIZE(chip2_cml_config),
+        .hns_cal_mode = true,
+        .cml_poll_timeout_us = UINT32_C(100),
+        .enable_lcn = true,
+    },
+    [PLATFORM_CHIP_3] = {
+        .periphbase = SCP_CMN_BASE,
+        .mesh_size_x = MESH_SIZE_X,
+        .mesh_size_y = MESH_SIZE_Y,
+        .hnf_sam_config = {
+            .snf_table = snf_table,
+            .snf_count = SNF_TABLE_COUNT,
+            .hnf_sam_mode = MOD_CMN_CYPRUS_HNF_SAM_MODE_DIRECT_MAPPING,
+        },
+        .rnsam_scg_config = {
+            .scg_hashing_mode = MOD_CMN_CYPRUS_RNSAM_SCG_POWER_OF_TWO_HASHING,
+        },
+        .mmap_table = mmap,
+        .mmap_count = MMAP_TABLE_COUNT,
+        .chip_addr_space = UINT64_C(64) * FWK_GIB,
+        .cml_config_table = chip3_cml_config,
+        .cml_table_count =
+            FWK_ARRAY_SIZE(chip3_cml_config),
+        .hns_cal_mode = true,
+        .cml_poll_timeout_us = UINT32_C(100),
+        .enable_lcn = true,
+    },
+#endif
 };
 
-static struct mod_cmn_cyprus_config_table cmn_config_data = {
+struct mod_cmn_cyprus_config_table cmn_config = {
     .chip_config_data = cmn_config_table,
     .chip_count = PLATFORM_CHIP_COUNT,
 };
 
 const struct fwk_module_config config_cmn_cyprus = {
-    .data = (void *)&cmn_config_data,
+    .data = (void *)&cmn_config,
 };

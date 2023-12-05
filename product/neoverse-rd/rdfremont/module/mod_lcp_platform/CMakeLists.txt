@@ -10,6 +10,7 @@ add_library(${SCP_MODULE_TARGET} SCP_MODULE)
 # SCP_PLATFORM_VARIANT value for supported RD-Fremont platform variants:
 # - '0' for RD-Fremont platform
 # - '1' for RD-Fremont-Cfg1 platform
+# - '2' for RD-Fremont-Cfg2 platform
 
 if (SCP_PLATFORM_VARIANT STREQUAL "0")
      target_compile_definitions(${SCP_MODULE_TARGET}
@@ -17,10 +18,14 @@ if (SCP_PLATFORM_VARIANT STREQUAL "0")
 elseif (SCP_PLATFORM_VARIANT STREQUAL "1")
       target_compile_definitions(${SCP_MODULE_TARGET}
                                  PUBLIC -DPLATFORM_VARIANT=1)
+elseif (SCP_PLATFORM_VARIANT STREQUAL "2")
+      target_compile_definitions(${SCP_MODULE_TARGET}
+                                 PUBLIC -DPLATFORM_VARIANT=2)
 else()
       message(FATAL_ERROR "Please set SCP_PLATFORM_VARIANT to \n"
                                 "'0' for RD-Fremont\n"
-                                "'1' for RD-Fremont-Cfg1\n")
+                                "'1' for RD-Fremont-Cfg1\n"
+                                "'2' for RD-Fremont-Cfg2\n")
 endif()
 
 target_sources(${SCP_MODULE_TARGET}
