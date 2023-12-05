@@ -67,6 +67,37 @@
 
 #define IOVB_NODE_ID0 NODE_ID_HNP0
 
+#elif (PLATFORM_VARIANT == 2)
+#define MEM_CNTRL0_ID 0x40
+#define MEM_CNTRL1_ID 0x80
+#define MEM_CNTRL2_ID 0xC0
+#define MEM_CNTRL3_ID 0x100
+#define MEM_CNTRL4_ID 0x68
+#define MEM_CNTRL5_ID 0xA8
+#define MEM_CNTRL6_ID 0xE8
+#define MEM_CNTRL7_ID 0x128
+
+#define NODE_ID_HND  0x12C
+
+#define NODE_ID_HNT0 0x4
+#define NODE_ID_HNT1 0x104
+#define NODE_ID_HNT2 0x2c
+
+#define NODE_ID_HNP0 0x144
+#define NODE_ID_HNP1 0x14C
+#define NODE_ID_HNP2 0x154
+#define NODE_ID_HNP3 0x15C
+#define NODE_ID_HNP4 0x164
+#define NODE_ID_HNP5 0x16C
+
+#define NODE_ID_SBSX 0xAC
+
+#define NODE_ID_NON_PCIE_IO_MACRO NODE_ID_HNP4
+
+#define MESH_SIZE_X 7
+#define MESH_SIZE_Y 6
+
+#define IOVB_NODE_ID0 NODE_ID_HNP0
 #endif
 
 #endif /* CMN_NODE_ID */
