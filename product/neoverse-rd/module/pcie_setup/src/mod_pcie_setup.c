@@ -299,6 +299,7 @@ static int discover_and_configure_pcie_device(
     struct mod_pcie_setup_resource_info *res_info;
     struct pcie_discovery_rw_api pcie_rw_api;
     struct pcie_mmap_size mmap_size = { 0 };
+    uint64_t ecam_adjusted_address;
     uint8_t region;
     int status;
 
@@ -322,9 +323,14 @@ static int discover_and_configure_pcie_device(
     pcie_rw_api.read32 = remapper_rw_api->read32;
     pcie_rw_api.write32 = remapper_rw_api->write32;
 
+    ecam_adjusted_address = res_info->mmap.ecam.start;
+
+    if (res_info->mmap.ecam.start < res_info->translation) {
+        ecam_adjusted_address += res_info->translation;
+    }
     pcie_discovery_api = pcie_setup_context.pcie_discovery_api;
     pcie_discovery_api->calculate_resource(
-        res_info->mmap.ecam.start + res_info->translation,
+        ecam_adjusted_address,
         &mmap_size,
         res_info->mmap.bus.start,
         &pcie_rw_api);
@@ -425,6 +431,10 @@ static int configure_pcie_endpoint(
             ecam_size += ep_mmap->ecam.size;
             mmiol_size += ep_mmap->mmiol.size;
             mmioh_size += ep_mmap->mmioh.size;
+            ep_mmap->interrupt_id = res_info->ep_interrupt_ids[index];
+            block_mmap->segment = pcie_setup_context.system_info->chip_id;
+            block_mmap->translation = res_info->translation;
+            block_mmap->smmu_base = config->smmu_base;
         }
     }
 
@@ -465,6 +475,7 @@ static int configure_pcie_ecam_mmio_space(
     unsigned int element)
 {
     struct mod_pcie_setup_block_mmap *block_mmap;
+    unsigned int chip_id;
     int status = FWK_SUCCESS;
 
     FWK_LOG_INFO(MOD_NAME "Configuring PCIe: %d", element);
@@ -472,6 +483,9 @@ static int configure_pcie_ecam_mmio_space(
     if (block_mmap == NULL) {
         return FWK_E_NOMEM;
     }
+    chip_id = pcie_setup_context.system_info->chip_id;
+    block_mmap->id =
+        config->block_id + (chip_id * pcie_setup_context.block_count);
     status = configure_pcie_endpoint(config, block_mmap);
     fwk_mm_free(block_mmap);
 
