@@ -521,6 +521,11 @@ static int configure_pcie_endpoint(
             ecam_size += ep_mmap->ecam.size;
             mmiol_size += ep_mmap->mmiol.size;
             mmioh_size += ep_mmap->mmioh.size;
+            ep_mmap->interrupt_id = res_info->ep_interrupt_ids[index];
+            block_mmap->segment = pcie_setup_context.system_info->chip_id;
+            block_mmap->translation = pcie_setup_context.system_info->chip_id *
+                res_info->chip_address_space;
+            block_mmap->smmu_base = config->smmu_base;
         }
     }
 
@@ -569,6 +574,7 @@ static int configure_pcie_ecam_mmio_space(
         if (block_mmap == NULL) {
             return FWK_E_NOMEM;
         }
+        block_mmap->id = config->block_id;
         status = configure_pcie_endpoint(config, block_mmap);
         fwk_mm_free(block_mmap);
     } else {

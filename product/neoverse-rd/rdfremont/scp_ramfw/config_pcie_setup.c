@@ -78,7 +78,14 @@
             .source_id = FWK_ID_MODULE_INIT( \
                     FWK_MODULE_IDX_SCP_PLATFORM), \
         }, \
-        .ep_count = NUMBER_OF_ENDPOINTS \
+        .ep_count = NUMBER_OF_ENDPOINTS, \
+        .ep_interrupt_ids = ((uint64_t [NUMBER_OF_ENDPOINTS]) { \
+                0, \
+                0x10000, \
+                0x20000, \
+                0x30000, \
+                0x40000, \
+        }), \
     }
 
 #define IO_MACRO_EP_CONFIG(x1_en, x20_en, x21_en, x4_en, x8_en) \
@@ -109,6 +116,7 @@
             .cmn_node_id = IOVB_NODE_ID##idx, \
             .nci_source_node_id = ASNI_CMN, \
             .block_id = idx, \
+            .smmu_base = TCU_REG_BASE(idx), \
             .sds_struct_id = SDS_PCIE_MMAP, \
             .ep_config = \
                 IO_MACRO_EP_CONFIG(x1_en, x20_en, x21_en, x4_en, x8_en) }) \

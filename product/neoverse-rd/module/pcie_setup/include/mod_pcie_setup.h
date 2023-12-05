@@ -45,12 +45,17 @@ struct mod_pcie_setup_mmap {
     struct mod_pcie_setup_carveout mmiol;
     struct mod_pcie_setup_carveout mmioh;
     struct mod_pcie_setup_carveout bus;
+    uint64_t interrupt_id;
 };
 
 /*!
  * \brief Placeholder to put ECAM, MMIOL, MMIOH and Bus number info for each RP.
  */
 struct mod_pcie_setup_block_mmap {
+    uint64_t id;
+    uint64_t segment;
+    uint64_t translation;
+    uint64_t smmu_base;
     uint64_t ep_count;
     struct mod_pcie_setup_mmap ep[];
 };
@@ -107,6 +112,8 @@ struct mod_pcie_setup_config {
     uint8_t block_id;
     /*! Identifier of the SDS structure to place PCIE mmap info. */
     uint32_t sds_struct_id;
+    /*! SMMU base address for the block. */
+    uint64_t smmu_base;
     /*! End point config for RPs */
     struct mod_pcie_setup_ep_config *ep_config;
 };
@@ -153,6 +160,8 @@ struct mod_pcie_setup_resource_info {
     struct mod_pcie_setup_platform_notification plat_notification;
     /*! Structure ID for PCIe configuration info in SDS table. */
     uint32_t sds_struct_id;
+    /*! List of the interrupt IDs for the end points. */
+    uint64_t *ep_interrupt_ids;
 };
 
 #endif /* MOD_PCIE_SETUP_H */
