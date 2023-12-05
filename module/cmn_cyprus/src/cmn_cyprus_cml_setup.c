@@ -55,6 +55,8 @@ struct cml_link_info {
 
 static void program_ra_sam(
     struct cmn_cyprus_ccg_ra_reg *ccg_ra,
+    uint8_t ccg_idx,
+    uint8_t cpag_ccg_count,
     const struct mod_cmn_cyprus_remote_region *remote_mmap_table)
 {
     uint8_t region_idx;
@@ -73,7 +75,7 @@ static void program_ra_sam(
             MOD_NAME "  [0x%llx - 0x%llx] --> HAID:%u",
             region->region_mmap.base,
             (region->region_mmap.base + region->region_mmap.size - 1),
-            region->target_haid);
+            region->target_haid[ccg_idx]);
 
         ccg_ra_configure_region(
             ccg_ra,
@@ -81,7 +83,8 @@ static void program_ra_sam(
             region->region_mmap.base,
             region->region_mmap.size);
 
-        ccg_ra_configure_target_haid(ccg_ra, region_idx, region->target_haid);
+        ccg_ra_configure_target_haid(
+            ccg_ra, region_idx, region->target_haid[ccg_idx]);
 
         ccg_ra_set_region_valid(ccg_ra, region_idx);
     }
@@ -201,7 +204,10 @@ static void program_ccg_ha_raid_to_ldid_lut(
 
 static void program_hns_ldid_to_rn_nodeid(
     unsigned int ccg_ha_nodeid,
-    uint8_t remote_chip_id)
+    uint8_t remote_chip_id,
+    bool enable_cpa,
+    uint8_t ccg_idx,
+    const struct mod_cmn_cyprus_cpag_config *cpag_config)
 {
     unsigned int ldid;
     uint8_t rn_idx;
@@ -241,6 +247,20 @@ static void program_hns_ldid_to_rn_nodeid(
 
             /* Set the request node as remote */
             hns_set_rn_node_remote(hns, ldid);
+
+            if (enable_cpa) {
+                /* Enable CPA mode */
+                hns_enable_rn_cpa(hns, ldid);
+                /* Configure CPAG ID */
+                hns_configure_rn_cpag_id(hns, ldid, cpag_config->cpag_id);
+
+                hns_configure_rn_cpag_node_id(
+                    hns,
+                    cpag_config->cpag_id,
+                    cpag_config->ccg_count,
+                    ccg_idx,
+                    ccg_ha_nodeid);
+            }
         }
         rn_idx++;
         ldid++;
@@ -651,6 +671,8 @@ int cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
 {
     int status;
     uint8_t idx;
+    uint8_t ccg_idx;
+    unsigned int ccg_ldid;
     const struct mod_cmn_cyprus_cml_config *cml_config;
     struct ccg_ra_info *ccg_ra_info_table;
     struct ccg_ha_info *ccg_ha_info_table;
@@ -658,6 +680,7 @@ int cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
     struct cmn_cyprus_ccg_ra_reg *ccg_ra;
     struct cmn_cyprus_ccg_ha_reg *ccg_ha;
     struct cmn_cyprus_ccla_reg *ccla;
+    const struct mod_cmn_cyprus_cpag_config *cpag_config;
 
     if (ctx == NULL) {
         return FWK_E_PARAM;
@@ -673,62 +696,80 @@ int cmn_cyprus_setup_cml(struct cmn_cyprus_ctx *ctx)
     /* Iterate through each CML configuration */
     for (idx = 0; idx < shared_ctx->config->cml_table_count; idx++) {
         cml_config = &shared_ctx->config->cml_config_table[idx];
+        cpag_config = &cml_config->cpag_config;
 
-        ccg_ra = ccg_ra_info_table[cml_config->ccg_ldid].ccg_ra;
+        ccg_idx = 0;
 
-        /* Program the RA SAM */
-        program_ra_sam(ccg_ra, cml_config->remote_mmap_table);
+        do {
+            ccg_ldid = cml_config->ccg_ldid[ccg_idx];
+            ccg_ra = ccg_ra_info_table[ccg_ldid].ccg_ra;
 
-        ccg_ha =
-            ccg_ha_info_table[cml_config->ccg_ldid].ccg_ha;
+            /* Program the RA SAM */
+            program_ra_sam(
+                ccg_ra,
+                ccg_idx,
+                cpag_config->ccg_count,
+                cml_config->remote_mmap_table);
 
-         /* Assign LinkIDs to remote CML protocol links */
-        program_agentid_to_linkid(ccg_ra, ccg_ha);
+            ccg_ha = ccg_ha_info_table[ccg_ldid].ccg_ha;
 
-        ccg_ha_configure_haid(ccg_ha, cml_config->haid);
+            /* Assign LinkIDs to remote CML protocol links */
+            program_agentid_to_linkid(ccg_ra, ccg_ha);
 
-        /* Assign expanded RAID to local request agents */
-        program_ccg_ra_ldid_to_raid_lut(ccg_ra);
+            ccg_ha_configure_haid(ccg_ha, cml_config->haid[ccg_idx]);
 
-        /* Assign LDIDs for remote request agents */
-        program_ccg_ha_raid_to_ldid_lut(ccg_ha);
+            /* Assign expanded RAID to local request agents */
+            program_ccg_ra_ldid_to_raid_lut(ccg_ra);
 
-        /* Configure CCG HA node id in place of remote caching agents in HN-S */
-        program_hns_ldid_to_rn_nodeid(
-            node_info_get_id(ccg_ha->CCG_HA_NODE_INFO),
-            cml_config->remote_chip_id);
+            /* Assign LDIDs for remote request agents */
+            program_ccg_ha_raid_to_ldid_lut(ccg_ha);
 
-        /* Enable SMP mode */
-        if (cml_config->enable_smp_mode) {
-            ccg_ra_set_cml_link_ctl(ccg_ra, CML_LINK_0, CCG_RA_LINK_CTL_SMP_EN);
-            ccg_ha_set_cml_link_ctl(ccg_ha, CML_LINK_0, CCG_HA_LINK_CTL_SMP_EN);
-        }
+            /* Configure CCG HA node id in place of remote caching agents in
+             * HN-S */
+            program_hns_ldid_to_rn_nodeid(
+                node_info_get_id(ccg_ha->CCG_HA_NODE_INFO),
+                cml_config->remote_chip_id,
+                cml_config->enable_cpa_mode,
+                ccg_idx,
+                cpag_config);
 
-        ccla = ccla_info_table[cml_config->ccg_ldid].ccla;
+            /* Enable SMP mode */
+            if (cml_config->enable_smp_mode) {
+                ccg_ra_set_cml_link_ctl(
+                    ccg_ra, CML_LINK_0, CCG_RA_LINK_CTL_SMP_EN);
+                ccg_ha_set_cml_link_ctl(
+                    ccg_ha, CML_LINK_0, CCG_HA_LINK_CTL_SMP_EN);
+            }
 
-        if (cml_config->enable_direct_connect_mode) {
-            status = enable_ccla_direct_connect_mode(ccla);
+            ccla = ccla_info_table[ccg_ldid].ccla;
+
+            if (cml_config->enable_direct_connect_mode) {
+                status = enable_ccla_direct_connect_mode(ccla);
+                if (status != FWK_SUCCESS) {
+                    FWK_LOG_ERR(
+                        MOD_NAME
+                        "Error! Failed to enable CML direct connect mode");
+                    return status;
+                }
+            }
+
+            status = setup_cml_link(ccg_ra, ccg_ha);
             if (status != FWK_SUCCESS) {
                 FWK_LOG_ERR(MOD_NAME
-                            "Error! Failed to enable CML direct connect mode");
+                            "Error! Failed to setup CML protocol link");
                 return status;
             }
-        }
 
-        status = setup_cml_link(ccg_ra, ccg_ha);
-        if (status != FWK_SUCCESS) {
-            FWK_LOG_ERR(MOD_NAME "Error! Failed to setup CML protocol link");
-            return status;
-        }
+            cml_exchange_protocol_credit(ccg_ra, ccg_ha);
 
-        cml_exchange_protocol_credit(ccg_ra, ccg_ha);
-
-        status = cml_enter_coherency_domain(ccg_ra, ccg_ha);
-        if (status != FWK_SUCCESS) {
-            FWK_LOG_ERR(MOD_NAME
-                        "Error! CCG link failed to enter coherency domain");
-            return status;
-        }
+            status = cml_enter_coherency_domain(ccg_ra, ccg_ha);
+            if (status != FWK_SUCCESS) {
+                FWK_LOG_ERR(MOD_NAME
+                            "Error! CCG link failed to enter coherency domain");
+                return status;
+            }
+            ccg_idx++;
+        } while (ccg_idx < cpag_config->ccg_count);
     }
 
     FWK_LOG_INFO(MOD_NAME "CML setup complete");

@@ -312,8 +312,8 @@ struct mod_cmn_cyprus_remote_region {
     /*! Remote memory region memory map */
     const struct mod_cmn_cyprus_mem_region_map region_mmap;
 
-    /*! Target HAID for RA SAM regions */
-    unsigned int target_haid;
+    /*! Target HAIDs for RA SAM regions */
+    unsigned int *target_haid;
 };
 
 /*!
