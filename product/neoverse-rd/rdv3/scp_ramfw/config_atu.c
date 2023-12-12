@@ -14,6 +14,7 @@
 
 #include <fwk_element.h>
 #include <fwk_id.h>
+#include <fwk_log.h>
 #include <fwk_macros.h>
 #include <fwk_module.h>
 
@@ -24,6 +25,23 @@ enum cfgd_mod_atu_element_idx {
 };
 
 #define MOD_ATU_ELEMENT_COUNT (CFGD_MOD_ATU_EIDX_COUNT + 1)
+
+struct sid_reg {
+            uint8_t   RESERVED0[0x40 - 0];
+    FWK_R   uint32_t  SYSTEM_ID;
+            uint8_t   RESERVED1[0x50 - 0x44];
+    FWK_R   uint32_t  SOC_ID;
+            uint8_t   RESERVED2[0x60 - 0x54];
+    FWK_R   uint32_t  NODE_ID;
+            uint8_t   RESERVED3[0x70 - 0x64];
+    FWK_R   uint32_t  SYSTEM_CFG;
+            uint8_t   RESERVED4[0xFD0 - 0x74];
+};
+
+struct sid_reg *sid_reg = (struct sid_reg *)(0x2A4A0000);
+#define SID_SYS_NODE_NUMBER_MASK UINT32_C(0xFF)
+
+uint8_t chip_id = 0;
 
 /* Indices for translation regions to be configured in the ATU */
 enum atu_regions_idx {
@@ -41,7 +59,7 @@ enum atu_regions_idx {
     ATU_REGION_IDX_COUNT,
 };
 
-const struct atu_region_map atu_regions[ATU_REGION_IDX_COUNT] = {
+struct atu_region_map atu_regions[ATU_REGION_IDX_COUNT] = {
     [ATU_REGION_IDX_CMN] = {
         .region_owner_id = FWK_ID_MODULE_INIT(FWK_MODULE_IDX_SCP_PLATFORM),
         .log_addr_base = SCP_ATW1_CMN_BASE,
@@ -94,6 +112,11 @@ static const struct fwk_element element_table[MOD_ATU_ELEMENT_COUNT] = {
 
 static const struct fwk_element *get_element_table(fwk_id_t module_id)
 {
+    chip_id = sid_reg->NODE_ID & SID_SYS_NODE_NUMBER_MASK;
+    FWK_LOG_INFO("[ATU] chip_id: %d", chip_id);
+    for (unsigned int i = 0; i < FWK_ARRAY_SIZE(atu_regions); i++) {
+        atu_regions[i].phy_addr_base += (chip_id * 64ULL * FWK_GIB);
+    }
     return element_table;
 }
 
