@@ -8,15 +8,21 @@
  *     SCP Platform Support - Power Management
  */
 
+#include "scp_cfgd_transport.h"
+
 #include <internal/scp_platform.h>
 
 #include <mod_power_domain.h>
 #include <mod_system_power.h>
+#include <mod_transport.h>
 
 #include <fwk_module.h>
 #include <fwk_status.h>
 
 #include <fmw_cmsis.h>
+
+/*! Transport API to send/respond to a message */
+const struct mod_transport_firmware_api *transport_api;
 
 /* Module 'power_domain' restricted API pointer */
 static struct mod_pd_restricted_api *pd_restricted_api;
@@ -43,6 +49,18 @@ const void *get_platform_system_power_driver_api(void)
 
 int platform_power_mgmt_bind(void)
 {
+    int status;
+
+    /* Bind to RSS transport shutdown channel */
+    status = fwk_module_bind(
+        FWK_ID_ELEMENT(FWK_MODULE_IDX_TRANSPORT,
+            SCP_CFGD_MOD_TRANSPORT_EIDX_SYSTEM_SHUTDOWN_RSS),
+        FWK_ID_API(FWK_MODULE_IDX_TRANSPORT, MOD_TRANSPORT_API_IDX_FIRMWARE),
+        &transport_api);
+    if (status != FWK_SUCCESS) {
+        return status;
+    }
+
     return fwk_module_bind(
         fwk_module_id_power_domain,
         mod_pd_api_id_restricted,
