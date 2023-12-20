@@ -89,6 +89,32 @@ static const struct fwk_element element_table[MOD_TRANSPORT_ELEMENT_COUNT]  = {
                         MOD_MHU3_API_IDX_TRANSPORT_DRIVER),
         }),
     },
+    [SCP_CFGD_MOD_TRANSPORT_EIDX_SYSTEM_SHUTDOWN_RSS] = {
+        .name = "SCP_PLATFORM_TRANSPORT_SHUTDOWN_RSS",
+        .data = &((
+            struct mod_transport_channel_config) {
+                .transport_type = MOD_TRANSPORT_CHANNEL_TRANSPORT_TYPE_OUT_BAND,
+                .policies = MOD_TRANSPORT_POLICY_INIT_MAILBOX |
+                    MOD_TRANSPORT_POLICY_SECURE,
+                .channel_type = MOD_TRANSPORT_CHANNEL_TYPE_REQUESTER,
+                .out_band_mailbox_address =
+                    (uintptr_t) SCP_RSS_TRANSPORT_PAYLOAD_BASE,
+                .out_band_mailbox_size = SCP_RSS_TRANSPORT_PAYLOAD_SIZE,
+                .signal_api_id =
+                    FWK_ID_API_INIT(
+                        FWK_MODULE_IDX_SCP_PLATFORM,
+                        MOD_SCP_PLATFORM_API_IDX_TRANSPORT_SIGNAL),
+                .driver_id =
+                    FWK_ID_SUB_ELEMENT_INIT(
+                        FWK_MODULE_IDX_MHU3,
+                        SCP_CFGD_MOD_MHU3_EIDX_SCP_RSS_S,
+                        2),
+                .driver_api_id =
+                    FWK_ID_API_INIT(
+                        FWK_MODULE_IDX_MHU3,
+                        MOD_MHU3_API_IDX_TRANSPORT_DRIVER),
+        }),
+    },
     [SCP_CFGD_MOD_TRANSPORT_EIDX_COUNT] = { 0 },
 };
 
