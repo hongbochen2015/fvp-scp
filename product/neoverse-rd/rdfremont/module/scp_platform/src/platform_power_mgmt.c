@@ -9,6 +9,7 @@
  */
 
 #include "scp_cfgd_transport.h"
+#include "scp_fw_mmap.h"
 
 #include <internal/scp_platform.h>
 
@@ -16,10 +17,32 @@
 #include <mod_system_power.h>
 #include <mod_transport.h>
 
+#include <fwk_log.h>
 #include <fwk_module.h>
 #include <fwk_status.h>
 
 #include <fmw_cmsis.h>
+
+/* SCMI message header format bit field */
+#define SCMI_MSG_ID_SHIFT               0
+#define SCMI_MSG_ID_WIDTH               8
+#define SCMI_MSG_ID_MASK                ((1 << SCMI_MSG_ID_WIDTH) - 1)
+
+#define SCMI_MSG_PROTO_ID_SHIFT         10
+#define SCMI_MSG_PROTO_ID_WIDTH         8
+#define SCMI_MSG_PROTO_ID_MASK          ((1 << SCMI_MSG_PROTO_ID_WIDTH) - 1)
+
+#define SCMI_MSG_TOKEN_SHIFT            18
+#define SCMI_MSG_TOKEN_WIDTH            10
+#define SCMI_MSG_TOKEN_MASK             ((1 << SCMI_MSG_TOKEN_WIDTH) - 1)
+
+#define SCMI_MSG_CREATE(_protocol, _msg_id, _token)                            \
+        ((((_protocol) & SCMI_MSG_PROTO_ID_MASK) << SCMI_MSG_PROTO_ID_SHIFT) | \
+        (((_msg_id) & SCMI_MSG_ID_MASK) << SCMI_MSG_ID_SHIFT) |                \
+        (((_token) & SCMI_MSG_TOKEN_MASK) << SCMI_MSG_TOKEN_SHIFT))
+
+#define SCMI_SYS_PWR_PROTO_ID                   0x12
+#define SCMI_SYS_PWR_STATE_SET_MSG              0x3
 
 /*! Transport API to send/respond to a message */
 const struct mod_transport_firmware_api *transport_api;
@@ -30,6 +53,29 @@ static struct mod_pd_restricted_api *pd_restricted_api;
 /* System shutdown function */
 static int platform_shutdown(enum mod_pd_system_shutdown system_shutdown)
 {
+    int status;
+    fwk_id_t rss_transport_id = FWK_ID_ELEMENT(FWK_MODULE_IDX_SCP_PLATFORM,
+        SCP_CFGD_MOD_TRANSPORT_EIDX_SYSTEM_SHUTDOWN_RSS);
+
+    uint32_t msg_header = SCMI_MSG_CREATE(SCMI_SYS_PWR_PROTO_ID,
+        SCMI_SYS_PWR_STATE_SET_MSG, 0);
+    uint32_t power_down_mode = system_shutdown;
+
+    status = transport_api->transmit(rss_transport_id,
+        msg_header,
+        (const void *)&power_down_mode,
+        sizeof (power_down_mode),
+        false);
+
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR("[SCP_PLATFORM] ERROR! Unable to send the request message");
+        return status;
+    }
+
+    /*
+     * ToDo: Expect a response from RSS. Shutdown request should then be
+     * forwarded to MCP for further handling.
+     */
     while (1) {
         __WFI();
     }
