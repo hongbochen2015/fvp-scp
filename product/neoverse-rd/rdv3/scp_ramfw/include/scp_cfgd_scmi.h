@@ -34,4 +34,9 @@ enum scp_cfgd_mod_scmi_element_idx {
     SCP_CFGD_MOD_SCMI_EIDX_COUNT,
 };
 
+struct scp_cfgd_scmi_sys_power_state_set_payload {
+    uint32_t flags;
+    uint32_t system_state;
+};
+
 #endif /* SCP_CFGD_SCMI_H */
