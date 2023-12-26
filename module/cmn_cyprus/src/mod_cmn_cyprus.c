@@ -8,6 +8,7 @@
  *     Driver module for CMN Cyprus interconnect.
  */
 
+#include <internal/cmn_cyprus_cml_setup.h>
 #include <internal/cmn_cyprus_ctx.h>
 #include <internal/cmn_cyprus_discovery_setup.h>
 #include <internal/cmn_cyprus_hnsam_setup.h>
@@ -65,6 +66,16 @@ static int cmn_cyprus_setup(void)
             MOD_NAME "Error! RNSAM setup failed with %s",
             fwk_status_str(status));
         return status;
+    }
+
+    if (ctx.config_table->chip_count > 1) {
+        status = cmn_cyprus_setup_cml(&ctx);
+        if (status != FWK_SUCCESS) {
+            FWK_LOG_INFO(
+                MOD_NAME "Error! CML setup failed with %s",
+                fwk_status_str(status));
+            return status;
+        }
     }
 
     FWK_LOG_INFO(MOD_NAME "Done");
