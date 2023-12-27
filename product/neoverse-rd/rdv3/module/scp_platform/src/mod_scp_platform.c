@@ -8,6 +8,9 @@
  *     SCP platform sub-system initialization support.
  */
 
+#include "core_manager.h"
+#include "platform_core.h"
+
 #include <internal/scp_platform.h>
 
 #include <mod_scp_platform.h>
@@ -32,6 +35,20 @@ struct scp_platform_ctx {
 
 /* Module context data */
 struct scp_platform_ctx scp_platform_ctx;
+
+static void platform_update_gpt_size(void)
+{
+    unsigned int n;
+    volatile uint32_t *pe_static_config;
+
+    /* Update L0GPTSZ for all cores */
+    for (n = 0; n < platform_get_core_count(); n++) {
+        pe_static_config =
+            (volatile uint32_t *)(&SCP_CLUSTER_UTILITY_CORE_MANAGER_PTR(n)
+                                       ->PE_STATIC_CONFIG);
+        *pe_static_config |= (0x4 << 9);
+    }
+}
 
 /*
  * Framework handlers
@@ -151,6 +168,9 @@ static int scp_platform_start(fwk_id_t id)
         FWK_LOG_ERR(MOD_NAME "Error! LCP setup failed");
         return FWK_E_PANIC;
     }
+
+    /* Update L0GPTSZ for all cores */
+    platform_update_gpt_size();
 
     /* Determine the chip information */
     status = scp_platform_ctx.system_info_api->get_system_info(&system_info);
