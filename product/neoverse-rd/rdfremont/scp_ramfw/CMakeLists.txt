@@ -55,6 +55,7 @@ target_sources(
             "${CMAKE_CURRENT_SOURCE_DIR}/config_system_pll.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_pik_clock.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_clock.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_address_remapper.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_apcontext.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_scmi_power_domain.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_system_info.c"
