@@ -33,6 +33,8 @@ else()
                                 "'2' for RD-Fremont-Cfg2\n")
 endif()
 
+target_compile_definitions(rdfremont-mcp-bl2 PRIVATE BUILD_HAS_ATU_MANAGE)
+
 target_include_directories(rdfremont-mcp-bl2
                            PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
@@ -40,6 +42,7 @@ target_include_directories(rdfremont-mcp-bl2
 target_sources(
     rdfremont-mcp-bl2
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/config_armv7m_mpu.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_atu.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_clock.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_pl011.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_timer.c"
