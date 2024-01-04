@@ -236,6 +236,7 @@ static int program_scg_region(
     uint32_t scg_idx)
 {
     int status;
+    enum sam_node_type target_type;
     unsigned int rnsam_idx;
     struct cmn_cyprus_rnsam_reg *rnsam;
     struct mod_cmn_cyprus_rnsam_scg_config *scg_config;
@@ -250,13 +251,19 @@ static int program_scg_region(
         return FWK_E_DATA;
     }
 
+    if (shared_ctx->config->enable_lcn) {
+        target_type = SAM_NODE_TYPE_HN_S;
+    } else {
+        target_type = SAM_NODE_TYPE_HN_F;
+    }
+
     /* Iterate through each RNSAM node and configure the region */
     for (rnsam_idx = 0; rnsam_idx < shared_ctx->rnsam_count; rnsam_idx++) {
         rnsam = shared_ctx->rnsam_table[rnsam_idx];
 
         /* Configure the hashed region address range in RNSAM */
         status = rnsam_configure_hashed_region(
-            rnsam, scg_idx, scg_region, SAM_NODE_TYPE_HN_F);
+            rnsam, scg_idx, scg_region, target_type);
         if (status != FWK_SUCCESS) {
             return status;
         }
