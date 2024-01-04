@@ -33,7 +33,7 @@ else()
                                 "'2' for RD-V3-Cfg2\n")
 endif()
 
-target_compile_definitions(rdfremont-mcp-bl2 PRIVATE BUILD_HAS_ATU_MANAGE)
+target_compile_definitions(rdv3-mcp-bl2 PRIVATE BUILD_HAS_ATU_MANAGE)
 
 target_include_directories(
     rdv3-mcp-bl2
@@ -48,7 +48,9 @@ target_sources(
             "${CMAKE_CURRENT_SOURCE_DIR}/config_clock.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_pl011.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_timer.c"
-            "${CMAKE_CURRENT_SOURCE_DIR}/config_gtimer.c")
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_gtimer.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_mhu3.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_transport.c")
 
 #
 # Some of our firmware includes require CMSIS.
