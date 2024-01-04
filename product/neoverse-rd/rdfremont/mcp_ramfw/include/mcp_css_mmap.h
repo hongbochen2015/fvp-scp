@@ -26,6 +26,7 @@
 #define MCP_UART_BASE (0x4C002000)
 
 /* MCP addresses translation window base addresses */
+#define MCP_ADDRESS_TRANSLATION_WINDOW0_BASE (0x60000000)
 #define MCP_ADDRESS_TRANSLATION_WINDOW1_BASE (0xA0000000)
 
 /* Offsets within MCP's Address Translation Window0 */
@@ -38,5 +39,15 @@
 /* MCP-SCP MHU address map */
 #define MCP_MCP2SCP_MHUV3_SEND_S_BASE (0x45600000)
 #define MCP_SCP2MCP_MHUV3_RCV_S_BASE  (0x45610000)
+
+/*
+ * System Control SRAM (shared between RSS, MCP, SCP and AP) is mapped by ATU in
+ * the MCP address translation window 0 at the address 0x6000_0000.
+ */
+#define MCP_SYSTEM_CONTROL_SRAM_BASE  (MCP_ADDRESS_TRANSLATION_WINDOW0_BASE)
+
+/* Payload Area for MCP-SCP outband message*/
+#define MCP_SCP_TRANSPORT_PAYLOAD_BASE (MCP_SYSTEM_CONTROL_SRAM_BASE + 128)
+#define MCP_SCP_TRANSPORT_PAYLOAD_SIZE (128)
 
 #endif /* MCP_CSS_MMAP_H */
