@@ -30,6 +30,7 @@ set(SCP_ENABLE_ATU_DELEGATE FALSE)
 set(SCP_ENABLE_ATU_MANAGE TRUE)
 
 list(PREPEND SCP_MODULE_PATHS
+    "${CMAKE_SOURCE_DIR}/module/mhu3"
     "${CMAKE_CURRENT_LIST_DIR}/../module/mcp_platform")
 
 # The order of the modules in the following list is the order in which the
@@ -42,4 +43,6 @@ list(APPEND SCP_MODULES "atu")
 list(APPEND SCP_MODULES "clock")
 list(APPEND SCP_MODULES "timer")
 list(APPEND SCP_MODULES "gtimer")
+list(APPEND SCP_MODULES "mhu3")
+list(APPEND SCP_MODULES "transport")
 list(APPEND SCP_MODULES "mcp-platform")
