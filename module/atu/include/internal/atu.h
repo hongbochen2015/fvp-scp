@@ -1,6 +1,6 @@
 /*
  * Arm SCP/MCP Software
- * Copyright (c) 2023, Arm Limited and Contributors. All rights reserved.
+ * Copyright (c) 2023-2024, Arm Limited and Contributors. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  */
@@ -130,9 +130,30 @@ struct atu_device_ctx {
 };
 
 /*!
+ * \brief Context for storing dynamic address translation configuration.
+ */
+struct mod_atu_dynamic_address_translation_ctx {
+    /*! Contex of the ATU device used for mapping. */
+    struct atu_device_ctx *device_ctx;
+    /*! Index of the ATU device used of translation. */
+    uint8_t device_idx;
+    /*! APIs for mapping regions in ATU. */
+    const struct mod_atu_api *atu_api;
+    /*! Current mapped address. */
+    uint64_t current_mapped_phys_address;
+    /*! Current mapped index number. */
+    uint8_t mapped_index;
+};
+
+/*!
  * \brief ATU module context.
  */
 struct mod_atu_ctx {
+#if defined(BUILD_HAS_ATU_DYNAMIC_ADDRESS_TRANSLATION)
+    /* Table for storing address translations context. */
+    struct mod_atu_dynamic_address_translation_ctx translation_ctx;
+#endif
+
     /* Table of device context */
     struct atu_device_ctx *device_ctx_table;
 

@@ -143,6 +143,10 @@ if(SCP_ENABLE_AGENT_LOGICAL_DOMAIN)
     target_compile_definitions(framework PUBLIC "BUILD_HAS_AGENT_LOGICAL_DOMAIN")
 endif()
 
+if(SCP_ENABLE_ATU_DYNAMIC_ADDRESS_TRANSLATION)
+    target_compile_definitions(framework PUBLIC "BUILD_HAS_ATU_DYNAMIC_ADDRESS_TRANSLATION")
+endif()
+
 #
 # Handle the framework logging filter level.
 #
