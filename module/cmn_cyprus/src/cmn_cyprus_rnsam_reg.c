@@ -13,6 +13,8 @@
 #include <internal/cmn_cyprus_reg.h>
 #include <internal/cmn_cyprus_rnsam_reg.h>
 
+#include <mod_cmn_cyprus.h>
+
 #include <fwk_assert.h>
 #include <fwk_log.h>
 #include <fwk_math.h>
@@ -180,16 +182,19 @@ static void set_htg_region_target_type(
     unsigned int region_idx,
     enum sam_node_type target_type)
 {
+    /* Configure target type for hashed region */
     if (region_idx < RNSAM_HTG_REG_COUNT) {
-        /* Configure the bits [51:16] of base address of the range */
         rnsam->SYS_CACHE_GRP_REGION[region_idx] |=
             (target_type << RNSAM_REGION_ENTRY_TARGET_TYPE_POS);
 
     } else {
-        /* Configure the bits [51:16] of base address of the range */
         rnsam->HASHED_TGT_GRP_CFG1_REGION[region_idx - RNSAM_HTG_REG_COUNT] |=
             (target_type << RNSAM_REGION_ENTRY_TARGET_TYPE_POS);
     }
+
+    /* Configure target type for secondary hashed region */
+    rnsam->SYS_CACHE_GRP_SECONDARY_REGION[region_idx] |=
+        (target_type << RNSAM_REGION_ENTRY_TARGET_TYPE_POS);
 }
 
 /* Configurable lower address & upper address */
@@ -264,7 +269,9 @@ static void configure_htg_region_start_and_end_addr(
     struct cmn_cyprus_rnsam_reg *rnsam,
     unsigned int region_idx,
     uint64_t base,
-    uint64_t size)
+    uint64_t size,
+    uint64_t sec_region_base,
+    uint64_t sec_region_size)
 {
     uint64_t lsb_addr_mask;
 
@@ -282,6 +289,16 @@ static void configure_htg_region_start_and_end_addr(
     /* Configure the end address of the region */
     rnsam->HASHED_TGT_GRP_CFG2_REGION[region_idx] =
         ((base + size - 1) & ~lsb_addr_mask);
+
+    /* Configure secondary hashed region range */
+    if (sec_region_size != 0) {
+        rnsam->SYS_CACHE_GRP_SECONDARY_REGION[region_idx] =
+            (sec_region_base & ~lsb_addr_mask);
+
+        /* Configure the end address of the region */
+        rnsam->HASHED_TGT_GRP_SECONDARY_CFG2_REGION[region_idx] =
+            (sec_region_base + sec_region_size - 1) & ~lsb_addr_mask;
+    }
 }
 
 /* Configurable base address & region size - Legacy CMN mode */
@@ -289,10 +306,12 @@ static int configure_htg_region_base_and_size(
     struct cmn_cyprus_rnsam_reg *rnsam,
     unsigned int region_idx,
     uint64_t base,
-    uint64_t size)
+    uint64_t size,
+    uint64_t sec_region_base,
+    uint64_t sec_region_size)
 {
     if ((base % size) != 0) {
-        FWK_LOG_ERR(MOD_NAME "Invalid non-hashed region %u", region_idx);
+        FWK_LOG_ERR(MOD_NAME "Invalid hashed region %u", region_idx);
         FWK_LOG_ERR(
             MOD_NAME "Base: 0x%llx should align with Size: 0x%llx", base, size);
         return FWK_E_PARAM;
@@ -304,7 +323,7 @@ static int configure_htg_region_base_and_size(
             << RNSAM_REGION_ENTRY_SIZE_POS;
 
         /* Configure the base address of the range */
-        rnsam->SYS_CACHE_GRP_REGION[region_idx] = (base / SAM_GRANULARITY)
+        rnsam->SYS_CACHE_GRP_REGION[region_idx] |= (base / SAM_GRANULARITY)
             << RNSAM_REGION_ENTRY_BASE_POS;
     } else {
         /* Configure the memory region size */
@@ -312,7 +331,29 @@ static int configure_htg_region_base_and_size(
             sam_encode_region_size(size) << RNSAM_REGION_ENTRY_SIZE_POS;
 
         /* Configure the base address of the range */
-        rnsam->HASHED_TGT_GRP_CFG1_REGION[region_idx - RNSAM_HTG_REG_COUNT] =
+        rnsam->HASHED_TGT_GRP_CFG1_REGION[region_idx - RNSAM_HTG_REG_COUNT] |=
+            (base / SAM_GRANULARITY) << RNSAM_REGION_ENTRY_BASE_POS;
+    }
+
+    /* Configure secondary hashed region range */
+    if (sec_region_size != 0) {
+        if ((sec_region_base % sec_region_size) != 0) {
+            FWK_LOG_ERR(
+                MOD_NAME "Invalid secondary hashed region %u", region_idx);
+            FWK_LOG_ERR(
+                MOD_NAME "Base: 0x%llx should align with Size: 0x%llx",
+                sec_region_base,
+                sec_region_size);
+
+            return FWK_E_PARAM;
+        }
+
+        /* Configure region size */
+        rnsam->SYS_CACHE_GRP_SECONDARY_REGION[region_idx] =
+            sam_encode_region_size(size) << RNSAM_REGION_ENTRY_SIZE_POS;
+
+        /* Configure region base */
+        rnsam->SYS_CACHE_GRP_SECONDARY_REGION[region_idx] |=
             (base / SAM_GRANULARITY) << RNSAM_REGION_ENTRY_BASE_POS;
     }
 
@@ -456,21 +497,30 @@ void rnsam_set_non_hash_region_valid(
 int rnsam_configure_hashed_region(
     struct cmn_cyprus_rnsam_reg *rnsam,
     unsigned int region_idx,
-    uint64_t base,
-    uint64_t size,
+    const struct mod_cmn_cyprus_mem_region_map *scg_region,
     enum sam_node_type target_type)
 {
     int status;
+    uint64_t base;
+    uint64_t size;
+    uint64_t sec_region_base;
+    uint64_t sec_region_size;
+
+    base = scg_region->base;
+    size = scg_region->size;
+    sec_region_base = scg_region->sec_region_base;
+    sec_region_size = scg_region->sec_region_size;
 
     /*
      * If Range comparison mode is enabled, program the base and the
      * end address of the non-hashed region.
      */
     if (rnsam_ctx.htg_rcomp_en) {
-        configure_htg_region_start_and_end_addr(rnsam, region_idx, base, size);
+        configure_htg_region_start_and_end_addr(
+            rnsam, region_idx, base, size, sec_region_base, sec_region_size);
     } else {
-        status =
-            configure_htg_region_base_and_size(rnsam, region_idx, base, size);
+        status = configure_htg_region_base_and_size(
+            rnsam, region_idx, base, size, sec_region_base, sec_region_size);
         if (status != FWK_SUCCESS) {
             return status;
         }
@@ -523,15 +573,22 @@ void rnsam_set_htg_region_valid(
     struct cmn_cyprus_rnsam_reg *rnsam,
     unsigned int region_idx)
 {
+    /* Set hashed region as valid */
     if (region_idx < RNSAM_HTG_REG_COUNT) {
-        /* Configure the bits [51:16] of base address of the range */
         rnsam->SYS_CACHE_GRP_REGION[region_idx] |= RNSAM_REGION_ENTRY_VALID;
 
     } else {
-        /* Configure the bits [51:16] of base address of the range */
         rnsam->HASHED_TGT_GRP_CFG1_REGION[region_idx - RNSAM_HTG_REG_COUNT] |=
             RNSAM_REGION_ENTRY_VALID;
     }
+}
+
+void rnsam_set_htg_secondary_region_valid(
+    struct cmn_cyprus_rnsam_reg *rnsam,
+    unsigned int region_idx)
+{
+    rnsam->SYS_CACHE_GRP_SECONDARY_REGION[region_idx] |=
+        RNSAM_REGION_ENTRY_VALID;
 }
 
 uint64_t rnsam_get_non_hashed_region_base(

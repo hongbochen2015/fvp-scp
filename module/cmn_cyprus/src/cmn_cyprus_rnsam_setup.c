@@ -256,11 +256,7 @@ static int program_scg_region(
 
         /* Configure the hashed region address range in RNSAM */
         status = rnsam_configure_hashed_region(
-            rnsam,
-            scg_idx,
-            scg_region->base,
-            scg_region->size,
-            SAM_NODE_TYPE_HN_F);
+            rnsam, scg_idx, scg_region, SAM_NODE_TYPE_HN_F);
         if (status != FWK_SUCCESS) {
             return status;
         }
@@ -283,6 +279,10 @@ static int program_scg_region(
 
         /* Mark the region as valid for comparison */
         rnsam_set_htg_region_valid(rnsam, scg_idx);
+
+        if (scg_region->sec_region_size != 0) {
+            rnsam_set_htg_secondary_region_valid(rnsam, scg_idx);
+        }
     }
 
     return FWK_SUCCESS;
