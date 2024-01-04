@@ -3,7 +3,7 @@
 
 # Module ATU Architecture
 
-Copyright (c) 2023, Arm Limited. All rights reserved.
+Copyright (c) 2023 - 2024, Arm Limited. All rights reserved.
 
 # Overview
 
@@ -21,6 +21,7 @@ translation regions with the output bus attributes during the runtime phase.
 The module's functionalities depend on the following build flags:
 - `SCP_ENABLE_ATU_MANAGE`
 - `SCP_ENABLE_ATU_DELEGATE`
+- `SCP_ENABLE_ATU_DYNAMIC_ADDRESS_TRANSLATION`
 
 Depending on the requirement, the module can be used in the following ways:
 
@@ -37,6 +38,14 @@ Depending on the requirement, the module can be used in the following ways:
     configures the list of ATU regions from the module config data and during
     runtime, ATU can be reconfigured by the ATU driver directly provided that
     the MSCP has permissions to configure the ATU.
+
+3) `SCP_ENABLE_ATU_DYNAMIC_ADDRESS_TRANSLATION` set to TRUE:
+
+    The module offers an interface that utilizes a temporary mapping to carry
+    out read and write operations. It checks whether the target address falls
+    within the previously mapped window. If the address is within the window,
+    the operation is performed directly. If not, the region is mapped before
+    the operation is carried out.
 
 Note: Both the `SCP_ENABLE_ATU_DELEGATE` and the `SCP_ENABLE_ATU_MANAGE` flags
 can be set to TRUE if the MSCP has multiple ATU devices and one or more ATU
@@ -124,6 +133,20 @@ in the ATU driver config data.
     AxNSE and AxPROT1 values are modified. Other attributes are set to default
     values.
 
+# Dynamic Address Translation
+
+The SCP firmware may need to configure hardware blocks not mapped within the
+local address space. An address translation unit is used to access such
+regions. The region is statically mapped in SCP's address translation block.
+However, most address translators have a limited number of regions available
+for mapping. If a static map is added for all the hardware blocks on the
+platform, the translator will run out of regions.
+
+To resolve this issue, addresses are dynamically mapped to a fixed window. If
+an address falls out of the window, it is remapped before being accessed. This
+solution can benefit modules that access the hardware only once during boot
+time.
+
 # ATU API Usage
 
 The ATU API provides functions to add or remove translation regions in the
@@ -131,7 +154,25 @@ translation window. The API usage remains the same irrespective of whether the
 MSCP configures the ATU directly or delegates the request to a different
 firmware.
 
-The following example demonstrates how a module can utilize the ATU API:
+The following examples demonstrates how a module can utilize the ATU APIs:
+
+## APIs for Dynamic Translation
+
+- Bind to the `MOD_ATU_API_IDX_DYNAMIC_ADDRESS_TRANSLATION` API during the bind
+stage.
+
+```C
+    static const struct interface_address_remapper *rw_apis;
+
+    status = fwk_module_bind(
+        FWK_ID_MODULE(FWK_MODULE_IDX_ATU),
+        FWK_ID_API(FWK_MODULE_IDX_ATU,
+                   MOD_ATU_API_IDX_DYNAMIC_ADDRESS_TRANSLATION),
+        &rw_apis);
+```
+- Use the APIs to perform read and write operations.
+
+## APIs to configure translation region in ATU
 
 - Bind to the `MOD_ATU_API_IDX_ATU` API during the bind stage.
 
@@ -142,6 +183,20 @@ The following example demonstrates how a module can utilize the ATU API:
         FWK_ID_MODULE(FWK_MODULE_IDX_ATU),
         FWK_ID_API(FWK_MODULE_IDX_ATU, MOD_ATU_API_IDX_ATU),
         &atu_api);
+```
+
+- Use the APIs to perform read/write operations.
+
+```C
+    val = rw_apis->read8(address);
+    val = rw_apis->read16(address);
+    val = rw_apis->read32(address);
+    val = rw_apis->read64(address);
+
+    rw_apis->write8(address, val);
+    rw_apis->write16(address, val);
+    rw_apis->write32(address, val);
+    rw_apis->write64(address, val);
 ```
 
 - Use the API to add or remove translation regions.

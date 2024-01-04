@@ -1,6 +1,6 @@
 /*
  * Arm SCP/MCP Software
- * Copyright (c) 2023, Arm Limited and Contributors. All rights reserved.
+ * Copyright (c) 2023-2024, Arm Limited and Contributors. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  *
@@ -9,6 +9,7 @@
  */
 
 #include <internal/atu.h>
+#include <internal/atu_dynamic_address_translation.h>
 
 #include <mod_atu.h>
 
@@ -45,6 +46,7 @@ static int mod_atu_device_init(
 {
     struct mod_atu_device_config *config;
     struct atu_device_ctx *device_ctx;
+    int status;
 
     config = (struct mod_atu_device_config *)data;
 
@@ -69,7 +71,18 @@ static int mod_atu_device_init(
     /* Initialize the shared module context pointer */
     device_ctx->atu_ops->atu_init_shared_ctx(&atu_ctx);
 
-    return device_ctx->atu_ops->atu_device_init(device_id);
+    status = device_ctx->atu_ops->atu_device_init(device_id);
+    if (status != FWK_SUCCESS) {
+        return status;
+    }
+
+#if defined(BUILD_HAS_ATU_DYNAMIC_ADDRESS_TRANSLATION)
+    if (config->is_dynamic_address_translation_enabled) {
+        status = set_device_ctx(device_ctx, device_id);
+    }
+#endif
+
+    return status;
 }
 
 static int mod_atu_bind(fwk_id_t id, unsigned int round)
@@ -127,6 +140,12 @@ static int mod_atu_process_bind_request(
         break;
 #endif
 
+#if defined(BUILD_HAS_ATU_DYNAMIC_ADDRESS_TRANSLATION)
+    case MOD_ATU_API_IDX_DYNAMIC_ADDRESS_TRANSLATION:
+        *api = mod_atu_get_rw_apis();
+        status = FWK_SUCCESS;
+        break;
+#endif
     default:
         status = FWK_E_PARAM;
     }

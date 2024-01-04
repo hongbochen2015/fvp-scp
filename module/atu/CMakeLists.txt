@@ -1,6 +1,6 @@
 #
 # Arm SCP/MCP Software
-# Copyright (c) 2023, Arm Limited and Contributors. All rights reserved.
+# Copyright (c) 2023-2024, Arm Limited and Contributors. All rights reserved.
 #
 # SPDX-License-Identifier: BSD-3-Clause
 #
@@ -9,7 +9,8 @@ add_library(${SCP_MODULE_TARGET} SCP_MODULE)
 
 target_include_directories(
     ${SCP_MODULE_TARGET}
-    PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include"
+    PUBLIC "${CMAKE_SOURCE_DIR}/interface/address_remapper")
 
 target_sources(
     ${SCP_MODULE_TARGET}
@@ -52,4 +53,11 @@ if(SCP_ENABLE_ATU_DELEGATE)
 
     target_link_libraries(${SCP_MODULE_TARGET} PRIVATE module-transport
         module-timer)
+endif()
+
+if(SCP_ENABLE_ATU_DYNAMIC_ADDRESS_TRANSLATION)
+    # Expose APIs to do a temporary mappings and do read/write operations.
+    target_sources(
+        ${SCP_MODULE_TARGET}
+        PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/atu_dynamic_address_translation.c")
 endif()

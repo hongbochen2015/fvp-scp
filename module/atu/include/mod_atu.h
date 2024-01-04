@@ -1,6 +1,6 @@
 /*
  * Arm SCP/MCP Software
- * Copyright (c) 2023, Arm Limited and Contributors. All rights reserved.
+ * Copyright (c) 2023-2024, Arm Limited and Contributors. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  */
@@ -217,6 +217,13 @@ struct mod_atu_device_config {
 #endif
     /*! Flag to indicate whether ATU configuration is delegated */
     bool is_atu_delegated;
+#if defined(BUILD_HAS_ATU_DYNAMIC_ADDRESS_TRANSLATION)
+    bool is_dynamic_address_translation_enabled;
+    /*! Base address of the carveout used for remapping */
+    uintptr_t window_address;
+    /*! Size of the carveout */
+    uintptr_t map_size;
+#endif
 };
 
 /*!
@@ -291,6 +298,9 @@ enum mod_atu_api_idx {
 #if defined(BUILD_HAS_ATU_DELEGATE)
     /*! Interface to transport module */
     MOD_ATU_API_IDX_TRANSPORT_SIGNAL,
+#endif
+#if defined(BUILD_HAS_ATU_DYNAMIC_ADDRESS_TRANSLATION)
+    MOD_ATU_API_IDX_DYNAMIC_ADDRESS_TRANSLATION,
 #endif
     /*! Total API count */
     MOD_ATU_API_IDX_COUNT,
