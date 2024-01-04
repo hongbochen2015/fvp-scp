@@ -107,6 +107,16 @@ int platform_power_mgmt_bind(void)
         return status;
     }
 
+    /* Bind to MCP transport shutdown channel */
+    status = fwk_module_bind(
+        FWK_ID_ELEMENT(FWK_MODULE_IDX_TRANSPORT,
+            SCP_CFGD_MOD_TRANSPORT_EIDX_SYSTEM_SHUTDOWN_MCP),
+        FWK_ID_API(FWK_MODULE_IDX_TRANSPORT, MOD_TRANSPORT_API_IDX_FIRMWARE),
+        &transport_api);
+    if (status != FWK_SUCCESS) {
+        return status;
+    }
+
     return fwk_module_bind(
         fwk_module_id_power_domain,
         mod_pd_api_id_restricted,
