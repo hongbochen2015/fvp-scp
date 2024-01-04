@@ -37,6 +37,13 @@ static const char
 /* Shared driver context pointer */
 static struct cmn_cyprus_ctx *shared_ctx;
 
+/*
+ * Target Home Node index. Denotes the index at which a given home node ID will
+ * programmed in the SYS_CACHE_GRP_HN_NODEID register in RNSAM. This variable
+ * is used while programming the target node IDs for SCGs.
+ */
+static unsigned int hn_node_id_idx = 0;
+
 static void stall_rnsam_requests(void)
 {
     unsigned int rnsam_idx;
@@ -143,20 +150,18 @@ static int program_io_region(
 }
 
 static void configure_scg_target_nodes(
-    struct cmn_cyprus_rnsam_reg *rnsam,
     const struct mod_cmn_cyprus_mem_region_map *region,
-    uint32_t scg_idx)
+    uint32_t scg_idx,
+    bool is_scg_remote)
 {
     uint16_t hns_ldid;
-    uint16_t hns_count_in_scg;
-    unsigned int hn_node_id_idx;
     unsigned int node_id;
+    unsigned int rnsam_idx;
     struct cmn_cyprus_hns_info *hns_info;
     const struct mod_cmn_cyprus_config *config;
+    struct cmn_cyprus_rnsam_reg *rnsam;
 
     config = shared_ctx->config;
-    hns_count_in_scg = 0;
-    hn_node_id_idx = 0;
 
     /*
      * Iterate through each HN-S node and configure the target node ID if it
@@ -172,25 +177,38 @@ static void configure_scg_target_nodes(
         }
 
         /* Skip the HN-F node if it is isolated or belongs to a different SCG */
-        if ((hns_info->hns == 0) || (hns_info->scg_idx != scg_idx)) {
+        if (hns_info->hns == 0) {
             continue;
         }
 
-        /* Configure target HN-F node ID */
-        rnsam_set_htg_target_hn_nodeid(rnsam, node_id, hn_node_id_idx);
+        /*
+         * HACK: For remote SCGs, skip checking the SCG index in the HN-S info
+         * as it won't match. However, the local SCG target HN-S node IDs can
+         * be reused for configuring the targets for remote SCGs as the remote
+         * CMN mesh is assumed to be identical. Hence, configure the target IDs
+         * same as local SCG.
+         *
+         * Note: SCG0 is assumed to be local and other remote SCGs will have
+         * the same target HN-S nodes as SCG0 but with CPA and LCN bound
+         * enabled.
+         */
+        if (!is_scg_remote) {
+            if (hns_info->scg_idx != scg_idx) {
+                continue;
+            }
+        }
 
+        /* Iterate through each RNSAM node and configure the region */
+        for (rnsam_idx = 0; rnsam_idx < shared_ctx->rnsam_count; rnsam_idx++) {
+            rnsam = shared_ctx->rnsam_table[rnsam_idx];
+
+            /* Configure target HN-F node ID */
+            rnsam_set_htg_target_hn_nodeid(rnsam, node_id, hn_node_id_idx);
+        }
+
+        /* Increment the global target home node index */
         hn_node_id_idx++;
     }
-
-    /* Adjust the number of HN-S nodes in the SCG based on CAL mode */
-    if (config->hns_cal_mode) {
-        hns_count_in_scg = (shared_ctx->scg_hns_count[scg_idx] / 2);
-    } else {
-        hns_count_in_scg = shared_ctx->scg_hns_count[scg_idx];
-    }
-
-    /* Configure the number of target HN-S nodes in this syscache group */
-    rnsam_set_htg_target_hn_count(rnsam, scg_idx, hns_count_in_scg);
 }
 
 static void configure_scg_hier_hashing(
@@ -233,11 +251,13 @@ static void configure_scg_hier_hashing(
 
 static int program_scg_region(
     const struct mod_cmn_cyprus_mem_region_map *scg_region,
-    uint32_t scg_idx)
+    uint32_t scg_idx,
+    bool is_region_remote)
 {
     int status;
     enum sam_node_type target_type;
     unsigned int rnsam_idx;
+    uint16_t hns_count_in_scg;
     struct cmn_cyprus_rnsam_reg *rnsam;
     struct mod_cmn_cyprus_rnsam_scg_config *scg_config;
 
@@ -268,9 +288,6 @@ static int program_scg_region(
             return status;
         }
 
-        /* Configure the target nodes for the SCG */
-        configure_scg_target_nodes(rnsam, scg_region, scg_idx);
-
         if (shared_ctx->config->hns_cal_mode) {
             /* Configure the SCG CAL mode support */
             rnsam_enable_htg_cal_mode(rnsam, scg_idx);
@@ -290,7 +307,26 @@ static int program_scg_region(
         if (scg_region->sec_region_size != 0) {
             rnsam_set_htg_secondary_region_valid(rnsam, scg_idx);
         }
+
+        /* Adjust the number of HN-S nodes in the SCG based on CAL mode */
+        if (shared_ctx->config->hns_cal_mode) {
+            hns_count_in_scg = (shared_ctx->scg_hns_count[scg_idx] / 2);
+        } else {
+            hns_count_in_scg = shared_ctx->scg_hns_count[scg_idx];
+        }
+
+        /* Configure the number of target HN-S nodes in this syscache group */
+        rnsam_set_htg_target_hn_count(rnsam, scg_idx, hns_count_in_scg);
     }
+
+    /*
+     * Configure the target nodes for the SCG.
+     *
+     * Note: The target nodes are configured using a separate helper function as
+     * there's a global variable used to track the index at which each SCG's
+     * target home node must be programmed at.
+     */
+    configure_scg_target_nodes(scg_region, scg_idx, is_region_remote);
 
     return FWK_SUCCESS;
 }
@@ -332,7 +368,8 @@ static int program_remote_non_hashed_region(
 }
 
 static int program_rnsam_region(
-    const struct mod_cmn_cyprus_mem_region_map *region)
+    const struct mod_cmn_cyprus_mem_region_map *region,
+    bool is_region_remote)
 {
     int status;
     unsigned int region_idx;
@@ -347,8 +384,18 @@ static int program_rnsam_region(
 
     case MOD_CMN_CYPRUS_MEM_REGION_TYPE_SYSCACHE:
         region_idx = shared_ctx->scg_count++;
+        if (is_region_remote) {
+            /*
+             * HACK: For remote SCGs, assume that the number of HN-S nodes is
+             * same as that of the SCG0 and override the HNS count for remote
+             * SCG.
+             */
+            shared_ctx->scg_hns_count[region_idx] =
+                shared_ctx->scg_hns_count[0];
+        }
+
         /* Configure SCG region */
-        status = program_scg_region(region, region_idx);
+        status = program_scg_region(region, region_idx, is_region_remote);
         break;
 
     case MOD_CMN_CYPRUS_MEM_REGION_TYPE_REMOTE_NON_HASHED:
@@ -506,7 +553,7 @@ static int map_io_region(uint64_t base, size_t size, uint32_t node_id)
             mmap_type_name[mmap.type]);
 
         /* Program the IO region in RNSAM */
-        status = program_rnsam_region(&mmap);
+        status = program_rnsam_region(&mmap, false);
         if (status != FWK_SUCCESS) {
             return status;
         }
@@ -522,14 +569,18 @@ static struct interface_cmn_memmap_rnsam_api memmap_rnsam_api = {
     .map_io_region = map_io_region,
 };
 
-static int program_rnsam_cpa(const struct mod_cmn_cyprus_cml_config *cml_config)
+static int program_rnsam_cpa(
+    const struct mod_cmn_cyprus_cml_config *cml_config,
+    enum mod_cmn_cyprus_mem_region_type region_type)
 {
+    int status;
     uint8_t ccg_idx;
     uint8_t cpag_base_idx;
     uint8_t region_idx;
     unsigned int rnsam_idx;
     unsigned int ccg_ra_node_id;
     unsigned int ccg_ra_ldid;
+    unsigned int hns_count;
     const struct mod_cmn_cyprus_cpag_config *cpag_config;
     struct cmn_cyprus_rnsam_reg *rnsam;
     struct ccg_ra_info *ccg_ra_info_table;
@@ -542,18 +593,55 @@ static int program_rnsam_cpa(const struct mod_cmn_cyprus_cml_config *cml_config)
         return FWK_E_DATA;
     }
 
-    /* Region index is the recently configured non-hashed region in the RNSAM */
-    region_idx = (shared_ctx->io_region_count - 1);
 
     for (rnsam_idx = 0; rnsam_idx < shared_ctx->rnsam_count; rnsam_idx++) {
         rnsam = shared_ctx->rnsam_table[rnsam_idx];
 
-        /* Enable CPA mode for remote region */
-        rnsam_enable_non_hash_region_cpa_mode(rnsam, region_idx);
+        /* Enable CPA mode for remote region and configure CPAG ID */
+        if (region_type == MOD_CMN_CYPRUS_MEM_REGION_TYPE_REMOTE_NON_HASHED) {
+            /*
+             * Region index is the recently configured non-hashed region in the
+             * RNSAM.
+             */
+            region_idx = (shared_ctx->io_region_count - 1);
+            rnsam_enable_non_hash_region_cpa_mode(rnsam, region_idx);
 
-        /* Configure CPAG ID*/
-        rnsam_configure_non_hash_region_cpag_id(
-            rnsam, region_idx, cpag_config->cpag_id);
+            rnsam_configure_non_hash_region_cpag_id(
+                rnsam, region_idx, cpag_config->cpag_id);
+        } else {
+            /*
+             * Region index is the recently configured hashed region in the
+             * RNSAM.
+             */
+            region_idx = (shared_ctx->scg_count - 1);
+
+            /* Adjust the number of HN-S nodes in the SCG based on CAL mode */
+            if (shared_ctx->config->hns_cal_mode) {
+                hns_count = (shared_ctx->scg_hns_count[region_idx] / 2);
+            } else {
+                hns_count = shared_ctx->scg_hns_count[region_idx];
+            }
+
+            status =
+                rnsam_enable_hash_region_cpa_mode(rnsam, region_idx, hns_count);
+            if (status != FWK_SUCCESS) {
+                return status;
+            }
+
+            status = rnsam_configure_hash_region_cpag_id(
+                rnsam, region_idx, cpag_config->cpag_id);
+            if (status != FWK_SUCCESS) {
+                return status;
+            }
+
+            if (shared_ctx->config->enable_lcn) {
+                status = rnsam_set_hash_region_lcn_bound(
+                    rnsam, region_idx, hns_count);
+                if (status != FWK_SUCCESS) {
+                    return status;
+                }
+            }
+        }
 
         /* Configure number of CCG ports in CPAG */
         rnsam_configure_cpag_ccg_count(
@@ -610,13 +698,14 @@ static int program_rnsam_remote_regions(void)
                 continue;
             }
 
-            status = program_rnsam_region(&region->region_mmap);
+            status = program_rnsam_region(&region->region_mmap, true);
             if (status != FWK_SUCCESS) {
                 return status;
             }
 
             if (cml_config->enable_cpa_mode) {
-                status = program_rnsam_cpa(cml_config);
+                status =
+                    program_rnsam_cpa(cml_config, region->region_mmap.type);
                 if (status != FWK_SUCCESS) {
                     return status;
                 }
@@ -672,7 +761,7 @@ int cmn_cyprus_setup_rnsam(struct cmn_cyprus_ctx *ctx)
             continue;
         }
 
-        status = program_rnsam_region(region);
+        status = program_rnsam_region(region, false);
         if (status != FWK_SUCCESS) {
             return status;
         }

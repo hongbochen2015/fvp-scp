@@ -83,6 +83,8 @@
 #define CML_PORT_AGGR_GRP_PAG_TGTID_WIDTH_PER_GROUP  60
 #define CML_CPAG_BASE_INDX_WIDTH_PER_CPAG            8
 #define CML_CPAG_BASE_INDX_CPAG_PER_GROUP            8
+#define SYS_CACHE_GRP_HN_CPA_GRPID_OFFSET            16
+#define SYS_CACHE_GRP_HN_CPA_GRP_REGIONS_PER_GROUP   4
 
 /*!
  * RNSAM programming context structure.
@@ -745,6 +747,123 @@ void rnsam_configure_non_hash_region_cpag_id(
     rnsam->CML_PORT_AGGR_MODE_CTRL_REG[register_idx] |=
         ((uint64_t)cpag_id
          << (bit_pos + CML_PORT_AGGR_MODE_CTRL_PAG_GRPID_OFFSET));
+}
+
+int rnsam_enable_hash_region_cpa_mode(
+    struct cmn_cyprus_rnsam_reg *rnsam,
+    uint8_t region_idx,
+    unsigned int hns_count)
+{
+    uint32_t register_idx;
+    uint64_t mask;
+    uint8_t start_bit_pos, end_bit_pos;
+
+    // TO-DO: use helper functions to calculate and validate the mask.
+
+    /*
+     * Calculate the bit position that denotes the first HN-S node in the SCG.
+     * Note: We assume that the all the SCG's have equal number of HN-S nodes.
+     */
+    start_bit_pos = ((region_idx * hns_count) % 64);
+
+    /* Calculate the bit position that denotes the last HN-S node in the SCG */
+    end_bit_pos = ((start_bit_pos + hns_count) - 1);
+
+    /* Check if the end bit pos is within the register width */
+    if (end_bit_pos >= 64) {
+        return FWK_E_RANGE;
+    }
+
+    /* Create a mask for enabling the CPA for each HN-S node in the SCG */
+    mask = ((1 << hns_count) - 1);
+
+    /* Each register holds 64 HN-S CPA confiurations */
+    register_idx = ((region_idx * hns_count) / 64);
+
+    /* Only 2 registers are supported currently */
+    if (register_idx >= 2) {
+        return FWK_E_RANGE;
+    }
+
+    // TO-DO: add support for register_idx >= 2
+
+    /* Enable CPA mode for remote HN-S */
+    rnsam->SYS_CACHE_GRP_HN_CPA_EN_REG[register_idx] |= (mask << start_bit_pos);
+
+    return FWK_SUCCESS;
+}
+
+int rnsam_configure_hash_region_cpag_id(
+    struct cmn_cyprus_rnsam_reg *rnsam,
+    uint8_t region_idx,
+    uint8_t cpag_id)
+{
+    uint32_t register_idx;
+    uint8_t bit_pos;
+
+    /* Calculate the register index and the bit position */
+    register_idx = (region_idx / SYS_CACHE_GRP_HN_CPA_GRP_REGIONS_PER_GROUP);
+
+    bit_pos = (SYS_CACHE_GRP_HN_CPA_GRPID_OFFSET * region_idx);
+
+    /* Configure the CPAG ID */
+    if (register_idx < 2) {
+        rnsam->SYS_CACHE_GRP_HN_CPA_GRP_REG[register_idx] |=
+            ((uint64_t)cpag_id << bit_pos);
+    } else {
+        if (register_idx >= 10) {
+            return FWK_E_RANGE;
+        }
+        // HACK: Index must be 2 - 9 but array in the struct is zero indexed.
+        register_idx -= 2;
+        rnsam->HASHED_TARGET_GRP_CPA_GRP_REG[register_idx] |=
+            ((uint64_t)cpag_id << bit_pos);
+    }
+
+    return FWK_SUCCESS;
+}
+
+int rnsam_set_hash_region_lcn_bound(
+    struct cmn_cyprus_rnsam_reg *rnsam,
+    uint8_t region_idx,
+    unsigned int hns_count)
+{
+    uint32_t register_idx;
+    uint64_t mask;
+    uint8_t start_bit_pos, end_bit_pos;
+
+    // TO-DO: use helper functions to calculate and validate the mask.
+
+    /*
+     * Calculate the bit position that denotes the first HN-S node in the SCG.
+     * Note: We assume that the all the SCG's have equal number of HN-S nodes.
+     */
+    start_bit_pos = ((region_idx * hns_count) % 64);
+
+    /* Calculate the bit position that denotes the last HN-S node in the SCG */
+    end_bit_pos = ((start_bit_pos + hns_count) - 1);
+
+    /* Check if the end bit pos is within the register width */
+    if (end_bit_pos >= 64) {
+        return FWK_E_RANGE;
+    }
+
+    /* Create a mask for enabling the CPA for each HN-S node in the SCG */
+    mask = ((1 << hns_count) - 1);
+
+    /* Each register holds 64 HN-S CPA confiurations */
+    register_idx = ((region_idx * hns_count) / 64);
+
+    /* Only 2 registers are supported currently */
+    if (register_idx >= 2) {
+        return FWK_E_RANGE;
+    }
+
+    /* Mark the hashed HN-F index as LCN */
+    rnsam->HASHED_TARGET_GRP_HNF_LCN_BOUND_CFG_REG[register_idx] |=
+        (mask << start_bit_pos);
+
+    return FWK_SUCCESS;
 }
 
 void rnsam_configure_cpag_ccg_count(
