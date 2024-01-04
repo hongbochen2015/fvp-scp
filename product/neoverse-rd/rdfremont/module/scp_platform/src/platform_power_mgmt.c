@@ -56,26 +56,66 @@ static int platform_shutdown(enum mod_pd_system_shutdown system_shutdown)
     int status;
     fwk_id_t rss_transport_id = FWK_ID_ELEMENT(FWK_MODULE_IDX_SCP_PLATFORM,
         SCP_CFGD_MOD_TRANSPORT_EIDX_SYSTEM_SHUTDOWN_RSS);
-
+    fwk_id_t mcp_transport_id = FWK_ID_ELEMENT(FWK_MODULE_IDX_TRANSPORT,
+        SCP_CFGD_MOD_TRANSPORT_EIDX_SYSTEM_SHUTDOWN_MCP);
     uint32_t msg_header = SCMI_MSG_CREATE(SCMI_SYS_PWR_PROTO_ID,
         SCMI_SYS_PWR_STATE_SET_MSG, 0);
-    uint32_t power_down_mode = system_shutdown;
+    uint32_t power_down_mode = (uint32_t)system_shutdown;
 
-    status = transport_api->transmit(rss_transport_id,
-        msg_header,
-        (const void *)&power_down_mode,
-        sizeof (power_down_mode),
-        false);
+    /* Inform RSS prior to MCP in case of shutdown. And for reboot, inform MCP first */
+    if (power_down_mode == MOD_PD_SYSTEM_SHUTDOWN) {
+        status = transport_api->transmit(rss_transport_id,
+            msg_header,
+            (const void *)&power_down_mode,
+            sizeof (power_down_mode),
+            false);
 
-    if (status != FWK_SUCCESS) {
-        FWK_LOG_ERR("[SCP_PLATFORM] ERROR! Unable to send the request message");
-        return status;
+        if (status != FWK_SUCCESS) {
+            FWK_LOG_ERR("[SCP_PLATFORM] ERROR! Unable to send shutdown request "
+                "to RSS");
+            return status;
+        }
+	/* TODO: Expect a response from RSS */
+
+        status = transport_api->transmit(mcp_transport_id,
+            msg_header,
+            (const void *)&power_down_mode,
+            sizeof (power_down_mode),
+            false);
+
+        if (status != FWK_SUCCESS) {
+            FWK_LOG_ERR("[SCP_PLATFORM] ERROR! Unable to send shutdown request "
+                "to MCP");
+            return status;
+        }
+    } else {
+        status = transport_api->transmit(mcp_transport_id,
+            msg_header,
+            (const void *)&power_down_mode,
+            sizeof (power_down_mode),
+            false);
+
+        if (status != FWK_SUCCESS) {
+            FWK_LOG_ERR("[SCP_PLATFORM] ERROR! Unable to send shutdown request "
+                "to MCP");
+            return status;
+        }
+	/* TODO: Expect a response from MCP */
+
+        status = transport_api->transmit(rss_transport_id,
+            msg_header,
+            (const void *)&power_down_mode,
+            sizeof (power_down_mode),
+            false);
+
+        if (status != FWK_SUCCESS) {
+            FWK_LOG_ERR("[SCP_PLATFORM] ERROR! Unable to send shutdown request "
+                "to RSS");
+            return status;
+        }
+	/* TODO: Expect a response from RSS */
     }
 
-    /*
-     * ToDo: Expect a response from RSS. Shutdown request should then be
-     * forwarded to MCP for further handling.
-     */
     while (1) {
         __WFI();
     }
