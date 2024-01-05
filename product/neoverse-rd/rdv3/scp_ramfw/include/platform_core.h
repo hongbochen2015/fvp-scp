@@ -17,6 +17,8 @@
 
 #define PLATFORM_CORE_PER_CLUSTER_MAX 1
 
+#define NUMBER_OF_ROOTPORTS 5
+
 #define CORES_PER_CLUSTER  1
 #if (PLATFORM_VARIANT == 0)
 #define NUMBER_OF_CLUSTERS 16
@@ -39,6 +41,16 @@
 #define SID_CHIP_ID_REG  (SCP_SID_BASE + SID_CHIP_ID_OFFSET)
 
 // clang-format on
+
+#if (PLATFORM_VARIANT == 0)
+#    define NUM_PCIE_INTEG_CTRL 4
+#elif (PLATFORM_VARIANT == 1)
+#    define NUM_PCIE_INTEG_CTRL 1
+#elif (PLATFORM_VARIANT == 2)
+#    define NUM_PCIE_INTEG_CTRL 1
+#else
+#    error "Unsupported PLATFORM_VARIANT value"
+#endif
 
 /* Number of chips supported on the platform. */
 enum platform_chip_id {
