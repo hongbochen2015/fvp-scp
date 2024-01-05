@@ -13,6 +13,8 @@
 
 #include <internal/scp_platform.h>
 
+
+#include <mod_pcie_setup.h>
 #include <mod_scp_platform.h>
 #include <mod_system_info.h>
 
@@ -32,6 +34,18 @@ struct scp_platform_ctx {
     /* System Information HAL API pointer */
     struct mod_system_info_get_info_api *system_info_api;
 };
+
+struct {
+    /*! Identifier of the notification id */
+    const fwk_id_t notification_id;
+
+    /*! Identifier of the module sending the notification */
+    const fwk_id_t source_id;
+} pcie_notification = { .notification_id = FWK_ID_NOTIFICATION_INIT(
+                            FWK_MODULE_IDX_PCIE_SETUP,
+                            MOD_PCIE_SETUP_NOTIFICATION_IDX_PCIE_INITIALIZED),
+                        .source_id =
+                            FWK_ID_MODULE_INIT(FWK_MODULE_IDX_PCIE_SETUP) };
 
 /* Module context data */
 struct scp_platform_ctx scp_platform_ctx;
@@ -136,7 +150,6 @@ static int scp_platform_process_bind_request(
 static int scp_platform_start(fwk_id_t id)
 {
     int status;
-    const struct mod_system_info *system_info;
     struct fwk_event event;
     unsigned int event_count;
 
@@ -162,6 +175,11 @@ static int scp_platform_start(fwk_id_t id)
         return FWK_E_PANIC;
     }
 
+    if (fwk_id_is_type(id, FWK_ID_TYPE_MODULE)) {
+        status = fwk_notification_subscribe(
+                pcie_notification.notification_id, pcie_notification.source_id, id);
+    }
+
     /* Configure LCP0 UART access and release all LCPs */
     status = platform_setup_lcp();
     if (status != FWK_SUCCESS) {
@@ -171,6 +189,23 @@ static int scp_platform_start(fwk_id_t id)
 
     /* Update L0GPTSZ for all cores */
     platform_update_gpt_size();
+
+    return status;
+}
+
+static int scp_platform_process_notification(
+    const struct fwk_event *event,
+    struct fwk_event *resp_event)
+{
+    const struct mod_system_info *system_info;
+    int status;
+
+    fwk_assert(fwk_id_is_type(event->target_id, FWK_ID_TYPE_MODULE));
+
+    if (!fwk_id_is_equal(event->id, pcie_notification.notification_id)) {
+        /* Do nothing if notification is not from pcie */
+        return FWK_SUCCESS;
+    }
 
     /* Determine the chip information */
     status = scp_platform_ctx.system_info_api->get_system_info(&system_info);
@@ -192,6 +227,12 @@ static int scp_platform_start(fwk_id_t id)
         fwk_trap();
     }
 
+    status = fwk_notification_unsubscribe(
+        event->id, event->source_id, event->target_id);
+    if (status != FWK_SUCCESS) {
+        return status;
+    }
+
     return FWK_SUCCESS;
 }
 
@@ -203,4 +244,5 @@ const struct fwk_module module_scp_platform = {
     .bind = scp_platform_bind,
     .process_bind_request = scp_platform_process_bind_request,
     .start = scp_platform_start,
+    .process_notification = scp_platform_process_notification,
 };

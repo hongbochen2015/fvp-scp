@@ -27,6 +27,14 @@ enum mod_pcie_setup_dev_type {
 };
 
 /*!
+ * \brief Notification indices.
+ */
+enum mod_pcie_setup_notification_idx {
+    MOD_PCIE_SETUP_NOTIFICATION_IDX_PCIE_INITIALIZED,
+    MOD_PCIE_SETUP_NOTIFICATION_COUNT,
+};
+
+/*!
  * \brief Defines base address and size of carveout.
  */
 

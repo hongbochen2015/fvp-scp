@@ -72,6 +72,8 @@ struct mod_pcie_setup_context {
      * the block.
      */
     size_t block_config_size;
+
+    size_t block_count;
 };
 
 struct mod_pcie_setup_context pcie_setup_context;
@@ -93,6 +95,8 @@ static int mod_pcie_setup_init(
         fwk_unexpected();
         return FWK_E_DATA;
     }
+
+    pcie_setup_context.block_count = block_count;
 
     memcpy(
         &pcie_setup_context.resource_info,
@@ -565,7 +569,15 @@ static int configure_pcie_ecam_mmio_space(
     struct mod_pcie_setup_config *config,
     unsigned int element)
 {
+    static struct fwk_event pcie_setup_notification_event = {
+        .id = FWK_ID_NOTIFICATION_INIT(
+            FWK_MODULE_IDX_PCIE_SETUP,
+            MOD_PCIE_SETUP_NOTIFICATION_IDX_PCIE_INITIALIZED),
+        .source_id = FWK_ID_MODULE(FWK_MODULE_IDX_PCIE_SETUP)
+    };
     struct mod_pcie_setup_block_mmap *block_mmap;
+    static size_t block_count;
+    unsigned int notification_count;
     int status = FWK_SUCCESS;
 
     FWK_LOG_INFO(MOD_NAME "Configuring PCIe: %d", element);
@@ -579,6 +591,12 @@ static int configure_pcie_ecam_mmio_space(
         fwk_mm_free(block_mmap);
     } else {
         status = configure_non_pcie_endpoint(config);
+    }
+
+    block_count++;
+    if (pcie_setup_context.block_count == block_count) {
+        fwk_notification_notify(
+            &pcie_setup_notification_event, &notification_count);
     }
 
     return status;
@@ -655,6 +673,7 @@ static int mod_pcie_setup_process_notification(
 
 const struct fwk_module module_pcie_setup = {
     .type = FWK_MODULE_TYPE_DRIVER,
+    .notification_count = MOD_PCIE_SETUP_NOTIFICATION_COUNT,
     .init = mod_pcie_setup_init,
     .element_init = mod_pcie_setup_element_init,
     .bind = mod_pcie_setup_bind,
