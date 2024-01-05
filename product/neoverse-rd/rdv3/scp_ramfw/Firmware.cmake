@@ -31,7 +31,8 @@ set(SCP_ENABLE_OUTBAND_MSG_SUPPORT TRUE)
 set(SCP_ENABLE_ATU_MANAGE TRUE)
 
 list(PREPEND SCP_MODULE_PATHS
-     "${CMAKE_CURRENT_LIST_DIR}/../module/scp_platform")
+     "${CMAKE_CURRENT_LIST_DIR}/../module/scp_platform"
+     "${CMAKE_CURRENT_LIST_DIR}/../module/system_pik")
 
 # The order of the modules in the following list is the order in which the
 # modules are initialized, bound, started during the pre-runtime phase.
@@ -39,6 +40,7 @@ list(PREPEND SCP_MODULE_PATHS
 
 list(APPEND SCP_MODULES "armv7m-mpu")
 list(APPEND SCP_MODULES "pl011")
+list(APPEND SCP_MODULES "system-pik")
 list(APPEND SCP_MODULES "atu")
 list(APPEND SCP_MODULES "atu-mmio")
 list(APPEND SCP_MODULES "ppu-v1")
