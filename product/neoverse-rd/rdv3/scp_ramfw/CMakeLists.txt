@@ -44,6 +44,7 @@ target_sources(
     rdv3-bl2
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/config_system_power.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_armv7m_mpu.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_system_pik.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_atu.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_atu_mmio.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_power_domain.c"
