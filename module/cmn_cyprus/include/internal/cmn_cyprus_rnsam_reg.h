@@ -55,6 +55,16 @@ enum sam_node_type {
 };
 
 /*
+ * Get the LSB mask from LSB bit position defining minimum region size for HTG.
+ *
+ * \param rnsam Pointer to the RNSAM node.
+ *      \pre The RNSAM node pointer must be valid.
+ *
+ * \return LSB mask.
+ */
+uint64_t rnsam_get_htg_lsb_addr_mask(struct cmn_cyprus_rnsam_reg *rnsam);
+
+/*
  * Stall RNSAM requests and enable default target ID selection.
  *
  * \param rnsam Pointer to the RNSAM node.
@@ -475,4 +485,9 @@ void rnsam_configure_cpag_base_index(
     struct cmn_cyprus_rnsam_reg *rnsam,
     uint8_t cpag_id,
     uint8_t base_index);
+
+bool rnsam_is_htg_range_comparison_mode_enabled(
+    struct cmn_cyprus_rnsam_reg *rnsam);
+
+uint64_t rnsam_get_htg_lsb_addr_mask(struct cmn_cyprus_rnsam_reg *rnsam);
 #endif /* CMN_CYPRUS_RNSAM_REG_INTERNAL_H */

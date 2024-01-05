@@ -12,6 +12,7 @@
 #include <internal/cmn_cyprus_ctx.h>
 #include <internal/cmn_cyprus_discovery_setup.h>
 #include <internal/cmn_cyprus_hnsam_setup.h>
+#include <internal/cmn_cyprus_lcnsam_setup.h>
 #include <internal/cmn_cyprus_rnsam_setup.h>
 
 #include <mod_clock.h>
@@ -58,6 +59,17 @@ static int cmn_cyprus_setup(void)
             MOD_NAME "Error! HN-F SAM setup failed with %s",
             fwk_status_str(status));
         return status;
+    }
+
+    /* Program the LCN SAM */
+    if (ctx.config_table->chip_count > 1) {
+        status = cmn_cyprus_setup_lcn_sam(&ctx);
+        if (status != FWK_SUCCESS) {
+            FWK_LOG_ERR(
+                MOD_NAME "Error! LCN SAM setup failed with %s",
+                fwk_status_str(status));
+            return status;
+        }
     }
 
     /* Program the RNSAM */

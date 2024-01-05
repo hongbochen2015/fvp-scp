@@ -31,6 +31,32 @@
 #define MOD_CMN_CYPRUS_HNS_PWPR_POLICY_ON       8
 
 /*!
+ * LCN SAM target node type.
+ */
+enum lcn_sam_node_type {
+    /*! 3'b000: Target node type HN-F */
+    LCN_SAM_NODE_TYPE_HN_F,
+
+    /*! 3'b001: Target node type HN-I */
+    LCN_SAM_NODE_TYPE_HN_I,
+
+    /*! 3'b010: Target node type CXRA */
+    LCN_SAM_NODE_TYPE_CXRA,
+
+    /*! 3'b011: Target node type HN-P */
+    LCN_SAM_NODE_TYPE_HN_P,
+
+    /*! 3'b100: Target node type PCI-CXRA */
+    LCN_SAM_NODE_TYPE_PCI_CXRA,
+
+    /*! 3'b101: Target node type HN-S */
+    LCN_SAM_NODE_TYPE_HN_S,
+
+    /*! LCN SAM node type count */
+    LCN_SAM_NODE_TYPE_COUNT,
+};
+
+/*!
  * HN-S operational power modes.
  */
 enum mod_cmn_cyprus_hns_pwpr_op_mode {
@@ -291,5 +317,44 @@ void hns_configure_rn_cpag_node_id(
     uint8_t cpag_ccg_count,
     uint8_t ccg_idx_in_cpag,
     unsigned int ccg_ha_node_id);
+
+int hns_configure_lcn_htg_region_addr_range(
+    struct cmn_cyprus_hns_reg *hns,
+    uint64_t base,
+    uint64_t size,
+    uint64_t sec_region_base,
+    uint64_t sec_region_size,
+    unsigned int region_idx);
+
+void hns_set_lcn_htg_region_target_type(
+    struct cmn_cyprus_hns_reg *hns,
+    enum lcn_sam_node_type target_type,
+    unsigned int region_idx);
+
+void hns_set_lcn_htg_region_hn_count(
+    struct cmn_cyprus_hns_reg *hns,
+    unsigned int hn_count,
+    unsigned int region_idx);
+
+void hns_enable_lcn_htg_cal_mode(
+    struct cmn_cyprus_hns_reg *hns,
+    unsigned int region_idx);
+
+void hns_enable_lcn_htg_cpa_mode(
+    struct cmn_cyprus_hns_reg *hns,
+    unsigned int region_idx,
+    unsigned int hns_count);
+
+void hns_set_lcn_htg_cpag_id(
+    struct cmn_cyprus_hns_reg *hns,
+    uint8_t region_idx,
+    unsigned int hns_count,
+    uint8_t cpag_id);
+
+void hns_set_lcn_htg_region_valid(
+    struct cmn_cyprus_hns_reg *hns,
+    uint8_t region_idx);
+
+int setup_lcnsam_ctx(struct cmn_cyprus_rnsam_reg *rnsam);
 
 #endif /* CMN_CYPRUS_HNS_REG_INTERNAL_H */

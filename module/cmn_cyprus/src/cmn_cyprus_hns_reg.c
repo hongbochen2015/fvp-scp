@@ -11,6 +11,7 @@
 #include <internal/cmn_cyprus_common.h>
 #include <internal/cmn_cyprus_hns_reg.h>
 #include <internal/cmn_cyprus_reg.h>
+#include <internal/cmn_cyprus_rnsam_reg.h>
 
 #include <fwk_assert.h>
 
@@ -55,6 +56,30 @@
 #define CML_PORT_AGGR_GRP_PAG_TGTID_PER_GROUP       5
 #define CML_PORT_AGGR_GRP_PAG_TGTID_WIDTH           12
 #define CML_PORT_AGGR_GRP_PAG_TGTID_WIDTH_PER_GROUP 60
+
+/*
+ * LCN Programming.
+ */
+#define LCN_HASHED_TGT_GRP_TGT_TYPE_POS 2
+
+/*!
+ * LCN SAM programming context structure.
+ */
+struct cmn_cyprus_lcnsam_ctx {
+    /*! Hashed regions range comparison mode status flag */
+    bool htg_range_comp_en_mode;
+
+    /*!
+     * LSB address mask for programming hashed target group region base address
+     * and end address.
+     */
+    uint64_t htg_lsb_addr_mask;
+
+    /*! Flag to indicate that the RNSAM context has been initialized */
+    bool is_initialized;
+};
+
+static struct cmn_cyprus_lcnsam_ctx lcnsam_ctx;
 
 void hns_enable_sn_mode(
     struct cmn_cyprus_hns_reg *hns,
@@ -252,4 +277,190 @@ void hns_configure_rn_cpag_node_id(
     /* Configure the target node ID */
     hns->CML_PORT_AGGR_GRP_REG[register_idx] |= ((uint64_t)ccg_ha_node_id)
         << bit_pos;
+}
+
+int hns_configure_lcn_htg_region_addr_range(
+    struct cmn_cyprus_hns_reg *hns,
+    uint64_t base,
+    uint64_t size,
+    uint64_t sec_region_base,
+    uint64_t sec_region_size,
+    unsigned int region_idx)
+{
+    uint64_t lsb_addr_mask;
+
+    if (lcnsam_ctx.htg_range_comp_en_mode == false) {
+        // TO-DO: add support for base address and size configuration.
+        return FWK_E_SUPPORT;
+    }
+
+    lsb_addr_mask = lcnsam_ctx.htg_lsb_addr_mask;
+
+    /* Configure end address of the region */
+    hns->LCN_HASHED_TGT_GRP_CFG2_REGION[region_idx] =
+        (((base + size - 1) & ~lsb_addr_mask) << 16);
+
+    /* Configure base address of the region */
+    hns->LCN_HASHED_TGT_GRP_CFG1_REGION[region_idx] =
+        ((base & ~lsb_addr_mask) << 16);
+
+    if (sec_region_size != 0) {
+        /*
+         * Configure bits [51:16] of the base address of the secondary
+         * region.
+         */
+        hns->LCN_HASHED_TGT_GRP_SEC_CFG1_REGION[region_idx] =
+            (sec_region_base & ~lsb_addr_mask);
+
+        /*
+         * Configure bits [51:16] of the end address of the secondary
+         * region.
+         */
+        hns->LCN_HASHED_TGT_GRP_SEC_CFG2_REGION[region_idx] =
+            ((sec_region_base + sec_region_size - 1) & ~lsb_addr_mask);
+    }
+
+    return FWK_SUCCESS;
+}
+
+void hns_set_lcn_htg_region_target_type(
+    struct cmn_cyprus_hns_reg *hns,
+    enum lcn_sam_node_type target_type,
+    unsigned int region_idx)
+{
+    /* Configure the target type as CXRA */
+    hns->LCN_HASHED_TGT_GRP_CFG1_REGION[region_idx] |=
+        (target_type << LCN_HASHED_TGT_GRP_TGT_TYPE_POS);
+}
+
+void hns_set_lcn_htg_region_hn_count(
+    struct cmn_cyprus_hns_reg *hns,
+    unsigned int hn_count,
+    unsigned int region_idx)
+{
+    uint32_t register_idx;
+    uint8_t bit_pos;
+
+    register_idx = region_idx / 8;
+
+    fwk_assert(register_idx < 4);
+
+    /* HN count for each SCG/HTG is offset by 8 bits in the register */
+    bit_pos = (region_idx * 8);
+
+    hns->LCN_HASHED_TARGET_GROUP_HN_COUNT_REG[register_idx] |=
+        (hn_count << bit_pos);
+}
+
+void hns_enable_lcn_htg_cal_mode(
+    struct cmn_cyprus_hns_reg *hns,
+    unsigned int region_idx)
+{
+    uint32_t register_idx;
+    uint8_t bit_pos;
+
+    register_idx = region_idx / 4;
+
+    fwk_assert(register_idx < 8);
+
+    /* CAL mode for each SCG/HTG is offset by 8 bits in the register */
+    bit_pos = (region_idx * 16);
+
+    /* Enable CAL mode for the corresponding SCG/HTG */
+    hns->LCN_HASHED_TARGET_GRP_CAL_MODE_REG[register_idx] |= (0x1 << bit_pos);
+}
+
+void hns_enable_lcn_htg_cpa_mode(
+    struct cmn_cyprus_hns_reg *hns,
+    unsigned int region_idx,
+    unsigned int hns_count)
+{
+    uint32_t register_idx;
+    uint64_t mask;
+    uint8_t start_bit_pos, end_bit_pos;
+
+    // TO-DO: use helper functions to calculate and validate the mask.
+
+    /* Calculate the bit position that denotes the remote SCG HN-S nodes */
+    start_bit_pos = ((region_idx * hns_count) % 64);
+
+    end_bit_pos = ((start_bit_pos + hns_count) - 1);
+
+    /* Check if the mask fits within the register width */
+    fwk_assert(end_bit_pos < 64);
+
+    /* Each register holds 64 HN-S CPA confiurations */
+    register_idx = ((region_idx * hns_count) / 64);
+
+    /* Only 2 registers are supported currently */
+    fwk_assert(register_idx < 2);
+
+    /* Create a mask for enabling the CPA for each HN in the SCG */
+    mask = ((1 << hns_count) - 1);
+
+    /* Enable CPA mode for remote HN-S */
+    hns->LCN_HASHED_TARGET_GRP_HNF_CPA_EN_REG[register_idx] |=
+        (mask << start_bit_pos);
+}
+
+void hns_set_lcn_htg_cpag_id(
+    struct cmn_cyprus_hns_reg *hns,
+    uint8_t region_idx,
+    unsigned int hns_count,
+    uint8_t cpag_id)
+{
+    unsigned int hns_idx;
+    unsigned int hns_idx_start;
+    uint32_t register_idx;
+    uint8_t bit_pos;
+
+    hns_idx_start = region_idx * hns_count;
+
+    for (hns_idx = hns_idx_start; hns_idx < (hns_idx_start + hns_count);
+         hns_idx++) {
+        /* Each register holds CPAG ID for 8 HN-F nodes */
+        register_idx = (hns_idx / 8);
+
+        fwk_assert(register_idx < 16);
+
+        bit_pos = ((hns_idx % 8) * 8);
+
+        /* Configure the CPAG ID */
+        hns->LCN_HASHED_TARGET_GRP_CPAG_PERHNF_REG[register_idx] |=
+            (cpag_id << bit_pos);
+    }
+}
+
+void hns_set_lcn_htg_region_valid(
+    struct cmn_cyprus_hns_reg *hns,
+    uint8_t region_idx)
+{
+    /* Mark the region as valid for memory region comparision */
+    hns->LCN_HASHED_TGT_GRP_CFG1_REGION[region_idx] |= 0x1;
+}
+
+int setup_lcnsam_ctx(struct cmn_cyprus_rnsam_reg *rnsam)
+{
+    /* Return if initialized already */
+    if (lcnsam_ctx.is_initialized) {
+        return FWK_SUCCESS;
+    }
+
+    if (rnsam == NULL) {
+        return FWK_E_PARAM;
+    }
+
+    /*
+     * Check if the start and end address has to be programmed for
+     * hashed target group regions.
+     */
+    lcnsam_ctx.htg_range_comp_en_mode =
+        rnsam_is_htg_range_comparison_mode_enabled(rnsam);
+
+    /* Get the LSB mask from LSB bit position defining minimum region size */
+    lcnsam_ctx.htg_lsb_addr_mask = rnsam_get_htg_lsb_addr_mask(rnsam);
+
+    lcnsam_ctx.is_initialized = true;
+
+    return FWK_SUCCESS;
 }
