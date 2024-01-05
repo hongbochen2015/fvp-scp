@@ -14,4 +14,4 @@ target_sources(${SCP_MODULE_TARGET}
 
 target_link_libraries(${SCP_MODULE_TARGET}
     PRIVATE module-system-info module-pcie_enumeration module-io-block
-    module-cmn-cyprus module-address-remapper)
+    module-cmn-cyprus module-address-remapper module-sds)

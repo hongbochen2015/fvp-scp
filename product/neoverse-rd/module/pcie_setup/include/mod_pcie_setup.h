@@ -48,6 +48,24 @@ struct mod_pcie_setup_mmap {
 };
 
 /*!
+ * \brief Placeholder to put ECAM, MMIOL, MMIOH and Bus number info for each RP.
+ */
+struct mod_pcie_setup_block_mmap {
+    uint64_t ep_count;
+    struct mod_pcie_setup_mmap ep[];
+};
+
+/*!
+ * \brief Placeholder to put information of all the block present on the
+ *        platform.
+ */
+struct mod_pcie_setup_block_mmap_list {
+    uint64_t block_count;
+    uint64_t table_size;
+    struct mod_pcie_setup_block_mmap blocks[];
+};
+
+/*!
  * \brief configuration for a single end point and memory map for non io macro.
  */
 struct mod_pcie_setup_ep_config {
@@ -87,6 +105,8 @@ struct mod_pcie_setup_config {
     uint8_t nci_source_node_id;
     /*!* ID of the Io Virtualization block. */
     uint8_t block_id;
+    /*! Identifier of the SDS structure to place PCIE mmap info. */
+    uint32_t sds_struct_id;
     /*! End point config for RPs */
     struct mod_pcie_setup_ep_config *ep_config;
 };
@@ -131,6 +151,8 @@ struct mod_pcie_setup_resource_info {
     uint8_t ep_count;
     /*! Platform notification source and notification id */
     struct mod_pcie_setup_platform_notification plat_notification;
+    /*! Structure ID for PCIe configuration info in SDS table. */
+    uint32_t sds_struct_id;
 };
 
 #endif /* MOD_PCIE_SETUP_H */

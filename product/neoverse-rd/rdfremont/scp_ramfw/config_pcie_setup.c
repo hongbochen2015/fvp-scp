@@ -7,6 +7,7 @@
 
 #include "cmn_node_id.h"
 #include "io_macro_layout.h"
+#include "scp_cfgd_sds.h"
 #include "scp_css_mmap.h"
 
 #include <mod_address_remapper.h>
@@ -108,6 +109,7 @@
             .cmn_node_id = IOVB_NODE_ID##idx, \
             .nci_source_node_id = ASNI_CMN, \
             .block_id = idx, \
+            .sds_struct_id = SDS_PCIE_MMAP, \
             .ep_config = \
                 IO_MACRO_EP_CONFIG(x1_en, x20_en, x21_en, x4_en, x8_en) }) \
     }
