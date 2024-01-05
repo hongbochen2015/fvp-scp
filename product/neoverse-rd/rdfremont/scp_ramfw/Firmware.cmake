@@ -34,7 +34,8 @@ list(PREPEND SCP_MODULE_PATHS
      "${CMAKE_CURRENT_LIST_DIR}/../module/scp_platform"
      "${CMAKE_CURRENT_LIST_DIR}/../module/system_pik"
      "${CMAKE_SOURCE_DIR}/product/neoverse-rd/module/address_remapper"
-     "${CMAKE_SOURCE_DIR}/module/mhu3")
+     "${CMAKE_SOURCE_DIR}/module/mhu3"
+     "${CMAKE_CURRENT_LIST_DIR}/../module/io_block")
 
 # The order of the modules in the following list is the order in which the
 # modules are initialized, bound, started during the pre-runtime phase.
@@ -64,4 +65,6 @@ list(APPEND SCP_MODULES "scmi")
 list(APPEND SCP_MODULES "sds")
 list(APPEND SCP_MODULES "scmi-power-domain")
 list(APPEND SCP_MODULES "scmi-system-power")
+list(APPEND SCP_MODULES "io-block")
+list(APPEND SCP_MODULES "tower-nci")
 list(APPEND SCP_MODULES "scp-platform")
