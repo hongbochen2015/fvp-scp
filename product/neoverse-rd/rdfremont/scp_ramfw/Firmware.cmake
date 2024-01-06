@@ -38,7 +38,8 @@ list(PREPEND SCP_MODULE_PATHS
      "${CMAKE_CURRENT_LIST_DIR}/../module/io_block"
      "${CMAKE_SOURCE_DIR}/module/pcie_enumeration"
      "${CMAKE_SOURCE_DIR}/product/neoverse-rd/module/pcie_setup"
-     "${CMAKE_CURRENT_LIST_DIR}/../module/platform_smcf")
+     "${CMAKE_CURRENT_LIST_DIR}/../module/platform_smcf"
+     "${CMAKE_CURRENT_LIST_DIR}/../module/smcf_client")
 
 # The order of the modules in the following list is the order in which the
 # modules are initialized, bound, started during the pre-runtime phase.
@@ -76,3 +77,4 @@ list(APPEND SCP_MODULES "scp-platform")
 list(APPEND SCP_MODULES "smcf")
 list(APPEND SCP_MODULES "amu-smcf-drv")
 list(APPEND SCP_MODULES "platform-smcf")
+list(APPEND SCP_MODULES "smcf-client")
