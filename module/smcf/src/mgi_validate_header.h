@@ -10,6 +10,8 @@
 
 #include "mgi.h"
 
+#include <assert.h>
+#include <stddef.h>
 static_assert(MGI_GRP_ID_OFFSET == offsetof(struct smcf_mgi_reg, GRP_ID));
 static_assert(MGI_DATA_INFO_OFFSET == offsetof(struct smcf_mgi_reg, DATA_INFO));
 static_assert(MGI_FEAT0_OFFSET == offsetof(struct smcf_mgi_reg, FEAT0));

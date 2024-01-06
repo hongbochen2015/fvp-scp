@@ -65,6 +65,7 @@ target_sources(
             "${CMAKE_CURRENT_SOURCE_DIR}/config_sid.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_io_block.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_tower_nci.c"
+	    "${CMAKE_CURRENT_SOURCE_DIR}/config_smcf.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_pcie_setup.c")
 
 #
