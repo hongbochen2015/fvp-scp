@@ -194,7 +194,9 @@ struct cmn_cyprus_ccg_ra_reg {
     FWK_RW  uint64_t  CCG_RA_RND_LDID_TO_EXP_RAID_REG[10];
             uint8_t   RESERVED9[0x1000 - 0xF50];
     FWK_RW  uint64_t  CCG_RA_RNF_LDID_TO_EXP_RAID_REG[128];
-            uint8_t   RESERVED10[0x1680 - 0x1400];
+    FWK_RW  uint64_t  CCG_RA_HA_LDID_TO_EXP_RAID_REG[64];
+    FWK_RW  uint64_t  CCG_RA_HNS_LDID_TO_EXP_RAID_REG;
+            uint8_t   RESERVED10[0x1680 - 0x1608];
     FWK_RW  uint64_t  CCG_RA_RNF_LDID_TO_OVRD_LDID_REG[128];
             uint8_t   RESERVED11[0x4000 - 0x1A80];
             struct    ccg_link_regs LINK_REGS[3];

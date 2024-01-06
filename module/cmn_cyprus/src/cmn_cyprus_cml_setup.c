@@ -111,6 +111,32 @@ static void program_agentid_to_linkid(
     }
 }
 
+static void init_lcn_raid(void)
+{
+    uint8_t start_idx;
+    uint8_t offset_pos;
+    uint8_t chip_id;
+    unsigned int chip_count;
+    uint16_t raid_value;
+    unsigned int offset_id;
+
+    chip_count = shared_ctx->config_table->chip_count;
+
+    /* Calculate the number of bits required to represent chip id */
+    offset_pos = fwk_math_log2(chip_count);
+    start_idx = (chip_count * shared_ctx->max_rn_count);
+    offset_id = start_idx;
+
+    for (chip_id = 0; chip_id < chip_count; chip_id++) {
+        /* Use chip ID and offset ID for generating unique base IDs */
+        raid_value = (chip_id | (offset_id << offset_pos));
+
+        /* Generate unique Request Agent ID */
+        shared_ctx->raid_table[start_idx + chip_id] = raid_value;
+        offset_id++;
+    }
+}
+
 static void init_raid_table(void)
 {
     uint8_t idx;
@@ -139,6 +165,10 @@ static void init_raid_table(void)
             offset_id++;
         }
     }
+
+    if (shared_ctx->config->enable_lcn) {
+        init_lcn_raid();
+    }
 }
 
 static void program_ccg_ra_ldid_to_raid_lut(
@@ -147,6 +177,9 @@ static void program_ccg_ra_ldid_to_raid_lut(
     uint8_t rnf_ldid;
     uint8_t rni_ldid;
     uint8_t rnd_ldid;
+    uint8_t chip_count;
+    uint8_t chip_id;
+    uint8_t raid_idx;
 
     /* Assign expanded RAID to RN-F LDIDs */
     for (rnf_ldid = 0; rnf_ldid < shared_ctx->rnf_count; rnf_ldid++) {
@@ -165,6 +198,16 @@ static void program_ccg_ra_ldid_to_raid_lut(
         ccg_ra_configure_rnd_ldid_to_exp_raid(
             ccg_ra, rnd_ldid, shared_ctx->raid_table[rnd_ldid]);
     }
+
+    /* Assign expanded RAID to LCN */
+    if (shared_ctx->config->enable_lcn) {
+        chip_count = shared_ctx->config_table->chip_count;
+        chip_id = shared_ctx->chip_id;
+        raid_idx = (chip_count * shared_ctx->max_rn_count) + chip_id;
+
+        ccg_ra_configure_hns_ldid_to_exp_raid(
+            ccg_ra, shared_ctx->raid_table[raid_idx]);
+    }
 }
 
 static void program_ccg_ha_raid_to_ldid_lut(
@@ -173,14 +216,16 @@ static void program_ccg_ha_raid_to_ldid_lut(
     uint8_t chip_id;
     uint8_t offset_idx;
     uint8_t ra_idx;
+    uint8_t lcn_raid_idx;
     uint16_t remote_ldid;
+    unsigned int chip_count;
 
     offset_idx = (shared_ctx->chip_id * shared_ctx->max_rn_count);
     remote_ldid = shared_ctx->max_rn_count;
+    chip_count = shared_ctx->config_table->chip_count;
 
     /* Assign LDID to remote RAIDs */
-    for (chip_id = 0; chip_id < shared_ctx->config_table->chip_count;
-         chip_id++) {
+    for (chip_id = 0; chip_id < chip_count; chip_id++) {
         /* Skip local chip */
         if (chip_id == shared_ctx->chip_id) {
             continue;
@@ -198,6 +243,15 @@ static void program_ccg_ha_raid_to_ldid_lut(
                 ccg_ha, shared_ctx->raid_table[ra_idx + offset_idx]);
 
             remote_ldid++;
+        }
+
+        if (shared_ctx->config->enable_lcn) {
+            lcn_raid_idx = (shared_ctx->max_rn_count * chip_count) + chip_id;
+            ccg_ha_configure_raid_to_ldid(
+                ccg_ha, shared_ctx->raid_table[lcn_raid_idx], remote_ldid);
+
+            ccg_ha_set_raid_as_rnf(
+                ccg_ha, shared_ctx->raid_table[lcn_raid_idx]);
         }
     }
 }

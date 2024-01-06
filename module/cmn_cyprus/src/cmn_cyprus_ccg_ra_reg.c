@@ -263,3 +263,15 @@ void ccg_ra_get_cml_link_status(
         fwk_unexpected();
     };
 }
+
+void ccg_ra_configure_hns_ldid_to_exp_raid(
+    struct cmn_cyprus_ccg_ra_reg *ccg_ra_reg,
+    uint16_t raid)
+{
+    /* Configure raid_value in LDID-to-RAID register */
+    ccg_ra_reg->CCG_RA_HNS_LDID_TO_EXP_RAID_REG |= raid;
+
+    /* Set corresponding valid bit */
+    ccg_ra_reg->CCG_RA_HNS_LDID_TO_EXP_RAID_REG |=
+        (0x1 << CCG_RA_EXP_RAID_VALID_BIT_OFFSET);
+}

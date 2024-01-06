@@ -900,10 +900,13 @@ static int cmn_cyprus_init_ctx(void)
 int cmn_cyprus_discovery(struct cmn_cyprus_ctx *ctx)
 {
     int status;
+    size_t raid_table_count;
+    uint8_t chip_count;
 
     fwk_assert(ctx != NULL);
 
     shared_ctx = ctx;
+    chip_count = shared_ctx->config_table->chip_count;
 
     FWK_LOG_INFO(MOD_NAME "CMN Discovery start...");
 
@@ -948,12 +951,19 @@ int cmn_cyprus_discovery(struct cmn_cyprus_ctx *ctx)
         shared_ctx->ccla_info_table = fwk_mm_calloc(
             shared_ctx->ccla_reg_count, sizeof(*shared_ctx->ccla_info_table));
 
-        if (ctx->config_table->chip_count > 1) {
+        if (chip_count > 1) {
+            /*
+             * Number of entries in the RAID table is the total number of
+             * caching agents in the system. If LCN is enabled, then one RAID
+             * per chip is also included in the count.
+             */
+            raid_table_count =
+                ((shared_ctx->max_rn_count * chip_count) +
+                 ((shared_ctx->config->enable_lcn) ? chip_count : 0));
+
             /* Allocate memory for RAID table */
             shared_ctx->raid_table = fwk_mm_calloc(
-                (shared_ctx->max_rn_count *
-                 shared_ctx->config_table->chip_count),
-                sizeof(*shared_ctx->raid_table));
+                raid_table_count, sizeof(*shared_ctx->raid_table));
         }
     }
 
