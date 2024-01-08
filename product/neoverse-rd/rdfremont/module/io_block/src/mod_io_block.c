@@ -10,6 +10,7 @@
 
 #include <mod_atu.h>
 #include <mod_io_block.h>
+#include <mod_system_info.h>
 #include <mod_tower_nci.h>
 
 #include <interface_io_block.h>
@@ -31,6 +32,8 @@ struct io_block_context {
     const struct mod_io_block_element_config **element_config;
     struct mod_tower_nci_memmap_api *nci_memmap_api;
     struct mod_atu_api *atu_api;
+    struct mod_system_info_get_info_api *system_info_api;
+    const struct mod_system_info *system_info;
 };
 
 static struct io_block_context ctx;
@@ -171,6 +174,14 @@ static int mod_io_block_bind(fwk_id_t id, unsigned int round)
     int status;
 
     status = fwk_module_bind(
+            FWK_ID_MODULE(FWK_MODULE_IDX_SYSTEM_INFO),
+            FWK_ID_API(FWK_MODULE_IDX_SYSTEM_INFO, MOD_SYSTEM_INFO_GET_API_IDX),
+            &ctx.system_info_api);
+    if (status != FWK_SUCCESS) {
+        return status;
+    }
+
+    status = fwk_module_bind(
         ctx.config->atu_id, ctx.config->atu_api_id, &ctx.atu_api);
     if (status != FWK_SUCCESS) {
         return status;
@@ -182,8 +193,19 @@ static int mod_io_block_bind(fwk_id_t id, unsigned int round)
 
 static int mod_io_block_start(fwk_id_t id)
 {
+    int status;
+
     /* Nothing to be done for module start call */
     if (fwk_id_get_type(id) == FWK_ID_TYPE_MODULE) {
+        return FWK_SUCCESS;
+    }
+
+    status = ctx.system_info_api->get_system_info(&ctx.system_info);
+    if (status != FWK_SUCCESS) {
+        return status;
+    }
+
+    if (ctx.system_info->chip_id != 0) {
         return FWK_SUCCESS;
     }
 

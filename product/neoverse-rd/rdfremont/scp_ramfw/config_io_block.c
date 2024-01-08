@@ -21,6 +21,8 @@
 #include <fwk_module.h>
 #include <fwk_module_idx.h>
 
+#define CHIP_ADDRESS_SPACE_SIZE        (UINT64_C(64) * FWK_TIB)
+
 #define IO_MACRO_ELEMENT_CONFIG(idx) \
     { \
         .name = "IO Macro " #idx, \
@@ -58,7 +60,9 @@ static struct mod_io_block_config io_block_module_config = {
         .source_id = FWK_ID_MODULE_INIT(FWK_MODULE_IDX_SCP_PLATFORM),
     },
     .logical_region_base = SCP_ATW0_AP_IO_BLOCK_NCI_BASE,
-    .logical_region_size = SCP_ATW0_AP_IO_BLOCK_NCI_SIZE
+    .logical_region_size = SCP_ATW0_AP_IO_BLOCK_NCI_SIZE,
+    .chip_offset = CHIP_ADDRESS_SPACE_SIZE
+
 };
 
 static const struct fwk_element io_block_element_table[] = {

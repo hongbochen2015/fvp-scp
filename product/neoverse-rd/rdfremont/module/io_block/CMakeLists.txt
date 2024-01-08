@@ -14,4 +14,5 @@ target_include_directories(${SCP_MODULE_TARGET}
 target_sources(
     ${SCP_MODULE_TARGET} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/mod_io_block.c")
 
-target_link_libraries(${SCP_MODULE_TARGET} PRIVATE module-tower-nci module-atu)
+target_link_libraries(${SCP_MODULE_TARGET} PRIVATE module-tower-nci module-atu
+    module-system-info)

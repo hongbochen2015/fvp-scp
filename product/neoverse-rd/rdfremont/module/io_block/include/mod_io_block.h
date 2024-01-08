@@ -74,6 +74,7 @@ struct mod_io_block_config {
     struct mod_io_block_platform_notification plat_notification;
     uintptr_t logical_region_base;
     size_t logical_region_size;
+    uint64_t chip_offset;
 };
 
 /*!

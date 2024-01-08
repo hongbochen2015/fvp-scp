@@ -625,6 +625,10 @@ static int mod_pcie_setup_start(fwk_id_t id)
 
     res_info = &pcie_setup_context.resource_info;
 
+    if (pcie_setup_context.system_info->chip_id != 0) {
+        return FWK_SUCCESS;
+    }
+
     if (fwk_id_type_is_valid(res_info->plat_notification.source_id)) {
         /* Bind to the platform notification that is needed to start module
          * configuration. */
