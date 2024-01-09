@@ -173,8 +173,7 @@
  * System Control SRAM (shared between RSS, MCP, SCP and AP) is mapped by ATU in
  * the SCP address translation window 0 at the address 0x7800_0000.
  */
-#define SCP_SYSTEM_CONTROL_SRAM_BASE \
-    (SCP_ADDRESS_TRANSLATION_WINDOW0_BASE + SCP_ATW0_SYSTEM_CONTROL_SRAM_OFFSET)
+#define SCP_SYSTEM_CONTROL_SRAM_BASE    (SCP_ATW0_SYSTEM_CONTROL_SRAM_BASE)
 
 /* CMN config space is mapped in the SCP address translation window 1 */
 #define SCP_CMN_BASE SCP_ATW1_CMN_BASE
