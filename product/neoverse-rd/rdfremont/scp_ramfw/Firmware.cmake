@@ -34,6 +34,8 @@ set(SCP_ENABLE_ATU_DYNAMIC_ADDRESS_TRANSLATION TRUE)
 
 set(SCP_ENABLE_SCMI_NOTIFICATIONS TRUE)
 
+set(SCP_ENABLE_DEBUGGER TRUE)
+
 list(PREPEND SCP_MODULE_PATHS
      "${CMAKE_CURRENT_LIST_DIR}/../module/io_block"
      "${CMAKE_CURRENT_LIST_DIR}/../module/scp_platform"
@@ -79,3 +81,4 @@ list(APPEND SCP_MODULES "smcf")
 list(APPEND SCP_MODULES "amu-smcf-drv")
 list(APPEND SCP_MODULES "platform-smcf")
 list(APPEND SCP_MODULES "smcf-client")
+list(APPEND SCP_MODULES "debugger-cli")
