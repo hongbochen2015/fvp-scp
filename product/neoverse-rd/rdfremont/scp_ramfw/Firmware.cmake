@@ -30,6 +30,8 @@ set(SCP_ENABLE_OUTBAND_MSG_SUPPORT TRUE)
 
 set(SCP_ENABLE_ATU_MANAGE TRUE)
 
+set(SCP_ENABLE_DEBUGGER TRUE)
+
 list(PREPEND SCP_MODULE_PATHS
      "${CMAKE_CURRENT_LIST_DIR}/../module/scp_platform"
      "${CMAKE_CURRENT_LIST_DIR}/../module/system_pik"
@@ -78,3 +80,4 @@ list(APPEND SCP_MODULES "smcf")
 list(APPEND SCP_MODULES "amu-smcf-drv")
 list(APPEND SCP_MODULES "platform-smcf")
 list(APPEND SCP_MODULES "smcf-client")
+list(APPEND SCP_MODULES "debugger-cli")
