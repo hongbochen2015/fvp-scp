@@ -8,11 +8,16 @@
 #include "platform_core.h"
 
 #include <scp_cfgd_timer.h>
+#include <scp_cfgd_transport.h>
 
 #include <mod_amu_smcf_drv.h>
 #include <mod_platform_smcf.h>
 #include <mod_smcf.h>
+#include <mod_smcf_client.h>
 #include <mod_timer.h>
+#include <mod_transport.h>
+
+#include <interface_amu.h>
 
 #include <interface_amu.h>
 
@@ -26,6 +31,8 @@
 #include <string.h>
 
 #define NUM_OF_CORE_COUNTERS 7
+#define MOD_NAME "[SMCF_CLIENT] "
+
 static unsigned int core_count;
 
 static struct mod_timer_alarm_api *alarm_api;
@@ -33,7 +40,7 @@ static struct smcf_data_api *platform_smpling_api;
 static struct smcf_control_api *control_api;
 static struct smcf_monitor_group_interrupt_api *interrupt_api;
 static struct amu_api *amu_data_api;
-
+static struct mod_transport_firmware_api *transport_api;
 static uint32_t amu_sensor_count = 0;
 
 fwk_id_t alarm_id = FWK_ID_SUB_ELEMENT_INIT(
@@ -52,6 +59,27 @@ static int smcf_client_init(
         fwk_module_get_element_count(FWK_ID_MODULE(FWK_MODULE_IDX_SMCF));
 
     return FWK_SUCCESS;
+}
+
+static void alarm_callback(uintptr_t module_idx)
+{
+    uint32_t mgi;
+    uint32_t num_of_mgis = 2 * core_count; // Each core has 2 MGI (AMU, DTS)
+
+    for (mgi = 0; mgi < num_of_mgis; mgi++) {
+        platform_smpling_api->start_data_sampling(
+            FWK_ID_ELEMENT(FWK_MODULE_IDX_SMCF, mgi));
+    }
+
+    for (mgi = 0; mgi < num_of_mgis; mgi++) {
+        interrupt_api->handle_interrupt(
+            FWK_ID_ELEMENT(FWK_MODULE_IDX_SMCF, mgi));
+    }
+
+    for (mgi = 0; mgi < num_of_mgis; mgi++) {
+        platform_smpling_api->stop_data_sampling(
+            FWK_ID_ELEMENT(FWK_MODULE_IDX_SMCF, mgi));
+    }
 }
 
 static int smcf_client_bind(fwk_id_t id, unsigned int round)
@@ -102,7 +130,60 @@ static int smcf_client_bind(fwk_id_t id, unsigned int round)
     if (status != FWK_SUCCESS) {
         return status;
     }
+
+    status = fwk_module_bind(
+        FWK_ID_ELEMENT(FWK_MODULE_IDX_TRANSPORT, SCP_CFGD_MOD_TRANSPORT_EIDX_SMCF_0),
+        FWK_ID_API(FWK_MODULE_IDX_TRANSPORT, MOD_TRANSPORT_API_IDX_FIRMWARE),
+        &transport_api);
+
+    if (status != FWK_SUCCESS) {
+        return status;
+    }
+
     return fwk_module_bind(alarm_id, MOD_TIMER_API_ID_ALARM, &alarm_api);
+}
+
+
+/*
+ * Transport signal API implementation
+ */
+static int signal_error(fwk_id_t unused)
+{
+    FWK_LOG_INFO(MOD_NAME "Error: message not delivered for AP-SCP NS MHU\n");
+
+    return FWK_SUCCESS;
+}
+
+static int signal_message(fwk_id_t unused)
+{
+    alarm_callback(fwk_id_get_module_idx(unused));
+    return FWK_SUCCESS;
+}
+
+const struct mod_transport_firmware_signal_api transport_signal_api = {
+    .signal_error = signal_error,
+    .signal_message = signal_message,
+};
+
+static int smcf_client_process_bind_request(
+    fwk_id_t requester_id,
+    fwk_id_t pd_id,
+    fwk_id_t api_id,
+    const void **api)
+{
+    enum mod_smcf_client_api_idx api_id_type;
+
+    api_id_type = (enum mod_smcf_client_api_idx)fwk_id_get_api_idx(api_id);
+
+    switch (api_id_type) {
+    case MOD_SMCF_CLIENT_API_IDX_TRANSPORT_SIGNAL:
+        *api = &transport_signal_api;
+        break;
+    default:
+        return FWK_E_PARAM;
+    }
+
+    return FWK_SUCCESS;
 }
 
 static int smcf_client_process_notification(
@@ -144,27 +225,6 @@ static int smcf_client_process_notification(
     return status;
 }
 
-static void alarm_callback(uintptr_t module_idx)
-{
-    uint32_t mgi;
-    uint32_t num_of_mgis = 2 * core_count; // Each core has 2 MGI (AMU, DTS)
-
-    for (mgi = 0; mgi < num_of_mgis; mgi++) {
-        platform_smpling_api->start_data_sampling(
-            FWK_ID_ELEMENT(FWK_MODULE_IDX_SMCF, mgi));
-    }
-
-    for (mgi = 0; mgi < num_of_mgis; mgi++) {
-        interrupt_api->handle_interrupt(
-            FWK_ID_ELEMENT(FWK_MODULE_IDX_SMCF, mgi));
-    }
-
-    for (mgi = 0; mgi < num_of_mgis; mgi++) {
-        platform_smpling_api->stop_data_sampling(
-            FWK_ID_ELEMENT(FWK_MODULE_IDX_SMCF, mgi));
-    }
-}
-
 static int smcf_client_start(fwk_id_t id)
 {
     uint32_t mgi, num_of_mgis;
@@ -181,18 +241,15 @@ static int smcf_client_start(fwk_id_t id)
             id);
     }
 
-    return alarm_api->start(
-        alarm_id,
-        1000,
-        MOD_TIMER_ALARM_TYPE_PERIODIC,
-        alarm_callback,
-        fwk_id_get_module_idx(id));
+    return FWK_SUCCESS;
 }
 
 const struct fwk_module module_smcf_client = {
     .type = FWK_MODULE_TYPE_SERVICE,
+    .api_count = MOD_SMCF_CLIENT_API_COUNT,
     .init = smcf_client_init,
     .bind = smcf_client_bind,
+    .process_bind_request = smcf_client_process_bind_request,
     .start = smcf_client_start,
     .process_notification = smcf_client_process_notification,
 };

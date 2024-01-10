@@ -22,11 +22,20 @@
 /* Module 'mhu3' element count */
 #define MOD_MHU3_ELEMENT_COUNT (SCP_CFGD_MOD_MHU3_EIDX_COUNT + 1)
 
+/* AP<-->SCP Non-Secure MHUv3 doorbell channel count */
+#define SCP2AP_NS_DBCH_COUNT 1
+
 /* AP<-->SCP Secure MHUv3 doorbell channel count */
 #define SCP2AP_S_DBCH_COUNT 1
 
 /* SCP<-->RSS Secure MHUv3 Doorbell channel count */
 #define SCP2RSS_S_DBCH_COUNT 2
+
+/* AP<-->SCP Non-Secure MHUv3 doorbell channel configuration */
+struct mod_mhu3_channel_config scp2ap_ns_dbch_config[SCP2AP_NS_DBCH_COUNT] = {
+    /* PBX CH 0, FLAG 0, MBX CH 0, FLAG 0 */
+    MOD_MHU3_INIT_DBCH(0, 0, 0, 0),
+};
 
 /* AP<-->SCP Secure MHUv3 doorbell channel configuration */
 struct mod_mhu3_channel_config scp2ap_s_dbch_config[SCP2AP_S_DBCH_COUNT] = {
@@ -44,6 +53,16 @@ struct mod_mhu3_channel_config scp2rss_s_dbch_config[SCP2RSS_S_DBCH_COUNT] = {
 
 /* Module element table */
 static const struct fwk_element mhu_element_table[MOD_MHU3_ELEMENT_COUNT]  = {
+    [SCP_CFGD_MOD_MHU3_EIDX_SCP_AP_NS_CLUS0] = {
+        .name = "SCP2AP_NS_MHU_DBCH",
+        .sub_element_count = 1,
+        .data = &(struct mod_mhu3_device_config) {
+            .irq = (unsigned int) MHU3_AP2SCP_IRQ_NS,
+            .in = SCP_AP2SCP_MHUV3_RCV_NS_BASE,
+            .out = SCP_SCP2AP_MHUV3_SEND_NS_BASE,
+            .channels = &scp2ap_ns_dbch_config[0],
+        },
+    },
     [SCP_CFGD_MOD_MHU3_EIDX_SCP_AP_S_CLUS0] = {
         .name = "SCP2AP_S_MHU_DBCH",
         .sub_element_count = 1,
