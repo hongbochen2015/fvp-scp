@@ -180,6 +180,15 @@ static int scp_platform_start(fwk_id_t id)
                 pcie_notification.notification_id, pcie_notification.source_id, id);
     }
 
+    /* Subscribe to warm reset notifications */
+    status = fwk_notification_subscribe(
+        mod_pd_notification_id_pre_warm_reset,
+        FWK_ID_MODULE(FWK_MODULE_IDX_POWER_DOMAIN),
+        id);
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_WARN(MOD_NAME "failed to subscribe to warm reset notification");
+    }
+
     /* Configure LCP0 UART access and release all LCPs */
     status = platform_setup_lcp();
     if (status != FWK_SUCCESS) {
@@ -193,6 +202,22 @@ static int scp_platform_start(fwk_id_t id)
     return status;
 }
 
+static int scp_platform_process_event(
+    const struct fwk_event *event,
+    struct fwk_event *resp)
+{
+    switch (fwk_id_get_event_idx(event->id)) {
+    case MOD_SCP_PLATFORM_CHECK_PD_OFF:
+        check_core_power_domain_state();
+        break;
+    default:
+        FWK_LOG_WARN(MOD_NAME "unrecognized event received, event ignored\n");
+        return FWK_E_PARAM;
+    }
+
+    return FWK_SUCCESS;
+}
+
 static int scp_platform_process_notification(
     const struct fwk_event *event,
     struct fwk_event *resp_event)
@@ -201,6 +226,15 @@ static int scp_platform_process_notification(
     int status;
 
     fwk_assert(fwk_id_is_type(event->target_id, FWK_ID_TYPE_MODULE));
+
+    /* Notification handler for warm reset. */
+    if (fwk_id_is_equal(event->id, mod_pd_notification_id_pre_warm_reset)) {
+        status = init_warm_reboot();
+        if (status != FWK_SUCCESS) {
+            FWK_LOG_ERR(MOD_NAME "Error! Failed to initiate AP warm reboot");
+            return status;
+        }
+    } 
 
     if (!fwk_id_is_equal(event->id, pcie_notification.notification_id)) {
         /* Do nothing if notification is not from pcie */
@@ -239,10 +273,12 @@ static int scp_platform_process_notification(
 const struct fwk_module module_scp_platform = {
     .type = FWK_MODULE_TYPE_DRIVER,
     .api_count = MOD_SCP_PLATFORM_API_COUNT,
+    .event_count = (unsigned int)MOD_SCP_PLATFORM_EVENT_COUNT,
     .notification_count = MOD_SCP_PLATFORM_NOTIFICATION_COUNT,
     .init = scp_platform_mod_init,
     .bind = scp_platform_bind,
     .process_bind_request = scp_platform_process_bind_request,
     .start = scp_platform_start,
+    .process_event = scp_platform_process_event,
     .process_notification = scp_platform_process_notification,
 };

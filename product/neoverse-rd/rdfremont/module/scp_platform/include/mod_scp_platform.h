@@ -17,6 +17,8 @@
 
 #include <stdint.h>
 
+#define WARM_REBOOT_MAX_RETRIES 10
+
 /*!
  * \addtogroup GroupPLATFORMModule PLATFORM Product Modules
  * @{
@@ -51,6 +53,23 @@ enum mod_scp_platform_notification_idx {
     /*! Number of notifications defined by the module */
     MOD_SCP_PLATFORM_NOTIFICATION_COUNT,
 };
+
+/*!
+ * \brief Events used by platform system module.
+ */
+enum mod_scp_platform_event_idx {
+    /*! Event requesting check for power domain OFF */
+    MOD_SCP_PLATFORM_CHECK_PD_OFF,
+    /*! Number of defined events */
+    MOD_SCP_PLATFORM_EVENT_COUNT
+};
+
+/*!
+ * \brief Event to check all CPUs are powered off.
+ */
+static const fwk_id_t mod_scp_platform_event_check_ppu_off = FWK_ID_EVENT(
+    FWK_MODULE_IDX_SCP_PLATFORM,
+    MOD_SCP_PLATFORM_CHECK_PD_OFF);
 
 /*!
  * \brief Identifier for the

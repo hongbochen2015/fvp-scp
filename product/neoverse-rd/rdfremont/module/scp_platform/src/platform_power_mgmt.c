@@ -8,6 +8,7 @@
  *     SCP Platform Support - Power Management
  */
 
+#include "platform_core.h"
 #include "scp_cfgd_transport.h"
 #include "scp_fw_mmap.h"
 
@@ -17,6 +18,7 @@
 #include <mod_system_power.h>
 #include <mod_transport.h>
 
+#include <fwk_core.h>
 #include <fwk_log.h>
 #include <fwk_module.h>
 #include <fwk_status.h>
@@ -49,6 +51,16 @@ const struct mod_transport_firmware_api *transport_api;
 
 /* Module 'power_domain' restricted API pointer */
 static struct mod_pd_restricted_api *pd_restricted_api;
+
+/* Count of number of warm reset completion check iterations */
+static unsigned int warm_reboot_check_cnt;
+
+/* Event for checking power domain status */
+static struct fwk_event_light check_pd_off_event = {
+    .id = mod_scp_platform_event_check_ppu_off,
+    .target_id = FWK_ID_MODULE_INIT(FWK_MODULE_IDX_SCP_PLATFORM),
+};
+
 
 /* System shutdown function */
 static int platform_shutdown(enum mod_pd_system_shutdown system_shutdown)
@@ -179,4 +191,169 @@ int init_ap_core(uint8_t core_idx)
         MOD_PD_LEVEL_2, 0, MOD_PD_STATE_ON, MOD_PD_STATE_ON, MOD_PD_STATE_ON);
 
     return pd_restricted_api->set_state(pd_id, resp_requested, pd_state);
+}
+
+static void boot_primary_core(void)
+{
+    uint8_t boot_cpu = 0;
+    int status;
+
+    FWK_LOG_INFO(MOD_NAME "Warm reset complete. Powering up boot cpu...");
+
+    /*
+     * All cores were powered down. Now power up the primary core to
+     * complete the warm reboot sequence.
+     */
+    status = pd_restricted_api->set_state(
+        FWK_ID_ELEMENT(FWK_MODULE_IDX_POWER_DOMAIN, boot_cpu),
+        false,
+        MOD_PD_COMPOSITE_STATE(
+            MOD_PD_LEVEL_0,
+            0,
+            0,
+            0,
+            MOD_PD_STATE_ON));
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR(MOD_NAME
+            "Failed to power up boot cpu, issuing cold reset to recover");
+        /*
+         * The power up request of boot cpu power domain has failed.
+         * The warm reset cannot be completed and the system is now in
+         * an unusable state. So perform a full system cold boot reset
+         * by which the SCP will also be reset to recover from this
+         * situation.
+         */
+        status = pd_restricted_api->system_shutdown(MOD_PD_SYSTEM_COLD_RESET);
+        fwk_assert(status == FWK_SUCCESS);
+    }
+}
+
+static void power_off_all_cores(void)
+{
+    unsigned int pd_idx;
+    unsigned int core_count;
+    int status;
+
+    core_count = platform_get_core_count();
+
+    for (pd_idx = 0; pd_idx < core_count; pd_idx++) {
+        FWK_LOG_INFO(MOD_NAME "Powering down %s",
+            fwk_module_get_element_name(
+                FWK_ID_ELEMENT(FWK_MODULE_IDX_POWER_DOMAIN, pd_idx)));
+
+        status = pd_restricted_api->set_state(
+            FWK_ID_ELEMENT(FWK_MODULE_IDX_POWER_DOMAIN, pd_idx),
+            false,
+            MOD_PD_COMPOSITE_STATE(MOD_PD_LEVEL_0, 0, 0, 0, MOD_PD_STATE_OFF));
+
+        if (status != FWK_SUCCESS) {
+            FWK_LOG_ERR(MOD_NAME "Power down of %s failed",
+                fwk_module_get_element_name(
+                    FWK_ID_ELEMENT(FWK_MODULE_IDX_POWER_DOMAIN, pd_idx)));
+        }
+        fwk_assert(status == FWK_SUCCESS);
+    }
+}
+
+static int check_power_off_all_cores(void)
+{
+    unsigned int core_count;
+    unsigned int power_state;
+    unsigned int pd_idx;
+    int status = 0;
+
+    core_count = platform_get_core_count();
+
+    /* Check if all the CPU power domain are powered down */
+    for (pd_idx = 0; pd_idx < core_count; pd_idx++) {
+        status = pd_restricted_api->get_state(
+            FWK_ID_ELEMENT(FWK_MODULE_IDX_POWER_DOMAIN, pd_idx), &power_state);
+        if (status != FWK_SUCCESS) {
+            FWK_LOG_ERR(MOD_NAME "failed to get state of %s",
+                fwk_module_get_element_name(
+                    FWK_ID_ELEMENT(FWK_MODULE_IDX_POWER_DOMAIN, pd_idx)));
+            return status;
+        }
+
+        /* Exit if any core is not powered down */
+        if ((power_state &
+             (MOD_PD_CS_STATE_MASK << MOD_PD_CS_LEVEL_0_STATE_SHIFT)) !=
+            MOD_PD_STATE_OFF) {
+            FWK_LOG_INFO(MOD_NAME "%s not yet powered down",
+                fwk_module_get_element_name(
+                    FWK_ID_ELEMENT(FWK_MODULE_IDX_POWER_DOMAIN, pd_idx)));
+            return FWK_PENDING;
+        }
+    }
+    return status;
+}
+
+int init_warm_reboot(void)
+{
+    /*
+     * On receiving warm reset request, the power domain (PD) module will
+     * issue the warm reset notification. The notification is handled by
+     * the platform system module. The notification handler requests PD to
+     * power off all the CPU cores through the HAL API exposed by PD. After
+     * requesting for power off for all the cores, the platform system
+     * module will send an event to itself to check whether all core power
+     * domains are powered off. After all the core power domains are powered
+     * off, the event handler will then power up the boot CPU.
+     */
+
+    int status;
+
+    power_off_all_cores();
+
+    warm_reboot_check_cnt = 0;
+    status = fwk_put_event(&check_pd_off_event);
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR(
+            MOD_NAME
+            "Failed to send PD power off check event, returned %d",
+            status);
+        FWK_LOG_ERR(MOD_NAME "Issuing cold reboot to recover.");
+        status = pd_restricted_api->system_shutdown(
+            MOD_PD_SYSTEM_COLD_RESET);
+        fwk_assert(status == FWK_SUCCESS);
+    }
+
+    return status;
+}
+
+void check_core_power_domain_state(void)
+{
+    int status;
+
+    status = check_power_off_all_cores();
+    if (status != FWK_SUCCESS) {
+        /*
+         * Increment the retry count. The count is initialized in the warm
+         * reset notification handler
+         */
+        warm_reboot_check_cnt++;
+        if (warm_reboot_check_cnt >= WARM_REBOOT_MAX_RETRIES) {
+            FWK_LOG_ERR(
+                MOD_NAME
+                "warm reset retries reached maximum attempts and failed!");
+            fwk_assert(warm_reboot_check_cnt < WARM_REBOOT_MAX_RETRIES);
+        }
+
+        /*
+         * Continue monitoring core PPUs until all the core power domains
+         * are powered down.
+         */
+        status = fwk_put_event(&check_pd_off_event);
+        if (status != FWK_SUCCESS) {
+            FWK_LOG_ERR(MOD_NAME "Failed to send event, returned %d", status);
+        }
+        fwk_assert(status == FWK_SUCCESS);
+    } else {
+        /*
+         * All the CPU power domain are powered off. Start the process to
+         * power on the first application core to complete the warm reboot
+         * sequence.
+         */
+        boot_primary_core();
+    }
 }

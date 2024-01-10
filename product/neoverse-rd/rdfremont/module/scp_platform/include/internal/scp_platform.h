@@ -101,4 +101,23 @@ int platform_power_mgmt_bind(void);
  */
 int init_ap_core(uint8_t core_idx);
 
+/*!
+ * \brief Helper function to initiate warm reboot of AP cores.
+ *
+ * \param None.
+ *
+ * \retval ::FWK_SUCCESS Operation succeeded.
+ * \return One of the standard error codes for implementation-defined errors.
+ */
+int init_warm_reboot(void);
+
+/*!
+ * \brief Helper function to check cpu power domain status.
+ *
+ * \param None.
+ *
+ * \retval None
+ */
+void check_core_power_domain_state(void);
+
 #endif /* SCP_PLATFORM_H */
