@@ -35,4 +35,4 @@ target_include_directories(${SCP_MODULE_TARGET}
 target_sources(${SCP_MODULE_TARGET}
 	PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/mod_smcf_client.c")
 target_link_libraries(
-	${SCP_MODULE_TARGET} PRIVATE module-platform-smcf module-smcf  module-amu-smcf-drv module-timer)
+	${SCP_MODULE_TARGET} PRIVATE module-platform-smcf module-smcf  module-amu-smcf-drv module-timer module-transport)
