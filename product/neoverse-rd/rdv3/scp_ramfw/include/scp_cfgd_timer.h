@@ -19,10 +19,12 @@ enum scp_cfgd_mod_timer_element_idx {
 
 /* Sub-element indexes (alarms) for SCP timer device */
 enum scp_cfgd_mod_timer_alarm_idx {
+    SCP_CFGD_MOD_TIMER_SEIDX_SMCF_CLIENT_TIMER,
+
 #ifdef BUILD_HAS_SCMI_NOTIFICATIONS
     SCP_CFGD_SCMI_SYSPWR_MGMT_NOTIFY_ALARM_IDX,
 #endif
-    SCP_CFGD_MOD_TIMER_SEIDX_SMCF_CLIENT_TIMER,
+    SCP_CFGD_MOD_TIMER_SEIDX_DEBUGGER_CLI,
     SCP_CFGD_MOD_TIMER_ALARM_IDX_COUNT,
 };
 

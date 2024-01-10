@@ -22,7 +22,8 @@ if (SCP_PLATFORM_VARIANT STREQUAL "0")
                                  PUBLIC -DPLATFORM_VARIANT=0)
 elseif (SCP_PLATFORM_VARIANT STREQUAL "1")
       target_compile_definitions(rdv3-bl2
-                                 PUBLIC -DPLATFORM_VARIANT=1)
+                                 PUBLIC -DPLATFORM_VARIANT=1
+                                 PRIVATE BUILD_HAS_DEBUGGER)
 elseif (SCP_PLATFORM_VARIANT STREQUAL "2")
       target_compile_definitions(rdv3-bl2
                                  PUBLIC -DPLATFORM_VARIANT=2)
@@ -68,7 +69,8 @@ target_sources(
             "${CMAKE_CURRENT_SOURCE_DIR}/config_noc_s3.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_pcie_setup.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_smcf.c"
-            "${CMAKE_CURRENT_SOURCE_DIR}/config_amu_smcf_drv.c")
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_amu_smcf_drv.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_debugger_cli.c")
 
 #
 # Some of our firmware includes require CMSIS.
