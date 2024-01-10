@@ -54,6 +54,8 @@ typedef enum IRQn {
     PPU_CLUSTERS2_IRQ = 61,
     /* Consolidated Cluster PPU Interrupt for 97-128 cores, 225-256 cores */
     PPU_CLUSTERS3_IRQ = 62,
+    /* MHUv3 non-secure IRQ between SCP and AP */
+    MHU3_AP2SCP_IRQ_NS = 82,
     /* MHUv3 secure IRQ between SCP and AP */
     MHU3_AP2SCP_IRQ_S = 83,
     /* MHUv3 secure IRQ between SCP and MCP */

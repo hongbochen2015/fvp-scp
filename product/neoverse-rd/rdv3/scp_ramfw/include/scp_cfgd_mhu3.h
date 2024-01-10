@@ -13,6 +13,7 @@
 
 /* MHUv3 device indices */
 enum scp_cfgd_mod_mhu3_device_idx {
+    SCP_CFGD_MOD_MHU3_EIDX_SCP_AP_NS_CLUS0,
     SCP_CFGD_MOD_MHU3_EIDX_SCP_AP_S_CLUS0,
     SCP_CFGD_MOD_MHU3_EIDX_SCP_RSS_S,
     SCP_CFGD_MOD_MHU3_EIDX_SCP_MCP_S,
