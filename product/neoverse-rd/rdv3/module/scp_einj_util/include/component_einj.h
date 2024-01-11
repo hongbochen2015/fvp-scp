@@ -16,7 +16,7 @@
 /* SCP-Shared SRAM */
 struct einj_memory scp_shared_einj_config[] = {
 	[SCP_SHARED_ROOT] = {
-	 .pas_attribute = ATU_ENCODE_ATTRIBUTES_SECURE_PAS,
+	 .pas_attribute = ATU_ENCODE_ATTRIBUTES_ROOT_PAS,
 	 .remote_addr = true,
 	 .region_size = (64 * FWK_KIB),
          .phy_addr = (0x2A510000),
@@ -27,18 +27,6 @@ struct einj_memory scp_shared_einj_config[] = {
 	 .region_size = (64 * FWK_KIB),
          .phy_addr = (0x2A4F0000),
         },
-	[SCP_SHARED_NON_SECURE] = {
-	 .pas_attribute = ATU_ENCODE_ATTRIBUTES_SECURE_PAS,
-	 .remote_addr = true,
-	 .region_size = (64 * FWK_KIB),
-         .phy_addr = (0x2A500000),
-        },
-	[SCP_SHARED_REALM] = {
-	 .pas_attribute = ATU_ENCODE_ATTRIBUTES_SECURE_PAS,
-	 .remote_addr = true,
-	 .region_size = (64 * FWK_KIB),
-         .phy_addr = (0x2A520000),
-	},
 
 };
 
@@ -53,20 +41,8 @@ struct einj_memory scp_shared_einj_mem[] = {
 	 .pas_attribute = ATU_ENCODE_ATTRIBUTES_SECURE_PAS,
 	 .remote_addr = false,
 	 .region_size = (1 * FWK_KIB),
-         .phy_addr = (0x70100000),
+         .phy_addr = (0x80400000),
         },
-	[SCP_SHARED_NON_SECURE] = {
-	 .pas_attribute = ATU_ENCODE_ATTRIBUTES_NON_SECURE_PAS,
-	 .remote_addr = false,
-	 .region_size = (1 * FWK_KIB),
-         .phy_addr = (0x70200000),
-        },
-	[SCP_SHARED_REALM] = {
-	 .pas_attribute = ATU_ENCODE_ATTRIBUTES_REALM_PAS,
-	 .remote_addr = false,
-	 .region_size = (1 * FWK_KIB),
-         .phy_addr = (0x70300000),
-	},
 };
 
 /* CPU */
@@ -141,7 +117,7 @@ struct einj_memory scp_rsm_einj_mem[] = {
          .pas_attribute = ATU_ENCODE_ATTRIBUTES_NON_SECURE_PAS,
          .remote_addr = false,
          .region_size = (1 * FWK_KIB),
-         .phy_addr = (0x78200000),
+         .phy_addr = (0x80700000),
         },
 };
 
