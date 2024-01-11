@@ -26,7 +26,7 @@ const char einj_help[] =
     "Usage: einj-util -comp <n> -subcomp <n> -type <n>\n"
     "-comp: sram (0), tcm (1), cpu (2), rsm (3)\n"
     "-subcomp:\n"
-    "	sram: root (0), secure (1), non-secure (2), realm (3)\n"
+    "	sram: root (0), secure (1)\n"
     "	tcm: itcm (0), dtcm (1)\n"
     "	cpu: always 0 for now\n"
     "	rsm: secure (0), non-secure (1)\n"
