@@ -55,6 +55,14 @@ enum atu_regions_idx {
     ATU_REGION_IDX_GPC_SMMU,
     /* ATU region to RSM SRAM region */
     ATU_REGION_IDX_RSM_SRAM,
+    /* ATU region for Secure world shared SRAM */
+    ATU_REGION_IDX_SHARED_SRAM_SECURE,
+    /* ATU region for Non-secure world shared SRAM */
+    ATU_REGION_IDX_SHARED_SRAM_NON_SECURE,
+    /* ATU region for Realm world shared SRAM */
+    ATU_REGION_IDX_SHARED_SRAM_REALM,
+    /* ATU region for Non-secure world RSM SRAM */
+    ATU_REGION_RSM_SCP_NON_SECURE,
     /* ATU region count */
     ATU_REGION_IDX_COUNT,
 };
@@ -94,6 +102,34 @@ struct atu_region_map atu_regions[ATU_REGION_IDX_COUNT] = {
         .phy_addr_base = 0x2F000000,
         .region_size = SCP_ATW0_SYSTEM_CONTROL_SRAM_SIZE,
         .attributes = ATU_ENCODE_ATTRIBUTES_SECURE_PAS,
+    },
+    [ATU_REGION_IDX_SHARED_SRAM_SECURE] = {
+	.region_owner_id = FWK_ID_MODULE_INIT(FWK_MODULE_IDX_SCP_PLATFORM),
+	.log_addr_base = SCP_ATW0_SHARED_SRAM_SECURE_BASE,
+	.phy_addr_base = 0x00000000,
+	.region_size = SCP_ATW0_SHARED_SRAM_SECURE_SIZE,
+	.attributes = ATU_ENCODE_ATTRIBUTES_SECURE_PAS,
+    },
+    [ATU_REGION_IDX_SHARED_SRAM_NON_SECURE] = {
+        .region_owner_id = FWK_ID_MODULE_INIT(FWK_MODULE_IDX_SCP_PLATFORM),
+        .log_addr_base = SCP_ATW0_SHARED_SRAM_NON_SECURE_BASE,
+        .phy_addr_base = 0x00000000,
+        .region_size = SCP_ATW0_SHARED_SRAM_NON_SECURE_SIZE,
+        .attributes = ATU_ENCODE_ATTRIBUTES_NON_SECURE_PAS,
+    },
+    [ATU_REGION_IDX_SHARED_SRAM_REALM] = {
+        .region_owner_id = FWK_ID_MODULE_INIT(FWK_MODULE_IDX_SCP_PLATFORM),
+        .log_addr_base = SCP_ATW0_SHARED_SRAM_REALM_BASE,
+        .phy_addr_base = 0x00000000,
+        .region_size = SCP_ATW0_SHARED_SRAM_REALM_SIZE,
+        .attributes = ATU_ENCODE_ATTRIBUTES_REALM_PAS,
+    },
+    [ATU_REGION_RSM_SCP_NON_SECURE] = {
+        .region_owner_id = FWK_ID_MODULE_INIT(FWK_MODULE_IDX_SCP_PLATFORM),
+        .log_addr_base = SCP_ATW0_SHARED_SRAM_RSM_NS_BASE,
+        .phy_addr_base = 0x002F000000,
+        .region_size = SCP_ATW0_SHARED_SRAM_RSM_NS_SIZE,
+        .attributes = ATU_ENCODE_ATTRIBUTES_NON_SECURE_PAS,
     },
 };
 
