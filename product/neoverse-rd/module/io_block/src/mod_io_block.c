@@ -77,7 +77,7 @@ static int unmap_region_in_nci(
     };
     struct mod_noc_s3_comp_config comp_config = {
         .type = MOD_NOC_S3_NODE_TYPE_ASNI,
-        .source_id = source_id,
+        .id = source_id,
     };
 
     return ctx.nci_memmap_api->unmap_region_in_psam(
