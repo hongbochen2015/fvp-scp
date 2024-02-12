@@ -46,6 +46,9 @@
  * Offsets within SCP's Address Translation Window0
  *          __________________________
  *         |                          |
+ *         |     IO Block NCI 16M     |
+ *         |__________________________| 0x78600000
+ *         |                          |
  *         |     Remap Window 1M      |
  *         |__________________________| 0x78500000
  *         |                          |
@@ -67,6 +70,7 @@
 #define SCP_ATW0_AP_PERIPHERAL_GPC_SMMU_SIZE  (1 * FWK_MIB)
 #define SCP_ATW0_SYSTEM_CONTROL_SRAM_SIZE     (4 * FWK_MIB)
 #define SCP_ATW0_AP_ADDRESS_REMAPPER_SIZE     (1 * FWK_MIB)
+#define SCP_ATW0_AP_IO_BLOCK_NCI_SIZE         (16 * FWK_MIB)
 
 #define SCP_ATW0_LCP_AND_CLUSTER_UTILITY_BASE \
     SCP_ADDRESS_TRANSLATION_WINDOW0_BASE
@@ -80,6 +84,8 @@
      SCP_ATW0_AP_PERIPHERAL_GPC_SMMU_SIZE)
 #define SCP_ATW0_AP_ADDRESS_REMAPPER_BASE \
     (SCP_ATW0_SYSTEM_CONTROL_SRAM_BASE + SCP_ATW0_SYSTEM_CONTROL_SRAM_SIZE)
+#define SCP_ATW0_AP_IO_BLOCK_NCI_BASE \
+    SCP_ATW0_AP_ADDRESS_REMAPPER_BASE + SCP_ATW0_AP_ADDRESS_REMAPPER_SIZE
 
 /*
  * Offsets within SCP's Address Translation Window1
@@ -170,5 +176,18 @@
 
 /* CMN config space is mapped in the SCP address translation window 1 */
 #define SCP_CMN_BASE SCP_ATW1_CMN_BASE
+
+/* Base address of the IO block register bank. */
+#define SCP_IO_BLOCK_BASE (0x280000000UL)
+/* Base address of the NCI in the IO block. */
+#define SCP_IO_BLOCK_NCI_GVP_BASE (SCP_IO_BLOCK_BASE + 0x4000000UL)
+/* Size of the register bank of IO block. */
+#define SCP_IO_BLOCK_REGISTER_SIZE (0x8000000UL)
+/* Base address of th Control register set. */
+#define SCP_IO_BLOCK_CONTROL_REG (SCP_IO_BLOCK_BASE + 0x5B00000)
+
+#define SYSTEM_SID_BASE UINT32_C(0x2A4A0000)
+#define SID_SYS_NODE_NUMBER_MASK UINT32_C(0xFF)
+#define CHIP_ADDRESS_SPACE (64ULL * FWK_GIB)
 
 #endif /* SCP_CSS_MMAP_H */
