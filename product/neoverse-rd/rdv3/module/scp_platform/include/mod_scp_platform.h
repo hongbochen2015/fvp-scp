@@ -31,6 +31,9 @@
  * \brief Indices of the interfaces exposed by the module.
  */
 enum mod_scp_platform_api_idx {
+    /*! API index for the powerdown interface of SCMI module */
+    MOD_SCP_PLATFORM_API_IDX_SCMI_POWER_DOWN,
+
     /*! API index for the driver interface of the SYSTEM POWER module */
     MOD_SCP_PLATFORM_API_IDX_SYSTEM_POWER_DRIVER,
 
