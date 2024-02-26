@@ -1,6 +1,6 @@
 /*
  * Arm SCP/MCP Software
- * Copyright (c) 2015-2023, Arm Limited and Contributors. All rights reserved.
+ * Copyright (c) 2015-2024, Arm Limited and Contributors. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  */
@@ -97,13 +97,16 @@ static const unsigned int
 #endif
     };
 
+#ifdef BUILD_HAS_MOD_POWER_DOMAIN
 static enum mod_pd_system_shutdown
     system_state2system_shutdown[SCMI_SYSTEM_STATE_MAX] = {
         [SCMI_SYSTEM_STATE_SHUTDOWN] = MOD_PD_SYSTEM_SHUTDOWN,
         [SCMI_SYSTEM_STATE_COLD_RESET] = MOD_PD_SYSTEM_COLD_RESET,
         [SCMI_SYSTEM_STATE_WARM_RESET] = MOD_PD_SYSTEM_WARM_RESET,
     };
+#endif
 
+#ifdef BUILD_HAS_MOD_POWER_DOMAIN
 static int system_state_get(enum scmi_system_state *system_state)
 {
     int status;
@@ -133,6 +136,7 @@ static int system_state_get(enum scmi_system_state *system_state)
 
     return FWK_SUCCESS;
 }
+#endif
 
 #ifdef BUILD_HAS_SCMI_NOTIFICATIONS
 static void scmi_sys_power_state_notify(fwk_id_t service_id,
@@ -172,8 +176,10 @@ static void scmi_sys_power_state_notify(fwk_id_t service_id,
 
 static void graceful_timer_callback(uintptr_t mod_scmi_system_state)
 {
+#ifdef BUILD_HAS_MOD_POWER_DOMAIN
     enum mod_pd_system_shutdown system_shutdown;
     int status;
+#endif
 
     FWK_LOG_INFO("SCMI_SYS_POWER: Graceful request timeout...");
     FWK_LOG_INFO(
@@ -182,6 +188,7 @@ static void graceful_timer_callback(uintptr_t mod_scmi_system_state)
 
     scmi_sys_power_ctx.start_graceful_process = false;
 
+#ifdef BUILD_HAS_MOD_POWER_DOMAIN
     if (mod_scmi_system_state == SCMI_SYSTEM_STATE_SHUTDOWN) {
         system_shutdown = system_state2system_shutdown[mod_scmi_system_state];
         status = scmi_sys_power_ctx.pd_api->system_shutdown(system_shutdown);
@@ -189,6 +196,7 @@ static void graceful_timer_callback(uintptr_t mod_scmi_system_state)
             FWK_LOG_DEBUG("SCMI_SYS_POWER: %s @%d", __func__, __LINE__);
         }
     }
+#endif
 }
 
 /*
@@ -274,6 +282,7 @@ static enum scmi_error scmi_sys_power_state_set_reset_handler(
     uint32_t mod_scmi_system_state,
     int *status)
 {
+#ifdef BUILD_HAS_MOD_POWER_DOMAIN
     enum mod_pd_system_shutdown system_shutdown;
 
     system_shutdown = system_state2system_shutdown[mod_scmi_system_state];
@@ -289,10 +298,14 @@ static enum scmi_error scmi_sys_power_state_set_reset_handler(
     } else {
         return SCMI_GENERIC_ERROR;
     }
+#endif
+
+    return SCMI_NOT_SUPPORTED;
 }
 
 static enum scmi_error scmi_sys_power_state_set_suspend_handler(int *status)
 {
+#ifdef BUILD_HAS_MOD_POWER_DOMAIN
     fwk_assert(scmi_sys_power_ctx.pd_api->system_suspend != NULL);
     *status = scmi_sys_power_ctx.pd_api->system_suspend(
         scmi_sys_power_ctx.config->system_suspend_state);
@@ -311,12 +324,16 @@ static enum scmi_error scmi_sys_power_state_set_suspend_handler(int *status)
     }
 
     return SCMI_SUCCESS;
+#else
+    return SCMI_NOT_SUPPORTED;
+#endif
 }
 
 static enum scmi_error scmi_sys_power_state_set_power_up_handler(
     int *status,
     enum scmi_agent_type agent_type)
 {
+#ifdef BUILD_HAS_MOD_POWER_DOMAIN
     uint32_t mod_scmi_system_state;
 
     if ((agent_type != SCMI_AGENT_TYPE_MANAGEMENT) ||
@@ -345,6 +362,9 @@ static enum scmi_error scmi_sys_power_state_set_power_up_handler(
     } else {
         return SCMI_GENERIC_ERROR;
     }
+#endif
+
+    return SCMI_NOT_SUPPORTED;
 }
 
 static enum scmi_error scmi_sys_power_state_set_sanity_checking(
@@ -488,7 +508,9 @@ static int scmi_sys_power_state_get_handler(fwk_id_t service_id,
     struct scmi_sys_power_state_get_p2a return_values = {
         .status = (int32_t)SCMI_GENERIC_ERROR,
     };
+#if BUILD_HAS_MOD_POWER_DOMAIN
     enum scmi_system_state system_state;
+#endif
     unsigned int agent_id;
     enum scmi_agent_type agent_type;
 
@@ -503,6 +525,7 @@ static int scmi_sys_power_state_get_handler(fwk_id_t service_id,
     }
 
     return_values.status = (int32_t)SCMI_NOT_SUPPORTED;
+#if BUILD_HAS_MOD_POWER_DOMAIN
     if (scmi_sys_power_ctx.config->system_view == MOD_SCMI_SYSTEM_VIEW_FULL) {
         goto exit;
     } else {
@@ -520,6 +543,7 @@ static int scmi_sys_power_state_get_handler(fwk_id_t service_id,
             .system_state = system_state,
         };
     }
+#endif
 
 exit:
     respond_status = scmi_sys_power_ctx.scmi_api->respond(
@@ -778,7 +802,9 @@ static int scmi_sys_power_init_notifications(void)
 static int scmi_sys_power_bind(fwk_id_t id, unsigned int round)
 {
     int status;
+#ifdef BUILD_HAS_MOD_POWER_DOMAIN
     int pd_count;
+#endif
 
     if (round != 0) {
         return FWK_SUCCESS;
@@ -803,6 +829,7 @@ static int scmi_sys_power_bind(fwk_id_t id, unsigned int round)
     }
 #endif
 
+#ifdef BUILD_HAS_MOD_POWER_DOMAIN
     /* Bind to POWER DOMAIN module */
     status = fwk_module_bind(fwk_module_id_power_domain,
         mod_pd_api_id_restricted, &scmi_sys_power_ctx.pd_api);
@@ -817,6 +844,7 @@ static int scmi_sys_power_bind(fwk_id_t id, unsigned int round)
 
     scmi_sys_power_ctx.system_power_domain_id =
         FWK_ID_ELEMENT(FWK_MODULE_IDX_POWER_DOMAIN, pd_count - 1);
+#endif
 
 #ifdef BUILD_HAS_SCMI_NOTIFICATIONS
     /*
