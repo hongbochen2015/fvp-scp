@@ -1,6 +1,6 @@
 /*
  * Arm SCP/MCP Software
- * Copyright (c) 2015-2021, Arm Limited and Contributors. All rights reserved.
+ * Copyright (c) 2015-2024, Arm Limited and Contributors. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  */
@@ -9,6 +9,7 @@
 #define MOD_SCMI_SYSTEM_POWER_H
 
 #include <fwk_id.h>
+#include <fwk_module_idx.h>
 
 #include <stdint.h>
 
@@ -139,6 +140,36 @@ int scmi_sys_power_state_set_policy(
     fwk_id_t service_id,
     bool graceful);
 
+#if defined(BUILD_HAS_SCMI_NOTIFICATIONS) || !defined(BUILD_HAS_MOD_POWER_DOMAIN)
+/* The current implementation of the module broadcasts the system power
+ * notification on the following conditions:
+ * 1. Power domain module is absent, and power state set message is received.
+ *    If power domain module is present, then the module will use the APIs
+ *    exposed by power domain module.
+ * 2. SCMI notification is enabled in the build. Up on receiving an SCMI power
+ *    state change notification, the module will broadcast a power state change
+ *    framework notificaiton.
+ */
+
+#    ifdef BUILD_HAS_NOTIFICATION
+/*!
+ * \brief Indices of the notification sent by the module.
+ */
+enum mod_scmi_system_power_notification_idx {
+    /*! Power state transition */
+    MOD_SCMI_SYSTEM_POWER_NOTIFICATION_IDX_SYSTEM_POWER_DOWN,
+
+    /*! Number of notifications defined */
+    MOD_SCMI_SYSTEM_POWER_NOTIFICATION_COUNT
+};
+
+/* Notification for system power down */
+static const fwk_id_t mod_scmi_system_power_notification_system_power_down =
+    FWK_ID_NOTIFICATION_INIT(
+        FWK_MODULE_IDX_SCMI_SYSTEM_POWER,
+        MOD_SCMI_SYSTEM_POWER_NOTIFICATION_IDX_SYSTEM_POWER_DOWN);
+#    endif
+#endif
 /*!
  * \}
  */
