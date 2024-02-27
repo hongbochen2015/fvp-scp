@@ -294,18 +294,22 @@ int noc_s3_get_subfeature_offset(
  *              C0  C1           C2
  *
  *  To the following table containing node offset.
- *  Node Type Index   |    Node Id
- *                    |0______|1______|2_
- *  Global CFGNI    0 |CFGNI0
- *  Voltage Domain  1 |VD0     VD1
- *  Power Domain    2 |PD0     PD1
- *  Clock Domain    3 |CD0     CD1
- *  ASNI            4 |C0      C1      C2
- *  AMNI            5 |
- *  PMU             6 |
- *  HSNI            7 |
- *  HMNI            8 |
- *  PMNI            9 |
+ *  _______________________________________________
+ * |Node Type      | Index  |      Node Id         |
+ * |---------------|--------|----------------------|
+ * |               |        |       |       |      |
+ * |---------------|--------|-------|-------|------|
+ * |Global CFGNI   |   0    |CFGNI0 |       |      |
+ * |Voltage Domain |   1    |VD0    |VD1    |      |
+ * |Power Domain   |   2    |PD0    |PD1    |      |
+ * |CLock Domain   |   3    |CD0    |CD1    |      |
+ * |ASNI           |   4    |C0     |C1     |C2    |
+ * |AMNI           |   5    |       |       |      |
+ * |PMU            |   6    |       |       |      |
+ * |HSNI           |   7    |       |       |      |
+ * |HMNI           |   8    |       |       |      |
+ * |PMNI           |   9    |       |       |      |
+ * |_______________|________|_______|_______|______|
  *
  *  As the node id and type are predefined, the offset of the target node is
  *  fetch in O(1) by using id and type.
