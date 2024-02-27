@@ -298,6 +298,28 @@ static enum scmi_error scmi_sys_power_state_set_reset_handler(
     } else {
         return SCMI_GENERIC_ERROR;
     }
+#else
+#    ifdef BUILD_HAS_NOTIFICATION
+    unsigned int count;
+    struct fwk_event notification_event = {
+        .id = mod_scmi_system_power_notification_system_power_down,
+        .response_requested = false,
+        .source_id = FWK_ID_MODULE_INIT(FWK_MODULE_IDX_SCMI_SYSTEM_POWER),
+    };
+    fwk_str_memcpy(
+        notification_event.params,
+        &mod_scmi_system_state,
+        sizeof(mod_scmi_system_state));
+    *status = fwk_notification_notify(&notification_event, &count);
+    if (*status != FWK_SUCCESS) {
+        FWK_LOG_ERR(
+            "[SCMI_SYSTEM_POWER] failed to notify power state "
+            "transition: %s",
+            fwk_status_str(*status));
+        return SCMI_DENIED;
+    }
+
+#    endif
 #endif
 
     return SCMI_NOT_SUPPORTED;
@@ -879,6 +901,11 @@ static int scmi_sys_power_process_bind_request(fwk_id_t source_id,
 
 const struct fwk_module module_scmi_system_power = {
     .api_count = 1,
+#if defined(BUILD_HAS_SCMI_NOTIFICATIONS) || !defined(BUILD_HAS_MOD_POWER_DOMAIN)
+#    ifdef BUILD_HAS_NOTIFICATION
+    .notification_count = MOD_SCMI_SYSTEM_POWER_NOTIFICATION_COUNT,
+#    endif
+#endif
     .type = FWK_MODULE_TYPE_PROTOCOL,
     .init = scmi_sys_power_init,
     .bind = scmi_sys_power_bind,
