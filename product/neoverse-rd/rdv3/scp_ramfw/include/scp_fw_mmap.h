@@ -63,6 +63,10 @@
 #define SCP_SCMI_PAYLOAD_S_A2P_BASE (SCP_SDS_SECURE_BASE + SCP_SDS_SECURE_SIZE)
 #define SCP_SCMI_PAYLOAD_SIZE       (128)
 
+/* Payload Area for SCP-RSS outband message */
+#define SCP_RSS_TRANSPORT_PAYLOAD_BASE (SCP_SHARED_SRAM_RSM_BASE)
+#define SCP_RSS_TRANSPORT_PAYLOAD_SIZE (128)
+
 struct system_sid_reg {
             uint8_t   RESERVED0[0x40 - 0];
     FWK_R   uint32_t  SYSTEM_ID;
