@@ -8,7 +8,9 @@
 #include <fwk_id.h>
 #include <fwk_log.h>
 #include <fwk_module.h>
+#include <fwk_notification.h>
 #include <fwk_status.h>
+#include <fmw_cmsis.h>
 
 #include <mod_scmi.h>
 #include <mod_scmi_system_power.h>
@@ -187,6 +189,16 @@ static int mod_mcp_platform_start(fwk_id_t id)
 {
     int status = FWK_SUCCESS;
 
+#ifdef BUILD_HAS_NOTIFICATION
+    status = fwk_notification_subscribe(
+        mod_scmi_system_power_notification_system_power_down,
+        FWK_ID_MODULE(FWK_MODULE_IDX_SCMI_SYSTEM_POWER),
+        id);
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR(MOD_NAME "Failed to subscribe to power down notification");
+    }
+#endif
+
 #ifdef BUILD_HAS_SCMI_NOTIFICATIONS
     /* Start the Alarm */
     if (mcp_platform_ctx.alarm_api != NULL) {
@@ -208,6 +220,35 @@ static int mod_mcp_platform_start(fwk_id_t id)
     return status;
 }
 
+#ifdef BUILD_HAS_NOTIFICATION
+static int mcp_platform_process_notification(
+    const struct fwk_event *event,
+    struct fwk_event *resp_event)
+{
+    unsigned int *power_down;
+
+    /* Notification handler for system wide power down. */
+    if (fwk_id_is_equal(
+            event->id, mod_scmi_system_power_notification_system_power_down)) {
+        power_down = (unsigned int *)event->params;
+
+        if (*power_down == MCP_SCMI_SYSTEM_STATE_SHUTDOWN) {
+            FWK_LOG_INFO(MOD_NAME "System shutting down!");
+        } else if (*power_down == MCP_SCMI_SYSTEM_STATE_COLD_RESET) {
+            FWK_LOG_INFO(MOD_NAME "System rebooting!");
+        } else {
+            FWK_LOG_ERR(MOD_NAME "Invalid power mode");
+        }
+
+        __WFI();
+    } else {
+        return FWK_E_PARAM;
+    }
+
+    return FWK_SUCCESS;
+}
+#endif
+
 const struct fwk_module module_mcp_platform = {
     .type = FWK_MODULE_TYPE_SERVICE,
     .api_count = MOD_MCP_PLATFORM_API_COUNT,
@@ -215,4 +256,7 @@ const struct fwk_module module_mcp_platform = {
     .bind = mod_mcp_platform_bind,
     .process_bind_request = mod_mcp_platform_process_bind,
     .start = mod_mcp_platform_start,
+#ifdef BUILD_HAS_NOTIFICATION
+    .process_notification = mcp_platform_process_notification,
+#endif
 };
