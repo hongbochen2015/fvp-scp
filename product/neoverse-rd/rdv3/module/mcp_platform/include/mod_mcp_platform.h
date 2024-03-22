@@ -25,6 +25,17 @@
  * @{
  */
 
+/*!
+ * \brief Indices of the interfaces exposed by the module.
+ */
+enum mod_mcp_platform_api_idx {
+    /*! API index for the powerdown interface of SCMI module */
+    MOD_MCP_PLATFORM_API_IDX_SCMI_POWER_DOWN,
+
+    /*! Number of exposed interfaces */
+    MOD_MCP_PLATFORM_API_COUNT
+};
+
 #ifdef BUILD_HAS_SCMI_NOTIFICATIONS
 /*!
  * \brief MCP platform configuration data.
