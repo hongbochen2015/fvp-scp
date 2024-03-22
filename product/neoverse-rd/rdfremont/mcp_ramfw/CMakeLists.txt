@@ -52,7 +52,8 @@ target_sources(
             "${CMAKE_CURRENT_SOURCE_DIR}/config_mhu3.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_transport.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_scmi"
-            "${CMAKE_CURRENT_SOURCE_DIR}/config_scmi_system_power.c")
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_scmi_system_power.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_mcp_platform.c")
 
 #
 # Some of our firmware includes require CMSIS.
