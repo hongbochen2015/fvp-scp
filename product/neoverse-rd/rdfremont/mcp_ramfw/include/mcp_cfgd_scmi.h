@@ -11,6 +11,8 @@
 #ifndef MCP_CFGD_SCMI_H
 #define MCP_CFGD_SCMI_H
 
+#include <stdint.h>
+
 /* SCMI agent identifier indexes in the SCMI agent table */
 enum mcp_scmi_agent_idx {
     /* 0 is reserved for the platform */
@@ -31,6 +33,10 @@ enum mcp_scmi_system_state {
     MCP_SCMI_SYSTEM_STATE_SHUTDOWN,
     MCP_SCMI_SYSTEM_STATE_COLD_RESET,
     MCP_SCMI_SYSTEM_STATE_COUNT,
+};
+
+struct mcp_cfgd_scmi_sys_power_state_notify_payload {
+    uint32_t flags;
 };
 
 #endif /* MCP_CFGD_SCMI_H */
