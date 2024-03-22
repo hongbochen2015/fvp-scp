@@ -14,6 +14,7 @@
 
 enum scmi_sys_power_notification_id {
     SCMI_SYS_POWER_STATE_SET_NOTIFY = 0x000,
+    SCMI_SYS_POWER_NOTIFICATION_COUNT,
 };
 
 /*
