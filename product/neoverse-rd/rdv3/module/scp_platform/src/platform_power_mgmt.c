@@ -35,6 +35,10 @@ static int platform_shutdown(enum mod_pd_system_shutdown system_shutdown)
     int status;
     fwk_id_t rss_scmi_prot_id =
         FWK_ID_ELEMENT(FWK_MODULE_IDX_SCMI, SCP_CFGD_MOD_SCMI_RSS_POWER_DOWN_SEND);
+#ifndef BUILD_HAS_SCMI_NOTIFICATIONS
+    fwk_id_t mcp_scmi_prot_id =
+        FWK_ID_ELEMENT(FWK_MODULE_IDX_SCMI, SCP_CFGD_MOD_SCMI_MCP_POWER_DOWN_SEND);
+#endif
     struct scp_cfgd_scmi_sys_power_state_set_payload scp_scmi_payload;
 
     scp_scmi_payload.flags = 0;
@@ -62,6 +66,23 @@ static int platform_shutdown(enum mod_pd_system_shutdown system_shutdown)
             "[SCP_PLATFORM] ERROR! Unable to send shutdown request to RSS");
         return status;
     }
+
+#ifndef BUILD_HAS_SCMI_NOTIFICATIONS
+    status = scmi_protocol_req_api->scmi_send_message(
+        MOD_SCMI_SYS_POWER_STATE_SET,
+        MOD_SCMI_PROTOCOL_ID_SYS_POWER,
+        0,
+        mcp_scmi_prot_id,
+        (void *)&scp_scmi_payload,
+        sizeof(scp_scmi_payload),
+        false);
+
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR(
+            "[SCP_PLATFORM] ERROR! Unable to send shutdown request to MCP");
+        return status;
+    }
+#endif
 
     while (1) {
         __WFI();
