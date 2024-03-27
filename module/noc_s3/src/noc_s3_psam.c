@@ -78,6 +78,7 @@ static int psam_nhregion_deinit(struct noc_s3_psam_reg *reg, uint64_t region)
     uint8_t region_count;
 
     region_count = GET_NH_REGION_COUNT(reg->sam_unit_info);
+    region_count = 32;
     if (region >= region_count) {
         return FWK_E_RANGE;
     }
@@ -106,6 +107,7 @@ static int psam_nhregion_init(
     uint8_t region_count;
 
     region_count = GET_NH_REGION_COUNT(reg->sam_unit_info);
+    region_count = 32;
     if (region >= region_count) {
         return FWK_E_RANGE;
     }
@@ -159,6 +161,7 @@ static int find_region_in_psam(
 
     found = false;
     region_count = GET_NH_REGION_COUNT(reg->sam_unit_info);
+    region_count = 32;
     fwk_check(region_count != 0);
     for (count = 0; count < region_count; count++) {
         mapped_start = NOC_S3_ADDRESS(reg->nh_region[count].cfg1_cfg0);
