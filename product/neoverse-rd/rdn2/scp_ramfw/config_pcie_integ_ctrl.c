@@ -1,6 +1,6 @@
 /*
  * Arm SCP/MCP Software
- * Copyright (c) 2021-2023, Arm Limited and Contributors. All rights reserved.
+ * Copyright (c) 2021-2024, Arm Limited and Contributors. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  */
@@ -53,35 +53,6 @@
 #endif
 
 static const struct fwk_element pcie_integ_ctrl_element_table[] = {
-    IO_MACRO_ELEMENT_CONFIG(
-        0,
-        PCIE_INTEG_CTRL_REG_BASE(0),
-        AP_PCIE_ECAM_SIZE_PER_RC,
-        AP_PCIE_MMIOL_SIZE_PER_RC,
-        AP_PCIE_MMIOH_SIZE_PER_RC),
-
-#if (PLATFORM_VARIANT == 0 || PLATFORM_VARIANT == 3)
-    IO_MACRO_ELEMENT_CONFIG(
-        1,
-        PCIE_INTEG_CTRL_REG_BASE(1),
-        AP_PCIE_ECAM_SIZE_PER_RC,
-        AP_PCIE_MMIOL_SIZE_PER_RC,
-        AP_PCIE_MMIOH_SIZE_PER_RC),
-
-    IO_MACRO_ELEMENT_CONFIG(
-        2,
-        PCIE_INTEG_CTRL_REG_BASE(2),
-        AP_PCIE_ECAM_SIZE_PER_RC,
-        AP_PCIE_MMIOL_SIZE_PER_RC,
-        AP_PCIE_MMIOH_SIZE_PER_RC),
-
-    IO_MACRO_ELEMENT_CONFIG(
-        3,
-        PCIE_INTEG_CTRL_REG_BASE(3),
-        AP_PCIE_ECAM_SIZE_PER_RC,
-        AP_PCIE_MMIOL_SIZE_PER_RC,
-        AP_PCIE_MMIOH_SIZE_PER_RC),
-#endif
     {
         .name = "Non-PCIe IO Macro",
         .data = &((struct mod_pcie_integ_ctrl_config) {
