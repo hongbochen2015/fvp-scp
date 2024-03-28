@@ -75,7 +75,8 @@ target_sources(
             "${CMAKE_CURRENT_SOURCE_DIR}/config_sp805.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/../src/config_system_info.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/../src/config_pl011.c"
-            "${CMAKE_CURRENT_SOURCE_DIR}/../src/config_sid.c")
+            "${CMAKE_CURRENT_SOURCE_DIR}/../src/config_sid.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_pcie_setup.c")
 
 #
 # Some of our firmware includes require CMSIS.
