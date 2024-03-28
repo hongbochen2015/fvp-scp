@@ -124,8 +124,7 @@ static int pcie_integ_ctrl_init(
 {
     if (element_count == 0) {
         /* There must be at least one pcie integ config data */
-        fwk_unexpected();
-        return FWK_E_PARAM;
+        return FWK_SUCCESS;
     }
 
     ctx_table = fwk_mm_calloc(element_count, sizeof(ctx_table[0]));
