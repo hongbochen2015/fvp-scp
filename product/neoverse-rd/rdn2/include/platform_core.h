@@ -1,6 +1,6 @@
 /*
  * Arm SCP/MCP Software
- * Copyright (c) 2020-2023, Arm Limited and Contributors. All rights reserved.
+ * Copyright (c) 2020-2024, Arm Limited and Contributors. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  */
@@ -14,13 +14,17 @@
 
 #define PLATFORM_CORE_PER_CLUSTER_MAX 1
 
+#define NUMBER_OF_ROOTPORTS 4
 #define CORES_PER_CLUSTER 1
 #if (PLATFORM_VARIANT == 0 || PLATFORM_VARIANT == 3)
 #    define NUMBER_OF_CLUSTERS 16
+#    define NUM_PCIE_INTEG_CTRL 4
 #elif (PLATFORM_VARIANT == 1)
 #    define NUMBER_OF_CLUSTERS 8
+#    define NUM_PCIE_INTEG_CTRL 1
 #elif (PLATFORM_VARIANT == 2)
 #    define NUMBER_OF_CLUSTERS 4
+#    define NUM_PCIE_INTEG_CTRL 1
 #else
 #    error "Unsupported PLATFORM_VARIANT value"
 #endif
