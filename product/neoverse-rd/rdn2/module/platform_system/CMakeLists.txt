@@ -1,6 +1,6 @@
 #
 # Arm SCP/MCP Software
-# Copyright (c) 2021-2022, Arm Limited and Contributors. All rights reserved.
+# Copyright (c) 2021-2024, Arm Limited and Contributors. All rights reserved.
 #
 # SPDX-License-Identifier: BSD-3-Clause
 #
@@ -40,4 +40,5 @@ target_sources(${SCP_MODULE_TARGET}
 
 target_link_libraries(${SCP_MODULE_TARGET}
     PRIVATE module-sds module-clock module-power-domain module-ppu-v1
-            module-scmi module-system-power module-apremap module-system-info)
+            module-scmi module-system-power module-apremap module-system-info
+            module-pcie-setup)

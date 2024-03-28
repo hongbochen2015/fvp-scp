@@ -1,6 +1,6 @@
 /*
  * Arm SCP/MCP Software
- * Copyright (c) 2020-2023, Arm Limited and Contributors. All rights reserved.
+ * Copyright (c) 2020-2024, Arm Limited and Contributors. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  */
@@ -97,6 +97,15 @@ static struct fwk_element sds_element_table[] = {
         .data = &((struct mod_sds_structure_desc){
                 .id = PLATFORM_SDS_ISOLATED_CPU_MPID_LIST,
                 .size = PLATFORM_SDS_ISOLATED_CPU_MPID_LIST_SIZE,
+                .region_id = PLATFORM_SDS_REGION_SECURE,
+                .finalize = true,
+                }),
+    },
+    [PLATFORM_SDS_PCIE_MMAP_IDX] = {
+        .name = "PCIE MMAP",
+        .data = &((struct mod_sds_structure_desc){
+                .id = PLATFORM_SDS_PCIE_MMAP,
+                .size = PLATFORM_SDS_PCIE_MMAP_SIZE,
                 .region_id = PLATFORM_SDS_REGION_SECURE,
                 .finalize = true,
                 }),
