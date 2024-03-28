@@ -1,6 +1,6 @@
 /*
  * Arm SCP/MCP Software
- * Copyright (c) 2020-2022, Arm Limited and Contributors. All rights reserved.
+ * Copyright (c) 2020-2024, Arm Limited and Contributors. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  */
@@ -10,6 +10,7 @@
 
 #include <platform_core.h>
 
+#include <mod_pcie_setup.h>
 #include <mod_sds.h>
 
 #include <stdint.h>
@@ -27,6 +28,7 @@ enum platform_sds_struct_id {
     PLATFORM_SDS_RESET_SYNDROME = SDS_STRUCT_ID(5),
     PLATFORM_SDS_FEATURE_AVAILABILITY = SDS_STRUCT_ID(6),
     PLATFORM_SDS_ISOLATED_CPU_MPID_LIST = SDS_STRUCT_ID(128),
+    PLATFORM_SDS_PCIE_MMAP = SDS_STRUCT_ID(129),
 };
 
 enum platform_sds_region_idx {
@@ -41,6 +43,7 @@ enum platform_sds_ram_idx {
     PLATFORM_SDS_RESET_SYNDROME_IDX,
     PLATFORM_SDS_FEATURE_AVAILABILITY_IDX,
     PLATFORM_SDS_ISOLATED_CPU_MPID_LIST_IDX,
+    PLATFORM_SDS_PCIE_MMAP_IDX,
     PLATFORM_SDS_IDX_COUNT
 };
 
@@ -60,6 +63,12 @@ enum platform_sds_ram_idx {
  */
 #define PLATFORM_SDS_ISOLATED_CPU_MPID_LIST_SIZE \
     ((NUMBER_OF_CLUSTERS * sizeof(uint64_t)) + sizeof(uint64_t))
+
+#define PLATFORM_SDS_PCIE_MMAP_SIZE \
+    (sizeof(struct mod_pcie_setup_block_mmap_list)) + \
+    (NUM_PCIE_INTEG_CTRL * \
+     (sizeof(struct mod_pcie_setup_block_mmap) + \
+      (sizeof(struct mod_pcie_setup_mmap) * NUMBER_OF_ROOTPORTS)))
 
 /*
  * Field masks and offsets for the PLATFORM_SDS_AP_CPU_INFO structure.
