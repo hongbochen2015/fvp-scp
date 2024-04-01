@@ -10,6 +10,7 @@
 
 #include <mod_pcie_discovery.h>
 #include <mod_pcie_setup.h>
+#include <mod_sds.h>
 #include <mod_system_info.h>
 
 #include <interface_address_remapper.h>
@@ -62,9 +63,63 @@ struct mod_pcie_setup_context {
 
     /* AP remap Address read write APIs */
     struct interface_address_remapper_rw_api *remapper_rw_api;
+
+    /* APIs to program PCIe memory map configuration info in SDS. */
+    struct mod_sds_api *sds_api;
+
+    /*
+     * Size of block config. This depends on the number of rootport in
+     * the block.
+     */
+    size_t block_config_size;
 };
 
 struct mod_pcie_setup_context pcie_setup_context;
+
+static int pcie_setup_update_sds(
+    struct mod_pcie_setup_block_mmap *block_info,
+    struct mod_pcie_setup_config *config)
+{
+    static uint32_t offset = sizeof(struct mod_pcie_setup_block_mmap_list);
+    static uint64_t count = 0;
+    static uint64_t table_size = sizeof(struct mod_pcie_setup_block_mmap_list);
+    size_t block_size;
+    int status;
+
+    count++;
+    status = pcie_setup_context.sds_api->struct_write(
+        config->sds_struct_id,
+        offsetof(struct mod_pcie_setup_block_mmap_list, block_count),
+        &count,
+        sizeof(((struct mod_pcie_setup_block_mmap_list *)0)->block_count));
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR("Block count: SDS Update failed, error:%d", status);
+        return status;
+    }
+
+    block_size = sizeof(struct mod_pcie_setup_block_mmap) +
+        (block_info->ep_count * sizeof(struct mod_pcie_setup_mmap));
+
+    table_size += block_size;
+    status = pcie_setup_context.sds_api->struct_write(
+        config->sds_struct_id,
+        offsetof(struct mod_pcie_setup_block_mmap_list, table_size),
+        &table_size,
+        sizeof(((struct mod_pcie_setup_block_mmap_list *)0)->table_size));
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR("Table Size: SDS Update failed, error:%d", status);
+        return status;
+    }
+
+    status = pcie_setup_context.sds_api->struct_write(
+        config->sds_struct_id, offset, block_info, block_size);
+    offset += block_size;
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR("PCIe Table: SDS Update failed, error:%d", status);
+    }
+
+    return status;
+}
 
 static void allocate_ecam_address(
     struct mod_pcie_setup_mmap *mmap,
@@ -325,10 +380,12 @@ static int discover_and_configure_pcie_device(
     return FWK_SUCCESS;
 }
 
-static int configure_pcie_endpoint(struct mod_pcie_setup_config *config)
+static int configure_pcie_endpoint(
+    struct mod_pcie_setup_config *config,
+    struct mod_pcie_setup_block_mmap *block_mmap)
 {
     struct interface_cmn_memmap_rnsam_api *cmn_memmap_rnsam_api;
-    struct mod_pcie_setup_mmap ep_mmap;
+    struct mod_pcie_setup_mmap *ep_mmap;
     struct mod_pcie_setup_resource_info *res_info;
     uint64_t ecam_start;
     uint64_t mmiol_start;
@@ -359,16 +416,21 @@ static int configure_pcie_endpoint(struct mod_pcie_setup_config *config)
 
     for (index = 0; index < res_info->ep_count; index++) {
         if (config->ep_config[index].valid) {
-            memset(&ep_mmap, 0, sizeof(ep_mmap));
-            status =
-                discover_and_configure_pcie_device(config, index, &ep_mmap);
+            ep_mmap = &block_mmap->ep[block_mmap->ep_count];
+            block_mmap->ep_count++;
+            status = discover_and_configure_pcie_device(config, index, ep_mmap);
             if (status != FWK_SUCCESS) {
                 return status;
             }
-            ecam_size += ep_mmap.ecam.size;
-            mmiol_size += ep_mmap.mmiol.size;
-            mmioh_size += ep_mmap.mmioh.size;
+            ecam_size += ep_mmap->ecam.size;
+            mmiol_size += ep_mmap->mmiol.size;
+            mmioh_size += ep_mmap->mmioh.size;
         }
+    }
+
+    status = pcie_setup_update_sds(block_mmap, config);
+    if (status != FWK_SUCCESS) {
+        return status;
     }
 
     if (ecam_size != 0) {
@@ -402,10 +464,16 @@ static int configure_pcie_ecam_mmio_space(
     struct mod_pcie_setup_config *config,
     unsigned int element)
 {
+    struct mod_pcie_setup_block_mmap *block_mmap;
     int status = FWK_SUCCESS;
 
     FWK_LOG_INFO(MOD_NAME "Configuring PCIe: %d", element);
-    status = configure_pcie_endpoint(config);
+    block_mmap = fwk_mm_calloc(pcie_setup_context.block_config_size, 1);
+    if (block_mmap == NULL) {
+        return FWK_E_NOMEM;
+    }
+    status = configure_pcie_endpoint(config, block_mmap);
+    fwk_mm_free(block_mmap);
 
     return status;
 }
@@ -417,6 +485,7 @@ static int mod_pcie_setup_init(
     const void *data)
 {
     const struct mod_pcie_setup_module_config *module_config;
+    size_t block_config_size;
 
     if (block_count == 0) {
         /* There must be at least one pcie setup config data */
@@ -448,6 +517,11 @@ static int mod_pcie_setup_init(
     if (pcie_setup_context.config == NULL) {
         return FWK_E_NOMEM;
     }
+
+    block_config_size = sizeof(struct mod_pcie_setup_block_mmap) +
+        (sizeof(struct mod_pcie_setup_mmap) *
+         pcie_setup_context.resource_info.ep_count);
+    pcie_setup_context.block_config_size = block_config_size;
 
     return FWK_SUCCESS;
 }
@@ -509,12 +583,27 @@ static int mod_pcie_setup_bind(fwk_id_t id, unsigned int round)
         return status;
     }
 
-    return fwk_module_bind(
+    status= fwk_module_bind(
         FWK_ID_MODULE(FWK_MODULE_IDX_PCIE_DISCOVERY),
         FWK_ID_API(
             FWK_MODULE_IDX_PCIE_DISCOVERY,
             MOD_PCIE_DISCOVERY_API_IDX_CALCULATE_RESOURCES),
         &pcie_setup_context.pcie_discovery_api);
+    if (status != FWK_SUCCESS) {
+        return status;
+    }
+
+    if (pcie_setup_context.sds_api == NULL) {
+        status = fwk_module_bind(
+                FWK_ID_MODULE(FWK_MODULE_IDX_SDS),
+                FWK_ID_API(FWK_MODULE_IDX_SDS, 0),
+                &pcie_setup_context.sds_api);
+        if (status != FWK_SUCCESS) {
+            return status;
+        }
+    }
+
+    return status;
 }
 
 static int mod_pcie_setup_start(fwk_id_t id)
