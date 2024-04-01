@@ -72,9 +72,25 @@ struct mod_pcie_setup_context {
      * the block.
      */
     size_t block_config_size;
+
+    /* Number of IO Blocks . */
+    size_t block_count;
 };
 
 struct mod_pcie_setup_context pcie_setup_context;
+
+static int pcie_setup_send_initialised_notification(void)
+{
+    struct fwk_event notification_event = { 0 };
+    unsigned int notification_count;
+
+    notification_event.id = mod_pcie_setup_notification_initialised;
+    notification_event.source_id = fwk_module_id_pcie_setup;
+
+    FWK_LOG_INFO(MOD_NAME
+                 "Sending PCIe initialisation completion notification.");
+    return fwk_notification_notify(&notification_event, &notification_count);
+}
 
 static int pcie_setup_update_sds(
     struct mod_pcie_setup_block_mmap *block_info,
@@ -489,6 +505,15 @@ static int configure_pcie_ecam_mmio_space(
     status = configure_pcie_endpoint(config, block_mmap);
     fwk_mm_free(block_mmap);
 
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR(MOD_NAME "PCIe(%d) Setup Failed.", element);
+        return status;
+    }
+
+    if (element == (pcie_setup_context.block_count - 1)) {
+        status = pcie_setup_send_initialised_notification();
+    }
+
     return status;
 }
 
@@ -512,6 +537,7 @@ static int mod_pcie_setup_init(
         return FWK_E_DATA;
     }
 
+    pcie_setup_context.block_count = block_count;
     pcie_setup_context.module_config = data;
     module_config = data;
     if ((module_config == NULL) || (module_config->resource_info_count == 0)) {
@@ -709,5 +735,6 @@ const struct fwk_module module_pcie_setup = {
     .element_init = mod_pcie_setup_element_init,
     .bind = mod_pcie_setup_bind,
     .start = mod_pcie_setup_start,
+    .notification_count = (unsigned int)MOD_PCIE_SETUP_NOTIFICATION_IDX_COUNT,
     .process_notification = mod_pcie_setup_process_notification,
 };
