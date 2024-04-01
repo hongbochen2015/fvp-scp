@@ -19,6 +19,16 @@
 #include <stdint.h>
 
 /*!
+ * \brief PCIe setup notification indices.
+ */
+enum mod_pcie_setup_notification_idx {
+    /*! PCIe initialisation completed. */
+    MOD_PCIE_SETUP_NOTIFICATION_IDX_INITIALISED,
+    /*! Number of defined notification. */
+    MOD_PCIE_SETUP_NOTIFICATION_IDX_COUNT
+};
+
+/*!
  * \brief Defines base address and size of carveout.
  */
 
@@ -158,5 +168,14 @@ struct mod_pcie_setup_module_config {
      */
     struct mod_pcie_setup_resource_info *resource_info;
 };
+
+/*!
+ * \brief Identifiers for the ::MOD_PCIE_SETUP_NOTIFICATION_IDX_INITIALISED
+ *        notification.
+ */
+static const fwk_id_t mod_pcie_setup_notification_initialised =
+    FWK_ID_NOTIFICATION_INIT(
+        FWK_MODULE_IDX_PCIE_SETUP,
+        MOD_PCIE_SETUP_NOTIFICATION_IDX_INITIALISED);
 
 #endif /* MOD_PCIE_SETUP_H */
