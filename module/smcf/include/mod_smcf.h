@@ -137,7 +137,14 @@ struct smcf_data_api {
      * \retval ::FWK_E_PARAM The identifier is invalid.
      */
     int (*start_data_sampling)(fwk_id_t elmenent_id);
-
+    /*!brief Stop data sampling
+     *
+     * \param element_id Identifier of the element
+     *
+     * \retval ::FWK_SUCCESS Operation successful.
+     * \retval ::FWK_E_PARAM The identifier is invalid.
+     */
+    int (*stop_data_sampling)(fwk_id_t elmenent_id);
     /*!
      * \brief Get the last data value available
      *
