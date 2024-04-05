@@ -157,10 +157,11 @@ static int program_io_region(
     return FWK_SUCCESS;
 }
 
-static void configure_scg_target_nodes(
+static int configure_scg_target_nodes(
     const struct mod_cmn_cyprus_mem_region_map *region,
     uint32_t scg_idx)
 {
+    int status;
     uint16_t hns_ldid;
     unsigned int node_id;
     unsigned int rnsam_idx;
@@ -210,13 +211,23 @@ static void configure_scg_target_nodes(
         for (rnsam_idx = 0; rnsam_idx < shared_ctx->rnsam_count; rnsam_idx++) {
             rnsam = shared_ctx->rnsam_table[rnsam_idx];
 
-            /* Configure target HN-S node ID */
-            rnsam_set_htg_target_hn_nodeid(rnsam, node_id, hn_node_id_idx);
+            /* Configure target HN-F node ID */
+            status =
+                rnsam_set_htg_target_hn_nodeid(rnsam, node_id, hn_node_id_idx);
+            if (status != FWK_SUCCESS) {
+                FWK_LOG_ERR(
+                    MOD_NAME "Failed to set node id: %u at target idx: %u for SCG",
+                    node_id,
+                    hn_node_id_idx);
+                return status;
+            }
         }
 
         /* Increment the global target home node index */
         hn_node_id_idx++;
     }
+
+    return FWK_SUCCESS;
 }
 
 static void configure_scg_hier_hashing(
@@ -330,7 +341,11 @@ static int program_scg_region(
     }
 
     /* Set the target Home Nodes for the SCG */
-    configure_scg_target_nodes(scg_region, scg_idx);
+    status = configure_scg_target_nodes(scg_region, scg_idx);
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_ERR(MOD_NAME "Error! Failed to configure SCG target HNs");
+        return status;
+    }
 
     return FWK_SUCCESS;
 }

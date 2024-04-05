@@ -23,7 +23,7 @@
 #define MOD_NAME "[CMN_CYPRUS] "
 
 /* Maximum number of SCG regions supported by the driver */
-#define MAX_SCG_COUNT 8
+#define MAX_SCG_COUNT (RNSAM_HTG_REG_GRP1_COUNT + RNSAM_HTG_REG_GRP2_COUNT)
 
 /*!
  * \brief Structure to store the HN-S node info.
