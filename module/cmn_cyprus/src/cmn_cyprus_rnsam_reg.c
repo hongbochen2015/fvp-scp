@@ -53,11 +53,21 @@
 /* RNSAM SCG/HTG target node ID */
 #define RNSAM_SCG_TARGET_ENTRIES_PER_GROUP 4
 #define RNSAM_SCG_TARGET_ENTRY_BITS_WIDTH  12
-#define RNSAM_SCG_HN_CNT_POS(scg_grp)      (8 * (scg_grp))
+
+/* RNSAM SCG/HTG HN count */
+#define RNSAM_SCG_HN_CNT_SCG_PER_REG 8
+#define RNSAM_SCG_HN_CNT_SCG_PER_GRP \
+    (RNSAM_SCG_HN_CNT_SCG_PER_REG * RNSAM_HTG_HN_COUNT_REG_GRP1_COUNT)
+#define RNSAM_SCG_HN_CNT_SHIFT 8
+#define RNSAM_SCG_HN_CNT_POS(scg_idx) \
+    ((scg_idx % RNSAM_SCG_HN_CNT_SCG_PER_REG) * RNSAM_SCG_HN_CNT_SHIFT)
 
 /* RNSAM CAL Mode */
-#define RNSAM_SCG_HNS_CAL_MODE_EN    UINT64_C(0x01)
-#define RNSAM_SCG_HNS_CAL_MODE_SHIFT 16
+#define RNSAM_SCG_HNS_CAL_MODE_SCG_PER_REG 4
+#define RNSAM_SCG_HNS_CAL_MODE_EN          UINT64_C(0x01)
+#define RNSAM_SCG_HNS_CAL_MODE_SHIFT       16
+#define RNSAM_SCG_HNS_CAL_MODE_POS(scg_idx) \
+   ((scg_idx % RNSAM_SCG_HNS_CAL_MODE_SCG_PER_REG) *  RNSAM_SCG_HNS_CAL_MODE_SHIFT)
 
 /* RNSAM Hierarchical hashing */
 #define RNSAM_HIERARCHICAL_HASH_EN_POS         2
@@ -266,12 +276,13 @@ static void set_htg_region_target_type(
     unsigned int region_idx,
     enum sam_node_type target_type)
 {
-    if (region_idx < RNSAM_HTG_REG_COUNT) {
-        rnsam->SYS_CACHE_GRP_REGION[region_idx] |=
+    /* Configure target type for hashed region */
+    if (region_idx < RNSAM_HTG_REG_GRP1_COUNT) {
+        rnsam->HASHED_TGT_GRP_CFG1_REGION[region_idx] |=
             (target_type << RNSAM_REGION_ENTRY_TARGET_TYPE_POS);
-
     } else {
-        rnsam->HASHED_TGT_GRP_CFG1_REGION[region_idx - RNSAM_HTG_REG_COUNT] |=
+        rnsam->HASHED_TGT_GRP_CFG1_REGION_GRP2
+            [region_idx - RNSAM_HTG_REG_GRP1_COUNT] |=
             (target_type << RNSAM_REGION_ENTRY_TARGET_TYPE_POS);
     }
 }
@@ -282,8 +293,14 @@ static void set_htg_sec_region_target_type(
     unsigned int region_idx,
     enum sam_node_type target_type)
 {
-    rnsam->SYS_CACHE_GRP_SECONDARY_REG[region_idx] |=
-        (target_type << RNSAM_REGION_ENTRY_TARGET_TYPE_POS);
+    if (region_idx < RNSAM_HTG_REG_GRP1_COUNT) {
+        rnsam->SYS_CACHE_GRP_SECONDARY_REGION[region_idx] |=
+            (target_type << RNSAM_REGION_ENTRY_TARGET_TYPE_POS);
+    } else {
+        rnsam->SYS_CACHE_GRP_SECONDARY_REGION_GRP2
+            [region_idx - RNSAM_HTG_REG_GRP1_COUNT] |=
+            (target_type << RNSAM_REGION_ENTRY_TARGET_TYPE_POS);
+    }
 }
 
 /* Configurable lower address & upper address */
@@ -370,18 +387,18 @@ static void configure_htg_region_start_and_end_addr(
 
     lsb_addr_mask = rnsam_ctx.non_hash_lsb_addr_mask;
 
-    if (region_idx < RNSAM_HTG_REG_COUNT) {
-        /* Configure the base address of the range */
-        rnsam->SYS_CACHE_GRP_REGION[region_idx] = (base & ~lsb_addr_mask);
-    } else {
-        /* Configure the base address of the range */
-        rnsam->HASHED_TGT_GRP_CFG1_REGION[region_idx - RNSAM_HTG_REG_COUNT] =
-            (base & ~lsb_addr_mask);
-    }
-
     /* Configure the end address of the region */
     rnsam->HASHED_TGT_GRP_CFG2_REGION[region_idx] =
         ((base + size - 1) & ~lsb_addr_mask);
+
+    if (region_idx < RNSAM_HTG_REG_GRP1_COUNT) {
+        /* Configure the base address of the range */
+        rnsam->HASHED_TGT_GRP_CFG1_REGION[region_idx] = (base & ~lsb_addr_mask);
+    } else {
+        /* Configure the base address of the range */
+        rnsam->HASHED_TGT_GRP_CFG1_REGION_GRP2[region_idx - RNSAM_HTG_REG_GRP1_COUNT] =
+            (base & ~lsb_addr_mask);
+    }
 }
 
 /* Secondary HTG region - Configurable lower address & upper address */
@@ -395,12 +412,19 @@ static void configure_htg_sec_region_start_and_end_addr(
 
     lsb_addr_mask = rnsam_ctx.non_hash_lsb_addr_mask;
 
-    /* Configure the start address of the region */
-    rnsam->SYS_CACHE_GRP_SECONDARY_REG[region_idx] = (base & ~lsb_addr_mask);
-
     /* Configure the end address of the region */
-    rnsam->HASHED_TARGET_GRP_SECONDARY_CFG2_REG[region_idx] =
+    rnsam->HASHED_TGT_GRP_SECONDARY_CFG2_REGION[region_idx] =
         (base + size - 1) & ~lsb_addr_mask;
+
+    if (region_idx < RNSAM_HTG_REG_GRP1_COUNT) {
+        rnsam->SYS_CACHE_GRP_SECONDARY_REGION[region_idx] =
+            (base & ~lsb_addr_mask);
+
+    } else {
+        rnsam->SYS_CACHE_GRP_SECONDARY_REGION_GRP2
+            [region_idx - RNSAM_HTG_REG_GRP1_COUNT] =
+            (base & ~lsb_addr_mask);
+    }
 }
 
 /* Configurable base address & region size - Legacy CMN mode */
@@ -422,18 +446,8 @@ static int configure_htg_region_base_and_size(
 
     min_size = rnsam_ctx.min_htg_size;
 
-    if (region_idx < RNSAM_HTG_REG_COUNT) {
+    if (region_idx < RNSAM_HTG_REG_GRP1_COUNT) {
         idx = region_idx;
-        /* Configure the memory region size */
-        rnsam->SYS_CACHE_GRP_REGION[idx] =
-            sam_encode_region_size(size, min_size)
-            << RNSAM_REGION_ENTRY_SIZE_POS;
-
-        /* Configure the base address of the range */
-        rnsam->SYS_CACHE_GRP_REGION[idx] |= (base / min_size)
-            << RNSAM_REGION_ENTRY_BASE_POS;
-    } else {
-        idx = (region_idx - RNSAM_HTG_REG_COUNT);
         /* Configure the memory region size */
         rnsam->HASHED_TGT_GRP_CFG1_REGION[idx] =
             sam_encode_region_size(size, min_size)
@@ -441,6 +455,16 @@ static int configure_htg_region_base_and_size(
 
         /* Configure the base address of the range */
         rnsam->HASHED_TGT_GRP_CFG1_REGION[idx] |= (base / min_size)
+            << RNSAM_REGION_ENTRY_BASE_POS;
+    } else {
+        idx = (region_idx - RNSAM_HTG_REG_GRP1_COUNT);
+        /* Configure the memory region size */
+        rnsam->HASHED_TGT_GRP_CFG1_REGION_GRP2[idx] =
+            sam_encode_region_size(size, min_size)
+            << RNSAM_REGION_ENTRY_SIZE_POS;
+
+        /* Configure the base address of the range */
+        rnsam->HASHED_TGT_GRP_CFG1_REGION_GRP2[idx] |= (base / min_size)
             << RNSAM_REGION_ENTRY_BASE_POS;
     }
 
@@ -457,6 +481,7 @@ static int configure_htg_sec_region_base_and_size(
     uint64_t base,
     uint64_t size)
 {
+    uint8_t idx;
     uint64_t min_size;
 
     if ((base % size) != 0) {
@@ -468,13 +493,27 @@ static int configure_htg_sec_region_base_and_size(
 
     min_size = rnsam_ctx.min_htg_size;
 
-    /* Configure region size */
-    rnsam->SYS_CACHE_GRP_SECONDARY_REG[region_idx] =
-        sam_encode_region_size(size, min_size) << RNSAM_REGION_ENTRY_SIZE_POS;
+    if (region_idx < RNSAM_HTG_REG_GRP1_COUNT) {
+        idx = region_idx;
+        /* Configure secondary region size */
+        rnsam->SYS_CACHE_GRP_SECONDARY_REGION[idx] =
+            sam_encode_region_size(size, min_size)
+            << RNSAM_REGION_ENTRY_SIZE_POS;
 
-    /* Configure region base */
-    rnsam->SYS_CACHE_GRP_SECONDARY_REG[region_idx] |= (base / min_size)
-        << RNSAM_REGION_ENTRY_BASE_POS;
+        /* Configure secondary region base */
+        rnsam->SYS_CACHE_GRP_SECONDARY_REGION[idx] |= (base / min_size)
+            << RNSAM_REGION_ENTRY_BASE_POS;
+    } else {
+        idx = (region_idx - RNSAM_HTG_REG_GRP1_COUNT);
+        /* Configure secondary region size */
+        rnsam->SYS_CACHE_GRP_SECONDARY_REGION_GRP2[idx] =
+            sam_encode_region_size(size, min_size)
+            << RNSAM_REGION_ENTRY_SIZE_POS;
+
+        /* Configure secondary region base */
+        rnsam->SYS_CACHE_GRP_SECONDARY_REGION_GRP2[idx] |= (base / min_size)
+            << RNSAM_REGION_ENTRY_BASE_POS;
+    }
 
     return FWK_SUCCESS;
 }
@@ -703,7 +742,7 @@ int rnsam_configure_sec_hashed_region(
     return FWK_SUCCESS;
 }
 
-void rnsam_set_htg_target_hn_nodeid(
+int rnsam_set_htg_target_hn_nodeid(
     struct cmn_cyprus_rnsam_reg *rnsam,
     uint16_t hn_node_id,
     uint32_t hn_node_id_idx)
@@ -712,6 +751,9 @@ void rnsam_set_htg_target_hn_nodeid(
     uint8_t bit_pos;
 
     register_idx = hn_node_id_idx / RNSAM_SCG_TARGET_ENTRIES_PER_GROUP;
+    if (register_idx >= RNSAM_SCG_HN_NODEID_REG_COUNT) {
+        return FWK_E_RANGE;
+    }
 
     bit_pos = RNSAM_SCG_TARGET_ENTRY_BITS_WIDTH *
         ((hn_node_id_idx % (RNSAM_SCG_TARGET_ENTRIES_PER_GROUP)));
@@ -719,6 +761,8 @@ void rnsam_set_htg_target_hn_nodeid(
     /* Configure target HN-F node ID */
     rnsam->SYS_CACHE_GRP_HN_NODEID[register_idx] += (uint64_t)hn_node_id
         << bit_pos;
+
+    return FWK_SUCCESS;
 }
 
 void rnsam_set_htg_target_hn_count(
@@ -726,18 +770,41 @@ void rnsam_set_htg_target_hn_count(
     uint8_t scg_idx,
     uint16_t target_count)
 {
+    uint8_t reg_idx;
+
+    /* Calculate the register index */
+    reg_idx = (scg_idx / RNSAM_SCG_HN_CNT_SCG_PER_REG);
+
     /* Configure the number of target nodes in this SCG */
-    rnsam->SYS_CACHE_GROUP_HN_COUNT |= ((uint64_t)target_count)
-        << (RNSAM_SCG_HN_CNT_POS(scg_idx));
+    if (reg_idx < RNSAM_HTG_HN_COUNT_REG_GRP1_COUNT) {
+        rnsam->SYS_CACHE_GROUP_HN_COUNT[reg_idx] |= ((uint64_t)target_count)
+            << (RNSAM_SCG_HN_CNT_POS(scg_idx));
+    } else {
+        reg_idx = (reg_idx - RNSAM_HTG_HN_COUNT_REG_GRP1_COUNT);
+        rnsam->HASHED_TARGET_GROUP_HN_COUNT_REG[reg_idx] |=
+            ((uint64_t)target_count) << (RNSAM_SCG_HN_CNT_POS(scg_idx));
+    }
 }
 
 void rnsam_enable_htg_cal_mode(
     struct cmn_cyprus_rnsam_reg *rnsam,
     uint8_t scg_idx)
 {
-    /* Enable the CAL mode for the given SCG region */
-    rnsam->SYS_CACHE_GRP_CAL_MODE |=
-        (RNSAM_SCG_HNS_CAL_MODE_EN << (scg_idx * RNSAM_SCG_HNS_CAL_MODE_SHIFT));
+    uint8_t reg_idx;
+
+    /* Calculate the register index */
+    reg_idx = (scg_idx / RNSAM_SCG_HNS_CAL_MODE_SCG_PER_REG);
+
+    if (reg_idx < RNSAM_HTG_CAL_MODE_REG_GRP1_COUNT) {
+        /* Enable the CAL mode for the given SCG region */
+        rnsam->SYS_CACHE_GRP_CAL_MODE[reg_idx] |=
+            (RNSAM_SCG_HNS_CAL_MODE_EN << RNSAM_SCG_HNS_CAL_MODE_POS(scg_idx));
+    } else {
+        reg_idx = (reg_idx - RNSAM_HTG_CAL_MODE_REG_GRP1_COUNT);
+        /* Enable the CAL mode for the given SCG region */
+        rnsam->HASHED_TARGET_GROUP_HN_COUNT_REG[reg_idx] |=
+            (RNSAM_SCG_HNS_CAL_MODE_EN << RNSAM_SCG_HNS_CAL_MODE_POS(scg_idx));
+    }
 }
 
 void rnsam_set_htg_region_valid(
@@ -745,11 +812,11 @@ void rnsam_set_htg_region_valid(
     unsigned int region_idx)
 {
     /* Set hashed region as valid */
-    if (region_idx < RNSAM_HTG_REG_COUNT) {
-        rnsam->SYS_CACHE_GRP_REGION[region_idx] |= RNSAM_REGION_ENTRY_VALID;
+    if (region_idx < RNSAM_HTG_REG_GRP1_COUNT) {
+        rnsam->HASHED_TGT_GRP_CFG1_REGION[region_idx] |= RNSAM_REGION_ENTRY_VALID;
 
     } else {
-        rnsam->HASHED_TGT_GRP_CFG1_REGION[region_idx - RNSAM_HTG_REG_COUNT] |=
+        rnsam->HASHED_TGT_GRP_CFG1_REGION_GRP2[region_idx - RNSAM_HTG_REG_GRP1_COUNT] |=
             RNSAM_REGION_ENTRY_VALID;
     }
 }
@@ -759,7 +826,13 @@ void rnsam_set_htg_secondary_region_valid(
     struct cmn_cyprus_rnsam_reg *rnsam,
     unsigned int region_idx)
 {
-    rnsam->SYS_CACHE_GRP_SECONDARY_REG[region_idx] |= RNSAM_REGION_ENTRY_VALID;
+    if (region_idx < RNSAM_HTG_REG_GRP1_COUNT) {
+        rnsam->SYS_CACHE_GRP_SECONDARY_REGION[region_idx] |=
+            RNSAM_REGION_ENTRY_VALID;
+    } else {
+        rnsam->SYS_CACHE_GRP_SECONDARY_REGION_GRP2
+            [region_idx - RNSAM_HTG_REG_GRP1_COUNT] |= RNSAM_REGION_ENTRY_VALID;
+    }
 }
 
 uint64_t rnsam_get_non_hashed_region_base(

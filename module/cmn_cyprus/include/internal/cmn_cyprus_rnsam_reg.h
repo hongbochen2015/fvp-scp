@@ -190,9 +190,10 @@ int rnsam_configure_sec_hashed_region(
  * \param hn_node_id Target node IDs for hashed target groups.
  * \param hn_node_id_idx Target node ID index.
  *
- * \return nothing.
+ * \retval ::FWK_SUCCESS Operation succeeded.
+ * \retval ::FWK_E_RANGE Register index out of range.
  */
-void rnsam_set_htg_target_hn_nodeid(
+int rnsam_set_htg_target_hn_nodeid(
     struct cmn_cyprus_rnsam_reg *rnsam,
     uint16_t hn_node_id,
     uint32_t hn_node_id_idx);
