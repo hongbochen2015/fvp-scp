@@ -9,6 +9,10 @@
 #define MGI_VALIDATE_HEADER_H
 
 #include "mgi.h"
+
+#include <assert.h>
+#include <stddef.h>
+
 static_assert(
     MGI_GRP_ID_OFFSET == offsetof(struct smcf_mgi_reg, GRP_ID),
     "[SMCF] MGI_GRP_ID_OFFSET mismatch");
