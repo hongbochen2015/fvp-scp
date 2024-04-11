@@ -5,7 +5,10 @@
  * SPDX-License-Identifier: BSD-3-Clause
  */
 
-#include <mod_cxl.h>
+#if defined(BUILD_HAS_CXL_SUPPORT)
+        #include <mod_cxl.h>
+#endif
+
 #include <mod_pcie_discovery.h>
 
 #include <fwk_assert.h>
@@ -20,8 +23,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* APIs required to find CXL capable device and operation */
-static struct mod_cxl_api *cxl_api;
+#if defined(BUILD_HAS_CXL_SUPPORT)
+        /* APIs required to find CXL capable device and operation */
+        static struct mod_cxl_api *cxl_api;
+#endif
 
 /* PCIe configuration space offset definitions */
 #define PCIE_BAR_OFFSET 0x10
@@ -254,7 +259,10 @@ static uint8_t pcie_bus_scan(
                 sub_bnum = sec_bnum - 1;
                 bar_count = DEVICE_BAR_COUNT;
             }
+
+#if defined(BUILD_HAS_CXL_SUPPORT)
             cxl_api->find_cxl_cap(config_addr);
+#endif
 
             get_mmio_memory_size(config_addr, mmap_size, rw_api, bar_count);
         }
@@ -305,12 +313,14 @@ static int calculate_resource(
     /* Align for host bridge */
     align_address_for_bridge_window(mmap_size);
 
+#if defined(BUILD_HAS_CXL_SUPPORT)
     cxl_api->map_cxl_mem_region();
+#endif
 
     return FWK_SUCCESS;
 }
 
-
+#if defined(BUILD_HAS_CXL_SUPPORT)
 static int pcie_discovery_bind(fwk_id_t id, unsigned int round)
 {
     int status;
@@ -324,6 +334,7 @@ static int pcie_discovery_bind(fwk_id_t id, unsigned int round)
 
     return FWK_SUCCESS;
 }
+#endif
 
 static int pcie_discovery_init(
     fwk_id_t module_id,
@@ -359,7 +370,9 @@ const struct fwk_module module_pcie_discovery = {
     .api_count = MOD_PCIE_DISCOVERY_API_IDX_MAP,
     .init = pcie_discovery_init,
     .process_bind_request = pcie_discovery_process_bind_request,
+#if defined(BUILD_HAS_CXL_SUPPORT)
     .bind = pcie_discovery_bind,
+#endif
 };
 
 const struct fwk_module_config config_pcie_discovery = { 0 };
