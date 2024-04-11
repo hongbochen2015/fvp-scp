@@ -147,6 +147,10 @@ if(SCP_ENABLE_AE_EXTENSION)
     target_compile_definitions(framework PUBLIC "BUILD_HAS_AE_EXTENSION")
 endif()
 
+if(SCP_ENABLE_CXL_SUPPORT)
+    target_compile_definitions(framework PUBLIC "BUILD_HAS_CXL_SUPPORT")
+endif()
+
 #
 # Handle the framework logging filter level.
 #
