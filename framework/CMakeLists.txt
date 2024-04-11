@@ -147,6 +147,10 @@ if(SCP_ENABLE_ATU_DYNAMIC_ADDRESS_TRANSLATION)
     target_compile_definitions(framework PUBLIC "BUILD_HAS_ATU_DYNAMIC_ADDRESS_TRANSLATION")
 endif()
 
+if(SCP_ENABLE_CXL_SUPPORT)
+    target_compile_definitions(framework PUBLIC "BUILD_HAS_CXL_SUPPORT")
+endif()
+
 #
 # Handle the framework logging filter level.
 #
