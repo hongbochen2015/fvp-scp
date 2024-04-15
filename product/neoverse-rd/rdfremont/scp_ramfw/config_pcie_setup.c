@@ -156,6 +156,10 @@ static const struct fwk_element pcie_setup_element_table[] = {
     { 0 }
 };
 
+static const struct fwk_element empty_pcie_setup_element_table[] = {
+    { 0 }
+};
+
 static const struct mod_pcie_setup_module_config module_config = {
     .resource_info_count = NUMBER_OF_CHIPS,
     .resource_info = ((struct mod_pcie_setup_resource_info[NUMBER_OF_CHIPS]) {
@@ -171,33 +175,17 @@ static const struct mod_pcie_setup_module_config module_config = {
     }),
 };
 
-static void fix_address(
-    struct mod_pcie_setup_config *element_config,
-    uint64_t chip_offset)
-{
-    element_config->reg_base += chip_offset;
-    element_config->smmu_base += chip_offset;
-}
-
 static const struct fwk_element *pcie_setup_get_element_table(
     fwk_id_t module_id)
 {
-    uint64_t chip_offset;
     uint8_t chip_id;
-    uint8_t idx;
 
-    chip_offset = platform_get_chip_offset();
     chip_id = platform_get_chip_id();
 
     FWK_LOG_INFO("[PCIe Setup] chip_id: %d", chip_id);
 
     if (chip_id != 0) {
-        for (idx = 0; pcie_setup_element_table[idx].data != NULL; idx++) {
-            fix_address(
-                (struct mod_pcie_setup_config *)pcie_setup_element_table[idx]
-                    .data,
-                chip_offset);
-        }
+        return empty_pcie_setup_element_table;
     }
     return pcie_setup_element_table;
 }

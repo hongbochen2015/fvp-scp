@@ -526,19 +526,6 @@ static int mod_pcie_setup_init(
     const struct mod_pcie_setup_module_config *module_config;
     size_t block_config_size;
 
-    if (block_count == 0) {
-        /* There must be at least one pcie setup config data */
-        fwk_unexpected();
-        return FWK_E_PARAM;
-    }
-
-    if (data == NULL) {
-        fwk_unexpected();
-        return FWK_E_DATA;
-    }
-
-    pcie_setup_context.block_count = block_count;
-    pcie_setup_context.module_config = data;
     module_config = data;
     if ((module_config == NULL) || (module_config->resource_info_count == 0)) {
         return FWK_E_PARAM;
@@ -548,10 +535,17 @@ static int mod_pcie_setup_init(
      * Copy first instance of the resource info for binding. target API and
      * module ids are common for all the chip variants.
      */
+    pcie_setup_context.module_config = data;
     memcpy(
         &pcie_setup_context.resource_info,
         module_config->resource_info,
         sizeof(pcie_setup_context.resource_info));
+
+    if (block_count == 0) {
+        return FWK_SUCCESS;
+    }
+
+    pcie_setup_context.block_count = block_count;
     pcie_setup_context.config =
         fwk_mm_calloc(block_count, sizeof(struct mod_pcie_setup_config *));
     if (pcie_setup_context.config == NULL) {
