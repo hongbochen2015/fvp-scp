@@ -366,6 +366,14 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[MMAP_TABLE_COUNT] = {
         .hns_pos_end = end_pos, \
 }
 
+#define REMOTE_NH_REGION(region_start, region_size, target) \
+{ \
+            .base = UINT64_C(region_start), \
+            .size = region_size, \
+            .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_REMOTE_NON_HASHED, \
+            .node_id = target, \
+}
+
 #define MESH_START {0, 0, 0}
 
 #define MESH_END {MESH_SIZE_X - 1, MESH_SIZE_Y - 1, 1}
@@ -378,6 +386,18 @@ static const struct mod_cmn_cyprus_cml_config chip0_cml_config[PLATFORM_CHIP_COU
         .remote_mmap_table = {
             {
                 .region_mmap = REMOTE_HASHED_REGION(0x1000000000, 0x1000000000, 0x100000000000, 0x100000000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_3, CCG_PORT_2),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x68000000, 0x8000000, NODE_ID_CCG0),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_3, CCG_PORT_2),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x4010000000, 0x10000000, NODE_ID_CCG0),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_3, CCG_PORT_2),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x5040000000, 0x1000000000, NODE_ID_CCG0),
                 .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_3, CCG_PORT_2),
             },
         },
@@ -399,6 +419,18 @@ static const struct mod_cmn_cyprus_cml_config chip0_cml_config[PLATFORM_CHIP_COU
                 .region_mmap = REMOTE_HASHED_REGION(0x2000000000, 0x1000000000, 0x200000000000, 0x100000000000, MESH_START, MESH_END),
                 .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_6, CCG_PORT_7),
             },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x70000000, 0x8000000, NODE_ID_CCG6),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_6, CCG_PORT_7),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x4020000000, 0x10000000, NODE_ID_CCG6),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_6, CCG_PORT_7),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x6040000000, 0x1000000000, NODE_ID_CCG6),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_6, CCG_PORT_7),
+            },
         },
         .remote_chip_id = PLATFORM_CHIP_2,
         .enable_smp_mode = true,
@@ -416,6 +448,18 @@ static const struct mod_cmn_cyprus_cml_config chip0_cml_config[PLATFORM_CHIP_COU
         .remote_mmap_table = {
             {
                 .region_mmap = REMOTE_HASHED_REGION(0x3000000000, 0x1000000000, 0x300000000000, 0x100000000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_4, CCG_PORT_5),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x78000000, 0x8000000, NODE_ID_CCG8),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_4, CCG_PORT_5),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x4030000000, 0x10000000, NODE_ID_CCG8),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_4, CCG_PORT_5),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x7040000000, 0x1000000000, NODE_ID_CCG8),
                 .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_4, CCG_PORT_5),
             },
         },
@@ -437,7 +481,31 @@ static const struct mod_cmn_cyprus_cml_config chip1_cml_config[PLATFORM_CHIP_COU
         .haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_3, CCG_PORT_2),
         .remote_mmap_table = {
             {
-                .region_mmap = REMOTE_HASHED_REGION(0x0, 0x1000000000, 0x8080000000, 0x100000000000, MESH_START, MESH_END),
+                .region_mmap = REMOTE_HASHED_REGION(0x0, 0x40000000, 0x40000000, 0x20000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_0, CCG_PORT_1),
+            },
+            {
+                .region_mmap = REMOTE_HASHED_REGION(0x80000000, 0x100000000, 0x180000000, 0x800000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_0, CCG_PORT_1),
+            },
+            {
+                .region_mmap = REMOTE_HASHED_REGION(0x980000000, 0x400000000, 0xd80000000, 0x200000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_0, CCG_PORT_1),
+            },
+            {
+                .region_mmap = REMOTE_HASHED_REGION(0xf80000000, 0x80000000, 0x8080000000, 0x100000000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_0, CCG_PORT_1),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x60000000, 0x8000000, NODE_ID_CCG3),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_0, CCG_PORT_1),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x4000000000, 0x10000000, NODE_ID_CCG3),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_0, CCG_PORT_1),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x4040000000, 0x1000000000, NODE_ID_CCG3),
                 .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_0, CCG_PORT_1),
             },
         },
@@ -459,6 +527,18 @@ static const struct mod_cmn_cyprus_cml_config chip1_cml_config[PLATFORM_CHIP_COU
                 .region_mmap = REMOTE_HASHED_REGION(0x2000000000, 0x1000000000, 0x200000000000, 0x100000000000, MESH_START, MESH_END),
                 .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_8, CCG_PORT_9),
             },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x70000000, 0x8000000, NODE_ID_CCG4),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_8, CCG_PORT_9),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x4020000000, 0x10000000, NODE_ID_CCG4),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_8, CCG_PORT_9),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x6040000000, 0x1000000000, NODE_ID_CCG4),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_8, CCG_PORT_9),
+            },
         },
         .remote_chip_id = PLATFORM_CHIP_2,
         .enable_smp_mode = true,
@@ -476,6 +556,18 @@ static const struct mod_cmn_cyprus_cml_config chip1_cml_config[PLATFORM_CHIP_COU
         .remote_mmap_table = {
             {
                 .region_mmap = REMOTE_HASHED_REGION(0x3000000000, 0x1000000000, 0x300000000000, 0x100000000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_6, CCG_PORT_7),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x78000000, 0x8000000, NODE_ID_CCG6),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_6, CCG_PORT_7),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x4030000000, 0x10000000, NODE_ID_CCG6),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_6, CCG_PORT_7),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x7040000000, 0x1000000000, NODE_ID_CCG6),
                 .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_6, CCG_PORT_7),
             },
         },
@@ -497,7 +589,31 @@ static const struct mod_cmn_cyprus_cml_config chip2_cml_config[PLATFORM_CHIP_COU
         .haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_6, CCG_PORT_7),
         .remote_mmap_table = {
             {
-                .region_mmap = REMOTE_HASHED_REGION(0x0, 0x1000000000, 0x8080000000, 0x100000000000, MESH_START, MESH_END),
+                .region_mmap = REMOTE_HASHED_REGION(0x0, 0x40000000, 0x40000000, 0x20000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_6, CCG_PORT_7),
+            },
+            {
+                .region_mmap = REMOTE_HASHED_REGION(0x80000000, 0x100000000, 0x180000000, 0x800000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_6, CCG_PORT_7),
+            },
+            {
+                .region_mmap = REMOTE_HASHED_REGION(0x980000000, 0x400000000, 0xd80000000, 0x200000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_6, CCG_PORT_7),
+            },
+            {
+                .region_mmap = REMOTE_HASHED_REGION(0xf80000000, 0x80000000, 0x8080000000, 0x100000000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_6, CCG_PORT_7),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x60000000, 0x8000000, NODE_ID_CCG6),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_6, CCG_PORT_7),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x4000000000, 0x10000000, NODE_ID_CCG6),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_6, CCG_PORT_7),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x4040000000, 0x1000000000, NODE_ID_CCG6),
                 .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_6, CCG_PORT_7),
             },
         },
@@ -519,6 +635,18 @@ static const struct mod_cmn_cyprus_cml_config chip2_cml_config[PLATFORM_CHIP_COU
                 .region_mmap = REMOTE_HASHED_REGION(0x1000000000, 0x1000000000, 0x100000000000, 0x100000000000, MESH_START, MESH_END),
                 .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_4, CCG_PORT_5),
             },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x68000000, 0x8000000, NODE_ID_CCG8),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_4, CCG_PORT_5),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x4010000000, 0x10000000, NODE_ID_CCG8),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_4, CCG_PORT_5),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x5040000000, 0x1000000000, NODE_ID_CCG8),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_4, CCG_PORT_5),
+            },
         },
         .remote_chip_id = PLATFORM_CHIP_1,
         .enable_smp_mode = true,
@@ -536,6 +664,18 @@ static const struct mod_cmn_cyprus_cml_config chip2_cml_config[PLATFORM_CHIP_COU
         .remote_mmap_table = {
             {
                 .region_mmap = REMOTE_HASHED_REGION(0x3000000000, 0x1000000000, 0x300000000000, 0x100000000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_3, CCG_PORT_2),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x78000000, 0x8000000, NODE_ID_CCG0),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_3, CCG_PORT_2),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x4030000000, 0x10000000, NODE_ID_CCG0),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_3, CCG_PORT_2),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x7040000000, 0x1000000000, NODE_ID_CCG0),
                 .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_3, CCG_PORT_2),
             },
         },
@@ -557,7 +697,31 @@ static const struct mod_cmn_cyprus_cml_config chip3_cml_config[PLATFORM_CHIP_COU
         .haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_4, CCG_PORT_5),
         .remote_mmap_table = {
             {
-                .region_mmap = REMOTE_HASHED_REGION(0x0, 0x1000000000, 0x8080000000, 0x100000000000, MESH_START, MESH_END),
+                .region_mmap = REMOTE_HASHED_REGION(0x0, 0x40000000, 0x40000000, 0x20000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_8, CCG_PORT_9),
+            },
+            {
+                .region_mmap = REMOTE_HASHED_REGION(0x80000000, 0x100000000, 0x180000000, 0x800000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_8, CCG_PORT_9),
+            },
+            {
+                .region_mmap = REMOTE_HASHED_REGION(0x980000000, 0x400000000, 0xd80000000, 0x200000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_8, CCG_PORT_9),
+            },
+            {
+                .region_mmap = REMOTE_HASHED_REGION(0xf80000000, 0x80000000, 0x8080000000, 0x100000000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_8, CCG_PORT_9),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x60000000, 0x8000000, NODE_ID_CCG4),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_8, CCG_PORT_9),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x4000000000, 0x10000000, NODE_ID_CCG4),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_8, CCG_PORT_9),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x4040000000, 0x1000000000, NODE_ID_CCG4),
                 .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_8, CCG_PORT_9),
             },
         },
@@ -579,6 +743,18 @@ static const struct mod_cmn_cyprus_cml_config chip3_cml_config[PLATFORM_CHIP_COU
                 .region_mmap = REMOTE_HASHED_REGION(0x1000000000, 0x1000000000, 0x100000000000, 0x100000000000, MESH_START, MESH_END),
                 .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_6, CCG_PORT_7),
             },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x68000000, 0x8000000, NODE_ID_CCG6),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_6, CCG_PORT_7),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x4010000000, 0x10000000, NODE_ID_CCG6),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_6, CCG_PORT_7),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x5040000000, 0x1000000000, NODE_ID_CCG6),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_6, CCG_PORT_7),
+            },
         },
         .remote_chip_id = PLATFORM_CHIP_1,
         .enable_smp_mode = true,
@@ -596,6 +772,18 @@ static const struct mod_cmn_cyprus_cml_config chip3_cml_config[PLATFORM_CHIP_COU
         .remote_mmap_table = {
             {
                 .region_mmap = REMOTE_HASHED_REGION(0x2000000000, 0x1000000000, 0x200000000000, 0x100000000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_0, CCG_PORT_1),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x70000000, 0x8000000, NODE_ID_CCG3),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_0, CCG_PORT_1),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x4020000000, 0x10000000, NODE_ID_CCG3),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_0, CCG_PORT_1),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(0x6040000000, 0x1000000000, NODE_ID_CCG3),
                 .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_0, CCG_PORT_1),
             },
         },
