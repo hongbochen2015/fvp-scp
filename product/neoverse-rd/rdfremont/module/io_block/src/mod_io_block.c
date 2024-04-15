@@ -237,6 +237,7 @@ static int mod_io_block_init(
     unsigned int element_count,
     const void *config)
 {
+    ctx.config = config;
     if (element_count == 0) {
         return FWK_SUCCESS;
     }
@@ -244,7 +245,6 @@ static int mod_io_block_init(
     ctx.element_config = fwk_mm_calloc(
         element_count, sizeof(struct mod_io_block_element_config));
 
-    ctx.config = config;
     return FWK_SUCCESS;
 }
 

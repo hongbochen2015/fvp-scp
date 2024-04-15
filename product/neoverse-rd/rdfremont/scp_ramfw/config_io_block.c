@@ -79,7 +79,11 @@ static const struct fwk_element io_block_element_table[] = {
     { 0 }
 };
 
-static void fix_address(struct mod_io_block_element_config *element_config)
+static const struct fwk_element empty_io_block_element_table[] = {
+    { 0 }
+};
+
+void fix_address(struct mod_io_block_element_config *element_config)
 {
     struct interface_io_block_setup_mmap *block_setup_mmap;
     struct interface_io_block_carveout_info *carveout_info;
@@ -103,12 +107,9 @@ static const struct fwk_element *io_block_get_element_table(fwk_id_t module_id)
     uint8_t chip_id = platform_get_chip_id();
 
     FWK_LOG_INFO("[IO Block] chip_id: %d", chip_id);
-    uint8_t idx;
 
     if (chip_id != 0) {
-        for (idx = 0; io_block_element_table[idx].data != NULL; idx++) {
-            fix_address((struct mod_io_block_element_config *)io_block_element_table[idx].data);
-        }
+        return empty_io_block_element_table;
     }
 
     return io_block_element_table;
