@@ -87,7 +87,7 @@ static int atu_add_region(
     }
 
     /* Configure the output bus attributes for the ATU region */
-    device_ctx->atu->ATUROBA[*region_idx] |=
+    device_ctx->atu->ATUROBA[*region_idx] =
         (region->attributes & ATU_REGION_ROBA_MASK);
 
     return atu_map_region(region, *region_idx, device_ctx);
