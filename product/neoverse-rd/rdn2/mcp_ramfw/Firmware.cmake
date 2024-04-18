@@ -44,5 +44,5 @@ list(APPEND SCP_MODULES "gtimer")
 list(APPEND SCP_MODULES "mcp-platform")
 
 if(SCP_ENABLE_DEBUGGER)
-    list(APPEND SCP_MODULES,"debugger-cli")
+    list(APPEND SCP_MODULES "debugger-cli")
 endif()
