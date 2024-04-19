@@ -90,7 +90,7 @@ static struct atu_region_map atu_regions[ATU_REGION_IDX_COUNT] = {
     [ATU_REGION_IDX_SHARED_SRAM_SECURE] = {
 	.region_owner_id = FWK_ID_MODULE_INIT(FWK_MODULE_IDX_SCP_PLATFORM),
 	.log_addr_base = SCP_ATW0_SHARED_SRAM_SECURE_BASE,
-	.phy_addr_base = 0x00000000,
+	.phy_addr_base = 0x1A000,
 	.region_size = SCP_ATW0_SHARED_SRAM_SECURE_SIZE,
 	.attributes = ATU_ENCODE_ATTRIBUTES_SECURE_PAS,
     },
