@@ -335,6 +335,10 @@ static int discover_node(
                 FWK_LOG_INFO(MOD_NAME "  RN-F found at P:%d", mxp_port);
             }
         }
+        /* Temporary bypass of rnf ldid limit (only 128 ids, so max 64 rnf on 2 chip system) */
+        if (shared_ctx->rnf_count > 64) {
+            shared_ctx->rnf_count = 64;
+        }
         status = validate_node_count(shared_ctx->rnf_count, MAX_RNF_COUNT);
         break;
 
