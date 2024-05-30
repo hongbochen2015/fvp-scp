@@ -7,5 +7,6 @@
 #
 
 BS_PRODUCT_NAME := rdv3r1
-BS_FIRMWARE_LIST := scp_ramfw \
+BS_FIRMWARE_LIST := lcp_ramfw \
+                    scp_ramfw \
                     mcp_ramfw
