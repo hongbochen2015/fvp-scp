@@ -20,6 +20,7 @@
 #define CORES_PER_CLUSTER  1
 #if (PLATFORM_VARIANT == 0)
 #define NUMBER_OF_CLUSTERS 4
+#define NUMBER_OF_LCPS 2
 #else
 #error "Unsupported PLATFORM_VARIANT value"
 #endif
@@ -54,6 +55,10 @@ static inline unsigned int platform_get_core_count(void)
 {
     return platform_get_core_per_cluster_count(0) *
         platform_get_cluster_count();
+}
+
+static inline unsigned int platform_get_lcp_count(void) {
+    return NUMBER_OF_LCPS;
 }
 
 #endif /* PLATFORM_CORE_H */

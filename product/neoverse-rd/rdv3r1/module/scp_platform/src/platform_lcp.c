@@ -89,7 +89,7 @@ int platform_setup_lcp(void)
     }
 
     /* Release all the LCPs */
-    for (lcp_idx = 0; lcp_idx < platform_get_core_count(); lcp_idx++) {
+    for (lcp_idx = 0; lcp_idx < platform_get_lcp_count(); lcp_idx++) {
         release_lcp(lcp_idx);
     }
 
