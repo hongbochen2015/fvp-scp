@@ -462,7 +462,7 @@ static const struct mod_cmn_cyprus_cml_config chip0_cml_config[PLATFORM_CHIP_COU
         },
         .remote_chip_id = PLATFORM_CHIP_1,
         .enable_smp_mode = true,
-        .enable_direct_connect_mode = false,
+        .enable_direct_connect_mode = true,
         .enable_cpa_mode = CML_CPA_MODE,
         .cpag_config = {
             .cpag_id = 0,
@@ -508,7 +508,7 @@ static const struct mod_cmn_cyprus_cml_config chip1_cml_config[PLATFORM_CHIP_COU
         },
         .remote_chip_id = PLATFORM_CHIP_0,
         .enable_smp_mode = true,
-        .enable_direct_connect_mode = false,
+        .enable_direct_connect_mode = true,
         .enable_cpa_mode = CML_CPA_MODE,
         .cpag_config = {
             .cpag_id = 0,
