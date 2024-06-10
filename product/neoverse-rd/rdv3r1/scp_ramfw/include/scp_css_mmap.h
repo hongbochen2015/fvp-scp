@@ -190,7 +190,7 @@
 /* Core Manager base address for a cluster 'n' */
 #define SCP_CLUSTER_UTILITY_CORE_MANAGER_BASE(n) \
     (SCP_CLUSTER_UTILITY_BASE(n) + \
-     SCP_LCP_CORE_MANAGER)
+     SCP_CLUSTER_UTILITY_CORE_MANAGER_OFFSET)
 
 /* Cluster PPU base address */
 #define SCP_CLUSTER_UTILITY_CLUSTER_PPU_BASE(n) \

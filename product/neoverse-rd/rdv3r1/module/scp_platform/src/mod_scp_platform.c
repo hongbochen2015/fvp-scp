@@ -24,6 +24,9 @@
 #include <fwk_notification.h>
 #include <fwk_status.h>
 
+#define PE_STATIC_CONFIG_L0GPTSZ_BIT 9
+#define L0GPTSZ_16GB 0x4
+
 /* Module context */
 struct scp_platform_ctx {
     /* Module config data */
@@ -42,11 +45,15 @@ static void platform_update_gpt_size(void)
     volatile uint32_t *pe_static_config;
 
     /* Update L0GPTSZ for all cores */
-    for (n = 0; n < platform_get_core_count(); n++) {
+    for (n = 0; n < platform_get_core_count() ; n++) {
         pe_static_config =
             (volatile uint32_t *)(&SCP_CLUSTER_UTILITY_CORE_MANAGER_PTR(n)
                                        ->PE_STATIC_CONFIG);
-        *pe_static_config |= (0x4 << 9);
+        /*
+         * Sets the size of the Realm management level 0 GPT in conjunction with the
+         * programmed protected physical address space. Sets reg bit GPCCR_EL3.L0GPTSZ
+         */
+        *pe_static_config |= (L0GPTSZ_16GB << PE_STATIC_CONFIG_L0GPTSZ_BIT);
     }
 }
 
