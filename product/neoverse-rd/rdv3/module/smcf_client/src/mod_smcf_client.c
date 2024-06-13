@@ -241,7 +241,10 @@ static int smcf_client_start(fwk_id_t id)
             mod_smcf_notification_id_new_data_sample_ready,
             FWK_ID_ELEMENT(FWK_MODULE_IDX_SMCF, mgi),
             id);
-	control_api->config_mode( (FWK_ID_SUB_ELEMENT(FWK_MODULE_IDX_SMCF, mgi, 0)),MODE_CONFIG_VALUE,MODE_REQ_INDEX);
+	/* Disabling the set monitor mode*/
+	/*
+	 * control_api->config_mode( (FWK_ID_SUB_ELEMENT(FWK_MODULE_IDX_SMCF, mgi, 0)),MODE_CONFIG_VALUE,MODE_REQ_INDEX);
+	 */
     }
 
     return FWK_SUCCESS;
