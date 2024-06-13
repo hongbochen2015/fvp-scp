@@ -35,6 +35,7 @@ static const struct fwk_element element_table[] = {
             .in = MCP_SCP2MCP_MHUV3_RCV_S_BASE,
             .out = MCP_MCP2SCP_MHUV3_SEND_S_BASE,
             .channels = &mcp2scp_s_dbch_config[0],
+            .timer_id = FWK_ID_ELEMENT(FWK_MODULE_IDX_TIMER, 0),
         },
     },
     [MCP_CFGD_MOD_MHU3_EIDX_COUNT] = { 0 },
