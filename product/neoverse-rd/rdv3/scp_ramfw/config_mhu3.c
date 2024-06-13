@@ -73,6 +73,7 @@ static const struct fwk_element mhu_element_table[MOD_MHU3_ELEMENT_COUNT]  = {
             .in = SCP_AP2SCP_MHUV3_RCV_NS_BASE,
             .out = SCP_SCP2AP_MHUV3_SEND_NS_BASE,
             .channels = &scp2ap_ns_dbch_config[0],
+            .timer_id = FWK_ID_ELEMENT(FWK_MODULE_IDX_TIMER, 0),
         },
     },
     [SCP_CFGD_MOD_MHU3_EIDX_SCP_AP_S_CLUS0] = {
@@ -83,6 +84,7 @@ static const struct fwk_element mhu_element_table[MOD_MHU3_ELEMENT_COUNT]  = {
             .in = SCP_AP2SCP_MHUV3_RCV_S_BASE,
             .out = SCP_SCP2AP_MHUV3_SEND_S_BASE,
             .channels = &scp2ap_s_dbch_config[0],
+            .timer_id = FWK_ID_ELEMENT(FWK_MODULE_IDX_TIMER, 0),
         },
     },
     [SCP_CFGD_MOD_MHU3_EIDX_SCP_RSS_S] = {
@@ -93,6 +95,7 @@ static const struct fwk_element mhu_element_table[MOD_MHU3_ELEMENT_COUNT]  = {
             .in = SCP_RSS2SCP_MHUV3_RCV_S_BASE,
             .out = SCP_SCP2RSS_MHUV3_SEND_S_BASE,
             .channels = &scp2rss_s_dbch_config[0],
+            .timer_id = FWK_ID_ELEMENT(FWK_MODULE_IDX_TIMER, 0),
         },
     },
     [SCP_CFGD_MOD_MHU3_EIDX_SCP_MCP_S] = {
@@ -103,6 +106,7 @@ static const struct fwk_element mhu_element_table[MOD_MHU3_ELEMENT_COUNT]  = {
             .in = SCP_MCP2SCP_MHUV3_RCV_S_BASE,
             .out = SCP_SCP2MCP_MHUV3_SEND_S_BASE,
             .channels = &scp2mcp_s_dbch_config[0],
+            .timer_id = FWK_ID_ELEMENT(FWK_MODULE_IDX_TIMER, 0),
         },
     },
     [SCP_CFGD_MOD_MHU3_EIDX_COUNT] = { 0 },
