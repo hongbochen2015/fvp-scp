@@ -17,7 +17,7 @@
 #include <fwk_module.h>
 
 #if (PLATFORM_VARIANT == 0)
-#define RD_V3_R1_PART_NUMBER 0x7EC
+#define RD_V3_R1_PART_NUMBER 0x7C5
 #else
 #error "Unsupported platform variant"
 #endif
