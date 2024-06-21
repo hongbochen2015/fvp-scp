@@ -242,16 +242,19 @@
 #define SCP_CMN_BASE SCP_ATW1_CMN_BASE
 
 /* Base address of the IO block register bank. */
-#define SCP_IO_BLOCK_BASE (0x1C0000000UL)
-/* Base address of the NCI in the IO block. */
-#define SCP_IO_BLOCK_NCI_GVP_BASE (SCP_IO_BLOCK_BASE + 0x4000000UL)
+#define SCP_IO_BLOCK_BASE           (0x1C0000000UL)
 /* Size of the register bank of IO block. */
-#define SCP_IO_BLOCK_REGISTER_SIZE (0x8000000UL)
-/* Base address of th Control register set. */
-#define SCP_IO_BLOCK_CONTROL_REG (SCP_IO_BLOCK_BASE + 0x5B00000)
+#define SCP_IO_BLOCK_REGISTER_SIZE  (0x8000000UL)
+/* Base address of the NCI GPV Space  */
+#define SCP_IO_BLOCK_NCI_GPV_BASE   (SCP_IO_BLOCK_BASE + 0x4000000UL)
+/* Base address of the IO Integration Control Registers. */
+#define SCP_IO_BLOCK_CTRL_REG_BASE  (SCP_IO_BLOCK_BASE + 0x5B00000)
+/* Base address of the RAS Agent Registers. */
+#define SCP_IO_BLOCK_RAS_AGENT_REG_BASE (SCP_IO_BLOCK_BASE + 0x5B10000)
 
-#define SYSTEM_SID_BASE UINT32_C(0x1A4A0000)
-#define SID_SYS_NODE_NUMBER_MASK UINT32_C(0xFF)
-#define CHIP_ADDRESS_SPACE (64ULL * FWK_GIB)
+#define SYSTEM_SID_BASE             UINT32_C(0x1A4A0000)
+#define SID_SYS_NODE_NUMBER_MASK    UINT32_C(0xFF)
+/* Chip Offset: 64GB */
+#define CHIP_ADDRESS_SPACE          (64ULL * FWK_GIB)
 
 #endif /* SCP_CSS_MMAP_H */
