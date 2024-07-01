@@ -56,6 +56,7 @@ target_sources(
             "${CMAKE_CURRENT_SOURCE_DIR}/config_sid.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_noc_s3.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_io_block.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_pcie_setup.c"
 	    "${CMAKE_CURRENT_SOURCE_DIR}/config_smcf.c"
 	    "${CMAKE_CURRENT_SOURCE_DIR}/config_amu_smcf_drv.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_debugger_cli.c"
