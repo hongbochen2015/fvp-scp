@@ -23,6 +23,12 @@
 /* Maximum number of LCP sub-system instances supported */
 #define MAX_NUM_LCP 7
 
+/* Number of PCIe Integration Control Register Blocks */
+#define NUM_PCIE_INTEG_CTRL 4
+
+/* Number of PCIe Root Ports */
+#define NUMBER_OF_ROOTPORTS 5
+
 /* Number of chips supported on the platform. */
 enum platform_chip_id { PLATFORM_CHIP_0, PLATFORM_CHIP_1, PLATFORM_CHIP_COUNT };
 
