@@ -11,6 +11,7 @@
 #include "cmn_node_id.h"
 #include "platform_core.h"
 #include "scp_atw1_mmap.h"
+#include "platform_variant.h"
 
 #include <mod_cmn_cyprus.h>
 
@@ -45,6 +46,7 @@
 
 // clang-format on
 
+#if (PLATFORM_VARIANT == RD_V3_R1)
 /*
  * List of nodes to be isolated in the mesh.
  */
@@ -121,12 +123,23 @@ struct isolated_hns_node_info isolated_hns_nodes[]= {
         .hns_mpam_ns_base = (uintptr_t)0xbd640000,
     },
 };
+#endif
 
 /*
  * HN-F to SN-F mapping table.
  */
 // clang-format off
 static const unsigned int snf_table[] = {
+#if (PLATFORM_VARIANT == RD_V3_R1_CFG1)
+    MEM_CNTRL00_ID, /* Maps to HN-S logical node 00 */
+    MEM_CNTRL00_ID, /* Maps to HN-S logical node 01 */
+    MEM_CNTRL00_ID, /* Maps to HN-S logical node 02 */
+    MEM_CNTRL00_ID, /* Maps to HN-S logical node 03 */
+    MEM_CNTRL01_ID, /* Maps to HN-S logical node 04 */
+    MEM_CNTRL01_ID, /* Maps to HN-S logical node 05 */
+    MEM_CNTRL01_ID, /* Maps to HN-S logical node 06 */
+    MEM_CNTRL01_ID, /* Maps to HN-S logical node 07 */
+#else
     MEM_CNTRL00_ID,
     MEM_CNTRL01_ID,
     MEM_CNTRL02_ID,
@@ -139,6 +152,7 @@ static const unsigned int snf_table[] = {
     MEM_CNTRL09_ID,
     MEM_CNTRL10_ID,
     MEM_CNTRL11_ID,
+#endif
 };
 // clang-format on
 
@@ -151,6 +165,7 @@ enum rdv3r1_cmn_cyprus_ccg_port {
     CCG_PORT_02,
     CCG_PORT_03,
     CCG_PORT_04,
+#if (PLATFORM_VARIANT == RD_V3_R1)
     CCG_PORT_05,
     CCG_PORT_06,
     CCG_PORT_07,
@@ -172,6 +187,7 @@ enum rdv3r1_cmn_cyprus_ccg_port {
     CCG_PORT_23,
     CCG_PORT_24,
     CCG_PORT_25,
+#endif
     CCG_PER_CHIP,
 };
 
@@ -182,10 +198,10 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[] = {
     {
         /*
          * System cache backed region
-         * Map: 0x0000_0000_0000 - 0x03FF_FFFF_FFFF (4 TiB)
+         * Map: 0x0000_0000_0000 - 0xFFFF_FFFF_FFFF (256 TiB)
          */
         .base = UINT64_C(0x000000000000),
-        .size = UINT64_C(4) * FWK_TIB,
+        .size = UINT64_C(256) * FWK_TIB,
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_SYSCACHE,
         .hns_pos_start = MESH_START_POS,
         .hns_pos_end = MESH_END_POS,
@@ -208,7 +224,11 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[] = {
         .base = UINT64_C(0x0008000000),
         .size = UINT64_C(128) * FWK_MIB,
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
+#if (PLATFORM_VARIANT == RD_V3_R1_CFG1)
+        .node_id = NODE_ID_HND,
+#else
         .node_id = NODE_ID_HNT1,
+#endif
     },
     {
         /*
@@ -260,6 +280,7 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[] = {
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
         .node_id = NODE_ID_HND,
     },
+#if (PLATFORM_VARIANT == RD_V3_R1)
     {
         /*
          * LCP0
@@ -330,6 +351,28 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[] = {
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
         .node_id = NODE_ID_HNI6,
     },
+#elif (PLATFORM_VARIANT == RD_V3_R1_CFG1)
+    {
+        /*
+         * LCP0
+         * Map: 0x1_6000_0000 - 0x1_601F_FFFF (2 MB)
+         */
+        .base = UINT64_C(0x160000000),
+        .size = UINT64_C(2) * FWK_MIB,
+        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
+        .node_id = NODE_ID_HNI2,
+    },
+    {
+        /*
+         * LCP1
+         * Map: 0x1_6020_0000 - 0x1_603F_FFFF (2 MB)
+         */
+        .base = UINT64_C(0x160200000),
+        .size = UINT64_C(2) * FWK_MIB,
+        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
+        .node_id = NODE_ID_HNI4,
+    },
+#endif
     {
         /*
          * Peripherals - Memory Controller
@@ -360,6 +403,7 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[] = {
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
         .node_id = IOVB_NODE_ID1,
     },
+#if (PLATFORM_VARIANT == RD_V3_R1)
     {
         /*
          * Peripherals, NCI GPV Memory Map 2
@@ -370,6 +414,7 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[] = {
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
         .node_id = IOVB_NODE_ID2,
     },
+#endif
     {
         /*
          * GPC_SMMU region
@@ -463,7 +508,11 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[] = {
 /* PCIe MMIO_L Base */
 #define PCI_MMIOL_BASE UINT64_C(0x60000000)
 /* PCIe MMIO_L size (256 MiB) */
+#if (PLATFORM_VARIANT == RD_V3_R1_CFG1)
+#define PCI_MMIOL_SIZE (UINT64_C(128) * FWK_MIB)
+#else
 #define PCI_MMIOL_SIZE (UINT64_C(256) * FWK_MIB)
+#endif
 /* PCIe MMIO_L Base for a chip*/
 #define CHIP_PCIE_MMIOL_BASE(chip_id) (PCI_MMIOL_BASE + (PCI_MMIOL_SIZE * (chip_id)))
 
@@ -481,6 +530,7 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[] = {
 /* Second DRAM block base for a chip */
 #define CHIP_DRAM2_BASE(chip_id) (DRAM2_BASE + (DRAM2_SIZE * chip_id))
 
+#if (PLATFORM_VARIANT == RD_V3_R1)
 /*
  * RD-V3-R1 Multichip configuration data
  *
@@ -546,7 +596,7 @@ static const struct mod_cmn_cyprus_cml_config chip0_cml_config[] = {
             {
                 /*
                  * Chip 1 PCIe MMIO_L space.
-                 * Map: 0x10_6000_0000 - 0x10_6FFF_FFFF
+                 * Map: 0x00_7000_0000 - 0x00_7FFF_FFFF
                  */
                 .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_MMIOL_BASE(1),
                                 PCI_MMIOL_SIZE, NODE_ID_CCG00),
@@ -556,7 +606,7 @@ static const struct mod_cmn_cyprus_cml_config chip0_cml_config[] = {
             {
                 /*
                  * Chip 1 PCIe ECAM space.
-                 * Map: 0x110_0000_0000 - 0x110_0FFF_FFFF
+                 * Map: 0x100_1000_0000 - 0x100_1FFF_FFFF
                  */
                 .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_ECAM_BASE(1),
                                 PCI_ECAM_SIZE, NODE_ID_CCG00),
@@ -585,7 +635,7 @@ static const struct mod_cmn_cyprus_cml_config chip0_cml_config[] = {
     },
 };
 
-/* Chip 0 CML configuration */
+/* Chip 1 CML configuration */
 static const struct mod_cmn_cyprus_cml_config chip1_cml_config[] = {
     {
         /* Chip 1 to Chip 0 */
@@ -645,6 +695,701 @@ static const struct mod_cmn_cyprus_cml_config chip1_cml_config[] = {
         },
     },
 };
+#elif (PLATFORM_VARIANT == RD_V3_R1_CFG1)
+
+/*
+ * Note: Re-defined followings for all CPAGs as unequal CPAG CCG count
+ * is not supported
+ */
+#undef CCG_PER_CPAG
+/* Number of CCG nodes per CML Port Aggregation group (CPAG) */
+#define CCG_PER_CPAG 1
+
+#undef CCG_HAID_LIST
+/* List of Home Agent IDs of CCG nodes in the CPAG */
+#define CCG_HAID_LIST(chip_id, ccg_port_x) \
+    ((unsigned int[]){ GET_HAID(chip_id, ccg_port_x) })
+
+/*
+ * RD-V3-R1-Cfg1 Multichip configuration data
+ *
+ * Cross chip CCG connections between the chips:
+ *
+ *  +------------------+        +------------------+
+ *  |       CCG2       |        |      CCG4        |
+ *  |              CCG3+--------+CCG3              |
+ *  |                  |        |                  |
+ *  |      CHIP 0      |        |      CHIP 2      |
+ *  |              CCG4+--+     |                  |
+ *  |                  |  |  +--+CCG2              |
+ *  |   CCG0    CCG1   |  |  |  |   CCG0    CCG1   |
+ *  +-----+------+-----+  |  |  +-----+------+-----+
+ *        |      |        |  |        |      |
+ *        |      |        |  |        |      |
+ *  +-----+------+-----+  |  |  +-----+------+-----+
+ *  |   CCG1    CCG0   |  |  |  |  CCG1    CCG0    |
+ *  |              CCG2|--|--+  |                  |
+ *  |                  |  +-----+CCG4              |
+ *  |      CHIP 1      |        |     CHIP 3       |
+ *  |                  |        |                  |
+ *  |              CCG3+--------+CCG3              |
+ *  |       CCG4       |        |      CCG2        |
+ *  +------------------+        +------------------+
+ *
+ */
+
+/* Chip 0 CML configuration */
+static const struct mod_cmn_cyprus_cml_config chip0_cml_config[] = {
+    {
+        /* Chip 0 to Chip 1 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_00),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00),
+        .remote_mmap_table = {
+            {
+                /*
+                 * Chip 1 peripheral address space and DRAM.
+                 * Map: 0x10_0000_0000 - 0x1F_FFFF_FFFF (primary)
+                 *      0x300_0000_0000 - 0x3FF_FFFF_FFFF (secondary)
+                 */
+                .region_mmap = REMOTE_HASHED_REGION(CHIP_PERIPH_MEM_BASE(1),
+                                PERIPH_MEM_SIZE, CHIP_DRAM2_BASE(1),
+                                DRAM2_SIZE, MESH_START_POS, MESH_END_POS),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_01),
+            },
+            {
+                /*
+                 * Chip 1 PCIe MMIO_L space.
+                 * Map: 0x00_6800_0000 - 0x00_67FF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_MMIOL_BASE(1),
+                                PCI_MMIOL_SIZE, NODE_ID_CCG00),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_01),
+            },
+            {
+                /*
+                 * Chip 1 PCIe ECAM space.
+                 * Map: 0x100_1000_0000 - 0x100_1FFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_ECAM_BASE(1),
+                                PCI_ECAM_SIZE, NODE_ID_CCG00),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_01),
+            },
+            {
+                /*
+                 * Chip 1 PCIe MMIO_H space.
+                 * Map: 0x111_0000_0000 - 0x120_FFFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_MMIOH_BASE(1),
+                                PCI_MMIOH_SIZE, NODE_ID_CCG00),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_01),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_1,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = true,
+        .cpag_config = {
+            .cpag_id = 0,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+    {
+        /* Chip 0 to Chip 2 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_03),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_03),
+        .remote_mmap_table = {
+            {
+                /*
+                 * Chip 2 peripheral address space and DRAM.
+                 * Map: 0x20_0000_0000 - 0x2F_FFFF_FFFF (primary)
+                 *      0x400_0000_0000 - 0x4FF_FFFF_FFFF (secondary)
+                 */
+                .region_mmap = REMOTE_HASHED_REGION(CHIP_PERIPH_MEM_BASE(2),
+                                PERIPH_MEM_SIZE, CHIP_DRAM2_BASE(2),
+                                DRAM2_SIZE, MESH_START_POS, MESH_END_POS),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_03),
+            },
+            {
+                /*
+                 * Chip 2 PCIe MMIO_L space.
+                 * Map: 0x00_7000_0000 - 0x00_77FF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_MMIOL_BASE(2),
+                                PCI_MMIOL_SIZE, NODE_ID_CCG03),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_03),
+            },
+            {
+                /*
+                 * Chip 2 PCIe ECAM space.
+                 * Map: 0x100_2000_0000 - 0x100_2FFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_ECAM_BASE(2),
+                                PCI_ECAM_SIZE, NODE_ID_CCG03),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_03),
+            },
+            {
+                /*
+                 * Chip 2 PCIe MMIO_H space.
+                 * Map: 0x121_0000_0000 - 0x130_FFFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_MMIOH_BASE(2),
+                                PCI_MMIOH_SIZE, NODE_ID_CCG03),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_03),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_2,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = true,
+        .cpag_config = {
+            .cpag_id = 1,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+    {
+        /* Chip 0 to Chip 3 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_04),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_04),
+        .remote_mmap_table = {
+            {
+                /*
+                 * Chip 3 peripheral address space and DRAM.
+                 * Map: 0x30_0000_0000 - 0x3F_FFFF_FFFF (primary)
+                 *      0x500_0000_0000 - 0x5FF_FFFF_FFFF (secondary)
+                 */
+                .region_mmap = REMOTE_HASHED_REGION(CHIP_PERIPH_MEM_BASE(3),
+                                PERIPH_MEM_SIZE, CHIP_DRAM2_BASE(3),
+                                DRAM2_SIZE, MESH_START_POS, MESH_END_POS),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_04),
+            },
+            {
+                /*
+                 * Chip 3 PCIe MMIO_L space.
+                 * Map: 0x00_7800_0000 - 0x00_7FFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_MMIOL_BASE(3),
+                                PCI_MMIOL_SIZE, NODE_ID_CCG04),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_04),
+            },
+            {
+                /*
+                 * Chip 3 PCIe ECAM space.
+                 * Map: 0x100_3000_0000 - 0x100_3FFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_ECAM_BASE(3),
+                                PCI_ECAM_SIZE, NODE_ID_CCG04),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_04),
+            },
+            {
+                /*
+                 * Chip 3 PCIe MMIO_H space.
+                 * Map: 0x131_0000_0000 - 0x140_FFFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_MMIOH_BASE(3),
+                                PCI_MMIOH_SIZE, NODE_ID_CCG04),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_04),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_3,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = true,
+        .cpag_config = {
+            .cpag_id = 2,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+};
+
+/* Chip 1 CML configuration */
+static const struct mod_cmn_cyprus_cml_config chip1_cml_config[] = {
+    {
+        /* Chip 1 to Chip 0 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_01),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_01),
+        .remote_mmap_table = {
+            {
+                /*
+                 * Chip 0 peripheral address space and DRAM.
+                 * Map: 0x0 - 0x0F_FFFF_FFFF (primary)
+                 *      0x200_0000_0000 - 0x2FF_FFFF_FFFF (secondary)
+                 */
+                .region_mmap = REMOTE_HASHED_REGION(CHIP_PERIPH_MEM_BASE(0),
+                                PERIPH_MEM_SIZE, CHIP_DRAM2_BASE(0),
+                                DRAM2_SIZE, MESH_START_POS, MESH_END_POS),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00),
+            },
+            {
+                /*
+                 * Chip 0 PCIe MMIO_L space.
+                 * Map: 0x00_6000_0000 - 0x00_6FFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_MMIOL_BASE(0),
+                                PCI_MMIOL_SIZE, NODE_ID_CCG01),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00),
+            },
+            {
+                /*
+                 * Chip 0 PCIe ECAM space.
+                 * Map: 0x100_0000_0000 - 0x100_0FFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_ECAM_BASE(0),
+                                PCI_ECAM_SIZE, NODE_ID_CCG01),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00),
+            },
+            {
+                /*
+                 * Chip 0 PCIe MMIO_H space.
+                 * Map: 0x101_0000_0000 - 0x110_FFFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_MMIOH_BASE(0),
+                                PCI_MMIOH_SIZE, NODE_ID_CCG01),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_0,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = true,
+        .cpag_config = {
+            .cpag_id = 0,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+    {
+        /* Chip 1 to Chip 2 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_02),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_02),
+        .remote_mmap_table = {
+            {
+                /*
+                 * Chip 2 peripheral address space and DRAM.
+                 * Map: 0x20_0000_0000 - 0x2F_FFFF_FFFF (primary)
+                 *      0x400_0000_0000 - 0x4FF_FFFF_FFFF (secondary)
+                 */
+                .region_mmap = REMOTE_HASHED_REGION(CHIP_PERIPH_MEM_BASE(2),
+                                PERIPH_MEM_SIZE, CHIP_DRAM2_BASE(2),
+                                DRAM2_SIZE, MESH_START_POS, MESH_END_POS),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_02),
+            },
+            {
+                /*
+                 * Chip 2 PCIe MMIO_L space.
+                 * Map: 0x00_7000_0000 - 0x00_77FF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_MMIOL_BASE(2),
+                                PCI_MMIOL_SIZE, NODE_ID_CCG02),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_02),
+            },
+            {
+                /*
+                 * Chip 2 PCIe ECAM space.
+                 * Map: 0x100_2000_0000 - 0x100_2FFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_ECAM_BASE(2),
+                                PCI_ECAM_SIZE, NODE_ID_CCG02),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_02),
+            },
+            {
+                /*
+                 * Chip 2 PCIe MMIO_H space.
+                 * Map: 0x121_0000_0000 - 0x130_FFFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_MMIOH_BASE(2),
+                                PCI_MMIOH_SIZE, NODE_ID_CCG02),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_02),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_2,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = true,
+        .cpag_config = {
+            .cpag_id = 1,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+    {
+        /* Chip 1 to Chip 3 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_03),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_03),
+        .remote_mmap_table = {
+            {
+                /*
+                 * Chip 3 peripheral address space and DRAM.
+                 * Map: 0x30_0000_0000 - 0x3F_FFFF_FFFF (primary)
+                 *      0x500_0000_0000 - 0x5FF_FFFF_FFFF (secondary)
+                 */
+                .region_mmap = REMOTE_HASHED_REGION(CHIP_PERIPH_MEM_BASE(3),
+                                PERIPH_MEM_SIZE, CHIP_DRAM2_BASE(3),
+                                DRAM2_SIZE, MESH_START_POS, MESH_END_POS),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_03),
+            },
+            {
+                /*
+                 * Chip 3 PCIe MMIO_L space.
+                 * Map: 0x00_7800_0000 - 0x00_7FFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_MMIOL_BASE(3),
+                                PCI_MMIOL_SIZE, NODE_ID_CCG03),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_03),
+            },
+            {
+                /*
+                 * Chip 3 PCIe ECAM space.
+                 * Map: 0x100_3000_0000 - 0x100_3FFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_ECAM_BASE(3),
+                                PCI_ECAM_SIZE, NODE_ID_CCG03),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_03),
+            },
+            {
+                /*
+                 * Chip 3 PCIe MMIO_H space.
+                 * Map: 0x131_0000_0000 - 0x140_FFFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_MMIOH_BASE(3),
+                                PCI_MMIOH_SIZE, NODE_ID_CCG03),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_03),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_3,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = true,
+        .cpag_config = {
+            .cpag_id = 2,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+};
+
+/* Chip 2 CML configuration */
+static const struct mod_cmn_cyprus_cml_config chip2_cml_config[] = {
+    {
+        /* Chip 2 to Chip 0 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_03),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_03),
+        .remote_mmap_table = {
+            {
+                /*
+                 * Chip 0 peripheral address space and DRAM.
+                 * Map: 0x0 - 0x0F_FFFF_FFFF (primary)
+                 *      0x200_0000_0000 - 0x2FF_FFFF_FFFF (secondary)
+                 */
+                .region_mmap = REMOTE_HASHED_REGION(CHIP_PERIPH_MEM_BASE(0),
+                                PERIPH_MEM_SIZE, CHIP_DRAM2_BASE(0),
+                                DRAM2_SIZE, MESH_START_POS, MESH_END_POS),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_03),
+            },
+            {
+                /*
+                 * Chip 0 PCIe MMIO_L space.
+                 * Map: 0x00_6000_0000 - 0x00_6FFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_MMIOL_BASE(0),
+                                PCI_MMIOL_SIZE, NODE_ID_CCG03),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_03),
+            },
+            {
+                /*
+                 * Chip 0 PCIe ECAM space.
+                 * Map: 0x100_0000_0000 - 0x100_0FFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_ECAM_BASE(0),
+                                PCI_ECAM_SIZE, NODE_ID_CCG03),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_03),
+            },
+            {
+                /*
+                 * Chip 0 PCIe MMIO_H space.
+                 * Map: 0x101_0000_0000 - 0x110_FFFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_MMIOH_BASE(0),
+                                PCI_MMIOH_SIZE, NODE_ID_CCG03),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_03),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_0,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = true,
+        .cpag_config = {
+            .cpag_id = 0,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+    {
+        /* Chip 2 to Chip 1 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_02),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_02),
+        .remote_mmap_table = {
+            {
+                /*
+                 * Chip 1 peripheral address space and DRAM.
+                 * Map: 0x10_0000_0000 - 0x1F_FFFF_FFFF (primary)
+                 *      0x300_0000_0000 - 0x3FF_FFFF_FFFF (secondary)
+                 */
+                .region_mmap = REMOTE_HASHED_REGION(CHIP_PERIPH_MEM_BASE(1),
+                                PERIPH_MEM_SIZE, CHIP_DRAM2_BASE(1),
+                                DRAM2_SIZE, MESH_START_POS, MESH_END_POS),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_02),
+            },
+            {
+                /*
+                 * Chip 1 PCIe MMIO_L space.
+                 * Map: 0x00_6800_0000 - 0x00_67FF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_MMIOL_BASE(1),
+                                PCI_MMIOL_SIZE, NODE_ID_CCG02),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_02),
+            },
+            {
+                /*
+                 * Chip 1 PCIe ECAM space.
+                 * Map: 0x100_1000_0000 - 0x100_1FFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_ECAM_BASE(1),
+                                PCI_ECAM_SIZE, NODE_ID_CCG02),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_02),
+            },
+            {
+                /*
+                 * Chip 1 PCIe MMIO_H space.
+                 * Map: 0x111_0000_0000 - 0x120_FFFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_MMIOH_BASE(1),
+                                PCI_MMIOH_SIZE, NODE_ID_CCG02),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_02),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_1,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = true,
+        .cpag_config = {
+            .cpag_id = 1,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+    {
+        /* Chip 2 to Chip 3 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_00),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_00),
+        .remote_mmap_table = {
+            {
+                /*
+                 * Chip 3 peripheral address space and DRAM.
+                 * Map: 0x30_0000_0000 - 0x3F_FFFF_FFFF (primary)
+                 *      0x500_0000_0000 - 0x5FF_FFFF_FFFF (secondary)
+                 */
+                .region_mmap = REMOTE_HASHED_REGION(CHIP_PERIPH_MEM_BASE(3),
+                                PERIPH_MEM_SIZE, CHIP_DRAM2_BASE(3),
+                                DRAM2_SIZE, MESH_START_POS, MESH_END_POS),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_01),
+            },
+            {
+                /*
+                 * Chip 3 PCIe MMIO_L space.
+                 * Map: 0x00_7800_0000 - 0x00_7FFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_MMIOL_BASE(3),
+                                PCI_MMIOL_SIZE, NODE_ID_CCG00),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_01),
+            },
+            {
+                /*
+                 * Chip 3 PCIe ECAM space.
+                 * Map: 0x100_3000_0000 - 0x100_3FFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_ECAM_BASE(3),
+                                PCI_ECAM_SIZE, NODE_ID_CCG00),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_01),
+            },
+            {
+                /*
+                 * Chip 3 PCIe MMIO_H space.
+                 * Map: 0x131_0000_0000 - 0x140_FFFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_MMIOH_BASE(3),
+                                PCI_MMIOH_SIZE, NODE_ID_CCG00),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_01),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_3,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = true,
+        .cpag_config = {
+            .cpag_id = 2,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+};
+
+/* Chip 3 CML configuration */
+static const struct mod_cmn_cyprus_cml_config chip3_cml_config[] = {
+    {
+        /* Chip 3 to Chip 0 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_04),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_04),
+        .remote_mmap_table = {
+            {
+                /*
+                 * Chip 0 peripheral address space and DRAM.
+                 * Map: 0x0 - 0x0F_FFFF_FFFF (primary)
+                 *      0x200_0000_0000 - 0x2FF_FFFF_FFFF (secondary)
+                 */
+                .region_mmap = REMOTE_HASHED_REGION(CHIP_PERIPH_MEM_BASE(0),
+                                PERIPH_MEM_SIZE, CHIP_DRAM2_BASE(0),
+                                DRAM2_SIZE, MESH_START_POS, MESH_END_POS),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_04),
+            },
+            {
+                /*
+                 * Chip 0 PCIe MMIO_L space.
+                 * Map: 0x00_6000_0000 - 0x00_6FFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_MMIOL_BASE(0),
+                                PCI_MMIOL_SIZE, NODE_ID_CCG04),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_04),
+            },
+            {
+                /*
+                 * Chip 0 PCIe ECAM space.
+                 * Map: 0x100_0000_0000 - 0x100_0FFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_ECAM_BASE(0),
+                                PCI_ECAM_SIZE, NODE_ID_CCG04),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_04),
+            },
+            {
+                /*
+                 * Chip 0 PCIe MMIO_H space.
+                 * Map: 0x101_0000_0000 - 0x110_FFFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_MMIOH_BASE(0),
+                                PCI_MMIOH_SIZE, NODE_ID_CCG04),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_04),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_0,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = true,
+        .cpag_config = {
+            .cpag_id = 0,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+    {
+        /* Chip 3 to Chip 1 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_03),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_03),
+        .remote_mmap_table = {
+            {
+                /*
+                 * Chip 1 peripheral address space and DRAM.
+                 * Map: 0x10_0000_0000 - 0x1F_FFFF_FFFF (primary)
+                 *      0x300_0000_0000 - 0x3FF_FFFF_FFFF (secondary)
+                 */
+                .region_mmap = REMOTE_HASHED_REGION(CHIP_PERIPH_MEM_BASE(1),
+                                PERIPH_MEM_SIZE, CHIP_DRAM2_BASE(1),
+                                DRAM2_SIZE, MESH_START_POS, MESH_END_POS),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_03),
+            },
+            {
+                /*
+                 * Chip 1 PCIe MMIO_L space.
+                 * Map: 0x00_6800_0000 - 0x00_67FF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_MMIOL_BASE(1),
+                                PCI_MMIOL_SIZE, NODE_ID_CCG03),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_03),
+            },
+            {
+                /*
+                 * Chip 1 PCIe ECAM space.
+                 * Map: 0x100_1000_0000 - 0x100_1FFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_ECAM_BASE(1),
+                                PCI_ECAM_SIZE, NODE_ID_CCG03),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_03),
+            },
+            {
+                /*
+                 * Chip 1 PCIe MMIO_H space.
+                 * Map: 0x111_0000_0000 - 0x120_FFFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_MMIOH_BASE(1),
+                                PCI_MMIOH_SIZE, NODE_ID_CCG03),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_03),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_1,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = true,
+        .cpag_config = {
+            .cpag_id = 1,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+    {
+        /* Chip 3 to Chip 2 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_01),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_3, CCG_PORT_01),
+        .remote_mmap_table = {
+            {
+                /*
+                 * Chip 2 peripheral address space and DRAM.
+                 * Map: 0x20_0000_0000 - 0x2F_FFFF_FFFF (primary)
+                 *      0x400_0000_0000 - 0x4FF_FFFF_FFFF (secondary)
+                 */
+                .region_mmap = REMOTE_HASHED_REGION(CHIP_PERIPH_MEM_BASE(2),
+                                PERIPH_MEM_SIZE, CHIP_DRAM2_BASE(2),
+                                DRAM2_SIZE, MESH_START_POS, MESH_END_POS),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_00),
+            },
+            {
+                /*
+                 * Chip 2 PCIe MMIO_L space.
+                 * Map: 0x00_7000_0000 - 0x00_77FF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_MMIOL_BASE(2),
+                                PCI_MMIOL_SIZE, NODE_ID_CCG01),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_00),
+            },
+            {
+                /*
+                 * Chip 2 PCIe ECAM space.
+                 * Map: 0x100_2000_0000 - 0x100_2FFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_ECAM_BASE(2),
+                                PCI_ECAM_SIZE, NODE_ID_CCG01),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_00),
+            },
+            {
+                /*
+                 * Chip 2 PCIe MMIO_H space.
+                 * Map: 0x121_0000_0000 - 0x130_FFFF_FFFF
+                 */
+                .region_mmap = REMOTE_NH_REGION(CHIP_PCIE_MMIOH_BASE(2),
+                                PCI_MMIOH_SIZE, NODE_ID_CCG01),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_2, CCG_PORT_00),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_2,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = true,
+        .cpag_config = {
+            .cpag_id = 2,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+};
+#endif
 
 static struct mod_cmn_cyprus_config cmn_config_table[] = {
     [PLATFORM_CHIP_0] = {
@@ -654,6 +1399,13 @@ static struct mod_cmn_cyprus_config cmn_config_table[] = {
         .hnf_sam_config = {
             .snf_table = snf_table,
             .snf_count = FWK_ARRAY_SIZE(snf_table),
+#if (PLATFORM_VARIANT == RD_V3_R1_CFG1)
+            .hnf_sam_mode = MOD_CMN_CYPRUS_HNF_SAM_MODE_DIRECT_MAPPING,
+        },
+        .rnsam_scg_config = {
+            .scg_hashing_mode = MOD_CMN_CYPRUS_RNSAM_SCG_POWER_OF_TWO_HASHING,
+        },
+#else
             .hnf_sam_mode = MOD_CMN_CYPRUS_HNF_SAM_MODE_RANGE_BASED_HASHING,
             .hashed_mode_config = {
                 .sn_mode = MOD_CMN_CYPRUS_HNF_SAM_HASHED_MODE_3_SN,
@@ -669,6 +1421,7 @@ static struct mod_cmn_cyprus_config cmn_config_table[] = {
                 .num_cluster_groups = 4,
             },
         },
+#endif
         .hns_cal_mode = true,
         .mmap_table = mmap,
         .mmap_count = FWK_ARRAY_SIZE(mmap),
@@ -686,6 +1439,13 @@ static struct mod_cmn_cyprus_config cmn_config_table[] = {
         .hnf_sam_config = {
             .snf_table = snf_table,
             .snf_count = FWK_ARRAY_SIZE(snf_table),
+#if (PLATFORM_VARIANT == RD_V3_R1_CFG1)
+            .hnf_sam_mode = MOD_CMN_CYPRUS_HNF_SAM_MODE_DIRECT_MAPPING,
+        },
+        .rnsam_scg_config = {
+            .scg_hashing_mode = MOD_CMN_CYPRUS_RNSAM_SCG_POWER_OF_TWO_HASHING,
+        },
+#else
             .hnf_sam_mode = MOD_CMN_CYPRUS_HNF_SAM_MODE_RANGE_BASED_HASHING,
             .hashed_mode_config = {
                 .sn_mode = MOD_CMN_CYPRUS_HNF_SAM_HASHED_MODE_3_SN,
@@ -701,6 +1461,7 @@ static struct mod_cmn_cyprus_config cmn_config_table[] = {
                 .num_cluster_groups = 4,
             },
         },
+#endif
         .hns_cal_mode = true,
         .mmap_table = mmap,
         .mmap_count = FWK_ARRAY_SIZE(mmap),
@@ -711,6 +1472,52 @@ static struct mod_cmn_cyprus_config cmn_config_table[] = {
         .cml_poll_timeout_us = UINT32_C(100),
         .enable_lcn = true,
     },
+#if (PLATFORM_VARIANT == RD_V3_R1_CFG1)
+    [PLATFORM_CHIP_2] = {
+        .periphbase = SCP_CMN_BASE,
+        .mesh_size_x = MESH_SIZE_X,
+        .mesh_size_y = MESH_SIZE_Y,
+        .hnf_sam_config = {
+            .snf_table = snf_table,
+            .snf_count = FWK_ARRAY_SIZE(snf_table),
+            .hnf_sam_mode = MOD_CMN_CYPRUS_HNF_SAM_MODE_DIRECT_MAPPING,
+        },
+        .rnsam_scg_config = {
+            .scg_hashing_mode = MOD_CMN_CYPRUS_RNSAM_SCG_POWER_OF_TWO_HASHING,
+        },
+        .hns_cal_mode = true,
+        .mmap_table = mmap,
+        .mmap_count = FWK_ARRAY_SIZE(mmap),
+        .chip_addr_space = UINT64_C(64) * FWK_GIB,
+        .cml_config_table = chip2_cml_config,
+        .cml_table_count =
+            FWK_ARRAY_SIZE(chip2_cml_config),
+        .cml_poll_timeout_us = UINT32_C(100),
+        .enable_lcn = true,
+    },
+    [PLATFORM_CHIP_3] = {
+        .periphbase = SCP_CMN_BASE,
+        .mesh_size_x = MESH_SIZE_X,
+        .mesh_size_y = MESH_SIZE_Y,
+        .hnf_sam_config = {
+            .snf_table = snf_table,
+            .snf_count = FWK_ARRAY_SIZE(snf_table),
+            .hnf_sam_mode = MOD_CMN_CYPRUS_HNF_SAM_MODE_DIRECT_MAPPING,
+        },
+        .rnsam_scg_config = {
+            .scg_hashing_mode = MOD_CMN_CYPRUS_RNSAM_SCG_POWER_OF_TWO_HASHING,
+        },
+        .hns_cal_mode = true,
+        .mmap_table = mmap,
+        .mmap_count = FWK_ARRAY_SIZE(mmap),
+        .chip_addr_space = UINT64_C(64) * FWK_GIB,
+        .cml_config_table = chip3_cml_config,
+        .cml_table_count =
+            FWK_ARRAY_SIZE(chip3_cml_config),
+        .cml_poll_timeout_us = UINT32_C(100),
+        .enable_lcn = true,
+    },
+#endif
 };
 
 struct mod_cmn_cyprus_config_table cmn_config = {

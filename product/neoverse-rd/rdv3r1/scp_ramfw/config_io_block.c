@@ -11,6 +11,7 @@
 #include "io_macro_layout.h"
 #include "scp_css_mmap.h"
 #include "scp_fw_mmap.h"
+#include "platform_variant.h"
 
 #include <mod_atu.h>
 #include <mod_io_block.h>
@@ -32,8 +33,8 @@
             .region_mem_maps = ((struct interface_io_block_setup_mmap[]) \
             { \
 /*
-* From NOC-S3 TRM:
 * "Warning: The address region that corresponds to the internal configuration
+* From NOC-S3 TRM:
 * space must be programmed in the address map as one of the non-striped
 * regions.
 * The target for this non-striped region must be the
@@ -126,7 +127,9 @@ static struct mod_io_block_config io_block_module_config = {
 
 static const struct fwk_element io_block_element_table[] = {
     IO_MACRO_ELEMENT_CONFIG(0),
+#if (PLATFORM_VARIANT == RD_V3_R1)
     IO_MACRO_ELEMENT_CONFIG(1),
+#endif
     { 0 }
 };
 

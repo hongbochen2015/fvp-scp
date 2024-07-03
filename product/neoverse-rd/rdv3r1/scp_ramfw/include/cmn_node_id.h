@@ -11,6 +11,9 @@
 #ifndef CMN_NODE_ID
 #define CMN_NODE_ID
 
+#include "platform_variant.h"
+
+#if (PLATFORM_VARIANT == RD_V3_R1)
 #define MEM_CNTRL00_ID 8
 #define MEM_CNTRL01_ID 16
 #define MEM_CNTRL02_ID 24
@@ -56,5 +59,44 @@
 #define IOVB_NODE_ID0 NODE_ID_HNP0
 #define IOVB_NODE_ID1 NODE_ID_HNP1
 #define IOVB_NODE_ID2 NODE_ID_HNP2
+
+#elif (PLATFORM_VARIANT == RD_V3_R1_CFG1)
+
+#define MEM_CNTRL00_ID 32
+#define MEM_CNTRL01_ID 64
+
+#define NODE_ID_HND 68
+
+#define NODE_ID_HNP0 2
+#define NODE_ID_HNP1 3
+#define NODE_ID_HNP2 26
+#define NODE_ID_HNP3 27
+
+#define NODE_ID_HNI0 0
+#define NODE_ID_HNI1 70
+#define NODE_ID_HNI2 60
+#define NODE_ID_HNI3 88
+#define NODE_ID_HNI4 92
+
+#define NODE_ID_SBSX 66
+
+/* D2D */
+#define NODE_ID_CCG00 34
+#define NODE_ID_CCG01 10
+
+ /* S2S */
+#define NODE_ID_CCG02 12
+#define NODE_ID_CCG03 18
+#define NODE_ID_CCG04 28
+
+#define MESH_SIZE_X 3
+#define MESH_SIZE_Y 4
+
+#define IOVB_NODE_ID0 NODE_ID_HNP0
+#define IOVB_NODE_ID1 NODE_ID_HNP2
+
+#else
+# error "Unsupported PLATFORM_VARIANT value"
+#endif
 
 #endif /* CMN_NODE_ID */
