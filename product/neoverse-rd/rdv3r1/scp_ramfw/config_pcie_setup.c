@@ -12,6 +12,7 @@
 #include "io_macro_layout.h"
 #include "scp_cfgd_sds.h"
 #include "scp_fw_mmap.h"
+#include "platform_variant.h"
 
 #include <mod_address_remapper.h>
 #include <mod_cmn_cyprus.h>
@@ -135,13 +136,8 @@ extern struct sid_reg *sid_reg;
     }
 
 static const struct fwk_element pcie_setup_element_table[] = {
-#if (PLATFORM_VARIANT == 1)
-    IO_MACRO_PCIE_ELEMENT_CONFIG(0, true, true, true, true, true),
-#else
     IO_MACRO_PCIE_ELEMENT_CONFIG(0, false, false, false, false, true),
-#endif
-
-#if (PLATFORM_VARIANT == 0)
+#if (PLATFORM_VARIANT == RD_V3_R1)
     IO_MACRO_PCIE_ELEMENT_CONFIG(1, false, false, false, false, true),
 #endif
 

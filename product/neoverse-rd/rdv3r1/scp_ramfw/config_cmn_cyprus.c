@@ -12,6 +12,7 @@
 #include "platform_core.h"
 #include "scp_css_mmap.h"
 #include "scp_exp_mmap.h"
+#include "platform_variant.h"
 
 #include <mod_cmn_cyprus.h>
 
@@ -24,9 +25,15 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define MMAP_TABLE_COUNT 17
-#define SNF_TABLE_COUNT  12
+#if (PLATFORM_VARIANT == RD_V3_R1)
+    #define MMAP_TABLE_COUNT 17
+    #define SNF_TABLE_COUNT  12
+#elif (PLATFORM_VARIANT == RD_V3_R1_CFG1)
+    #define MMAP_TABLE_COUNT 16
+    #define SNF_TABLE_COUNT  8
+#endif
 
+#if (PLATFORM_VARIANT == RD_V3_R1)
 struct isolated_hns_node_info isolated_hns_nodes[]= {
     {
         /* HN-S 64 NODE ID: 680 */
@@ -100,6 +107,7 @@ struct isolated_hns_node_info isolated_hns_nodes[]= {
         .hns_mpam_ns_base = (uintptr_t)0xbd640000,
     },
 };
+#endif
 
 #if 0
 static const unsigned int snf_table[SNF_TABLE_COUNT] = {
@@ -176,6 +184,7 @@ static const unsigned int snf_table[SNF_TABLE_COUNT] = {
 };
 #endif
 
+#if (PLATFORM_VARIANT == RD_V3_R1)
 static const unsigned int snf_table[SNF_TABLE_COUNT] = {
     MEM_CNTRL00_ID,
     MEM_CNTRL01_ID,
@@ -190,6 +199,19 @@ static const unsigned int snf_table[SNF_TABLE_COUNT] = {
     MEM_CNTRL10_ID,
     MEM_CNTRL11_ID,
 };
+#elif (PLATFORM_VARIANT == RD_V3_R1_CFG1)
+static const unsigned int snf_table[SNF_TABLE_COUNT] = {
+    MEM_CNTRL00_ID, /* Maps to HN-S logical node 00 */
+    MEM_CNTRL00_ID, /* Maps to HN-S logical node 01 */
+    MEM_CNTRL00_ID, /* Maps to HN-S logical node 02 */
+    MEM_CNTRL00_ID, /* Maps to HN-S logical node 03 */
+    MEM_CNTRL01_ID, /* Maps to HN-S logical node 04 */
+    MEM_CNTRL01_ID, /* Maps to HN-S logical node 05 */
+    MEM_CNTRL01_ID, /* Maps to HN-S logical node 06 */
+    MEM_CNTRL01_ID, /* Maps to HN-S logical node 07 */
+};
+#endif
+
 
 
 
@@ -199,6 +221,7 @@ enum rdv3r1_cmn_cyprus_ccg_port {
     CCG_PORT_02,
     CCG_PORT_03,
     CCG_PORT_04,
+#if (PLATFORM_VARIANT == RD_V3_R1)
     CCG_PORT_05,
     CCG_PORT_06,
     CCG_PORT_07,
@@ -220,6 +243,7 @@ enum rdv3r1_cmn_cyprus_ccg_port {
     CCG_PORT_23,
     CCG_PORT_24,
     CCG_PORT_25,
+#endif
     CCG_PER_CHIP,
 };
 
@@ -253,7 +277,11 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[MMAP_TABLE_COUNT] = {
         .base = UINT64_C(0x0008000000),
         .size = UINT64_C(128) * FWK_MIB,
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
-	.node_id = NODE_ID_HNT1,
+#if (PLATFORM_VARIANT == RD_V3_R1)
+	    .node_id = NODE_ID_HNT1,
+#elif (PLATFORM_VARIANT == RD_V3_R1_CFG1)
+        .node_id = NODE_ID_HND,
+#endif
     },
     {
         /*
@@ -358,7 +386,6 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[MMAP_TABLE_COUNT] = {
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
         .node_id = IOVB_NODE_ID0,
     },
-#if (PLATFORM_VARIANT == 0)
     {
         /*
          * Peripherals, NCI GPV Memory Map 1
@@ -369,6 +396,7 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[MMAP_TABLE_COUNT] = {
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
         .node_id = IOVB_NODE_ID1,
     },
+#if (PLATFORM_VARIANT == RD_V3_R1)
     {
         /*
          * Peripherals, NCI GPV Memory Map 2
@@ -413,6 +441,7 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[MMAP_TABLE_COUNT] = {
 };
 
 //clang-format off
+/* RD_V3_R1 */
 /* Multichip related configuration data */
 /*
  * Cross chip CCG connections between the chips:
@@ -454,6 +483,50 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[MMAP_TABLE_COUNT] = {
  *  |       CCG20 CCG21 CCG22 CCG23 CCG24 CCG25       |
  *  +-------------------------------------------------+
  */
+
+/* RD_V3_R1_Cfg1 */
+/* Multichip related configuration data */
+/*
+ * Cross chip CCG connections between the chips:
+ *
+ *  +-------------------------------------------------+
+ *  |             CCG02 CCG03 CCG04                   |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                      CHIP 0                     |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  | CCG00 CCG01                                     |
+ *  +---+-----+-----+-----+-----+-----+-----+-----+---+
+ *      |     |
+ *      |     |
+ *  +---+-----+-----+-----+-----+-----+-----+-----+---+
+ *  | CCG01 CCG00                                     |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                      CHIP 1                     |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |             CCG02 CCG03 CCG04                   |
+ *  +-------------------------------------------------+
+ */
+
 //clang-format off
 
 #define CML_CPA_MODE true
@@ -497,12 +570,13 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[MMAP_TABLE_COUNT] = {
 
 #define CHIP0_PCI_MMIOL_ADDR 0x60000000
 #define CHIP1_PCI_MMIOL_ADDR 0x70000000
-#define PCI_MMIOL_SIZE       (0x10000000UL)
+#define PCI_MMIOL_SIZE       (UINT64_C(256) * FWK_MIB)
 
 #define CHIP0_PCI_MMIOH_ADDR 0x10100000000
 #define CHIP1_PCI_MMIOH_ADDR 0x11100000000
 #define PCI_MMIOH_SIZE       (UINT64_C(64) * FWK_GIB)
 
+#if (PLATFORM_VARIANT == RD_V3_R1)
 static const struct mod_cmn_cyprus_cml_config chip0_cml_config[PLATFORM_CHIP_COUNT - 1] = {
     {
         /* Chip 0 to Chip 1 */
@@ -536,7 +610,6 @@ static const struct mod_cmn_cyprus_cml_config chip0_cml_config[PLATFORM_CHIP_COU
         },
     },
 };
-
 
 static const struct mod_cmn_cyprus_cml_config chip1_cml_config[PLATFORM_CHIP_COUNT - 1] = {
     {
@@ -584,7 +657,79 @@ static const struct mod_cmn_cyprus_cml_config chip1_cml_config[PLATFORM_CHIP_COU
         },
     },
 };
+#elif (PLATFORM_VARIANT == RD_V3_R1_CFG1)
+static const struct mod_cmn_cyprus_cml_config chip0_cml_config[PLATFORM_CHIP_COUNT - 1] = {
+    {
+        /* Chip 0 to Chip 1 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_00, CCG_PORT_01),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00, CCG_PORT_01),
+        .remote_mmap_table = {
+            {
+                .region_mmap = REMOTE_HASHED_REGION(0x1000000000, 0x1000000000, 0x100000000000, 0x100000000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_01, CCG_PORT_00),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(CHIP1_PCI_MMIOL_ADDR, PCI_MMIOL_SIZE, NODE_ID_CCG00),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_01, CCG_PORT_00),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(CHIP1_PCI_ECAM_ADDR, PCI_ECAM_SIZE, NODE_ID_CCG00),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_01, CCG_PORT_00),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(CHIP1_PCI_MMIOH_ADDR, PCI_MMIOH_SIZE, NODE_ID_CCG00),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_01, CCG_PORT_00),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_1,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = CML_CPA_MODE,
+        .cpag_config = {
+            .cpag_id = 0,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+};
 
+static const struct mod_cmn_cyprus_cml_config chip1_cml_config[PLATFORM_CHIP_COUNT - 1] = {
+    {
+        /* Chip 1 to Chip 0 */
+        .ccg_ldid = CCG_LDID_LIST(CCG_PORT_01, CCG_PORT_00),
+        .haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_01, CCG_PORT_00),
+        .remote_mmap_table = {
+            {
+                .region_mmap = REMOTE_HASHED_REGION(0x0, 0x40000000, 0x40000000, 0x20000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00, CCG_PORT_01),
+            },
+            {
+                .region_mmap = REMOTE_HASHED_REGION(0x0, 0x1000000000, 0x8080000000, 0x100000000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00, CCG_PORT_01),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(CHIP0_PCI_MMIOL_ADDR, PCI_MMIOL_SIZE, NODE_ID_CCG01),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00, CCG_PORT_01),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(CHIP0_PCI_ECAM_ADDR, PCI_ECAM_SIZE, NODE_ID_CCG01),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00, CCG_PORT_01),
+            },
+            {
+                .region_mmap = REMOTE_NH_REGION(CHIP0_PCI_MMIOH_ADDR, PCI_MMIOH_SIZE, NODE_ID_CCG01),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00, CCG_PORT_01),
+            },
+        },
+        .remote_chip_id = PLATFORM_CHIP_0,
+        .enable_smp_mode = true,
+        .enable_direct_connect_mode = true,
+        .enable_cpa_mode = CML_CPA_MODE,
+        .cpag_config = {
+            .cpag_id = 0,
+            .ccg_count = CCG_PER_CPAG,
+        },
+    },
+};
+#endif
 
 static struct mod_cmn_cyprus_config cmn_config_table[PLATFORM_CHIP_COUNT] = {
     [PLATFORM_CHIP_0] = {
@@ -594,6 +739,7 @@ static struct mod_cmn_cyprus_config cmn_config_table[PLATFORM_CHIP_COUNT] = {
         .hnf_sam_config = {
             .snf_table = snf_table,
             .snf_count = SNF_TABLE_COUNT,
+#if (PLATFORM_VARIANT == RD_V3_R1)
             .hnf_sam_mode = MOD_CMN_CYPRUS_HNF_SAM_MODE_RANGE_BASED_HASHING,
             .hashed_mode_config = {
                 .sn_mode = MOD_CMN_CYPRUS_HNF_SAM_HASHED_MODE_3_SN,
@@ -609,6 +755,13 @@ static struct mod_cmn_cyprus_config cmn_config_table[PLATFORM_CHIP_COUNT] = {
                 .num_cluster_groups = 4,
             },
         },
+#elif (PLATFORM_VARIANT == RD_V3_R1_CFG1)
+            .hnf_sam_mode = MOD_CMN_CYPRUS_HNF_SAM_MODE_DIRECT_MAPPING,
+        },
+        .rnsam_scg_config = {
+            .scg_hashing_mode = MOD_CMN_CYPRUS_RNSAM_SCG_POWER_OF_TWO_HASHING,
+        },
+#endif
         .hns_cal_mode = true,
         .mmap_table = mmap,
         .mmap_count = MMAP_TABLE_COUNT,
@@ -626,6 +779,7 @@ static struct mod_cmn_cyprus_config cmn_config_table[PLATFORM_CHIP_COUNT] = {
         .hnf_sam_config = {
             .snf_table = snf_table,
             .snf_count = SNF_TABLE_COUNT,
+#if (PLATFORM_VARIANT == RD_V3_R1)
             .hnf_sam_mode = MOD_CMN_CYPRUS_HNF_SAM_MODE_RANGE_BASED_HASHING,
             .hashed_mode_config = {
                 .sn_mode = MOD_CMN_CYPRUS_HNF_SAM_HASHED_MODE_3_SN,
@@ -641,13 +795,20 @@ static struct mod_cmn_cyprus_config cmn_config_table[PLATFORM_CHIP_COUNT] = {
                 .num_cluster_groups = 4,
             },
         },
+#elif (PLATFORM_VARIANT == RD_V3_R1_CFG1)
+            .hnf_sam_mode = MOD_CMN_CYPRUS_HNF_SAM_MODE_DIRECT_MAPPING,
+        },
+        .rnsam_scg_config = {
+            .scg_hashing_mode = MOD_CMN_CYPRUS_RNSAM_SCG_POWER_OF_TWO_HASHING,
+        },
+#endif
+        .hns_cal_mode = true,
         .mmap_table = mmap,
         .mmap_count = MMAP_TABLE_COUNT,
         .chip_addr_space = UINT64_C(64) * FWK_GIB,
         .cml_config_table = chip1_cml_config,
         .cml_table_count =
             FWK_ARRAY_SIZE(chip1_cml_config),
-        .hns_cal_mode = true,
         .cml_poll_timeout_us = UINT32_C(100),
         .enable_lcn = true,
     },

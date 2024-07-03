@@ -12,5 +12,6 @@
 #define PLATFORM_VARIANT_H
 
 #define RD_V3_R1      0
+#define RD_V3_R1_CFG1 1
 
 #endif

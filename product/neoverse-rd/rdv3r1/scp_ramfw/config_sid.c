@@ -16,10 +16,12 @@
 #include <fwk_id.h>
 #include <fwk_module.h>
 
-#if (PLATFORM_VARIANT == 0)
-#define RD_V3_R1_PART_NUMBER 0x7C5
+#include "platform_variant.h"
+
+#if (PLATFORM_VARIANT == RD_V3_R1 || PLATFORM_VARIANT == RD_V3_R1_CFG1)
+    #define RD_V3_R1_PART_NUMBER 0x7C5
 #else
-#error "Unsupported platform variant"
+    #error "Unsupported platform variant"
 #endif
 
 /* Module 'sid' element count */

@@ -11,6 +11,7 @@
 #include "platform_core.h"
 #include "scp_cfgd_power_domain.h"
 #include "scp_clock.h"
+#include "platform_variant.h"
 
 #include <mod_clock.h>
 #include <mod_css_clock.h>
@@ -48,6 +49,10 @@ static const struct fwk_element clock_dev_table[MOD_CLOCK_ELEMENT_COUNT] = {
     CFGD_MOD_CLOCK_ELEMENT_CPU(1),
     CFGD_MOD_CLOCK_ELEMENT_CPU(2),
     CFGD_MOD_CLOCK_ELEMENT_CPU(3),
+    CFGD_MOD_CLOCK_ELEMENT_CPU(4),
+    CFGD_MOD_CLOCK_ELEMENT_CPU(5),
+    CFGD_MOD_CLOCK_ELEMENT_CPU(6),
+    CFGD_MOD_CLOCK_ELEMENT_CPU(7),
     [CFGD_MOD_CLOCK_EIDX_CMN] = {
         .name = "CMN-Cyprus",
         .data = &((struct mod_clock_dev_config) {

@@ -13,22 +13,32 @@
 
 #include <fwk_assert.h>
 
+#include "platform_variant.h"
+
 #define PLATFORM_CORE_PER_CLUSTER_MAX 1
 
 #define NUMBER_OF_ROOTPORTS 5
 
 #define CORES_PER_CLUSTER  1
-#if (PLATFORM_VARIANT == 0)
-#define NUMBER_OF_CLUSTERS 4
-#define NUMBER_OF_LCPS 2
+
+#if (PLATFORM_VARIANT == RD_V3_R1)
+    #define NUMBER_OF_CLUSTERS_PER_LCP 2
+    #define NUMBER_OF_LCPS 2
+#elif (PLATFORM_VARIANT == RD_V3_R1_CFG1)
+    #define NUMBER_OF_CLUSTERS_PER_LCP 4
+    #define NUMBER_OF_LCPS 2
 #else
-#error "Unsupported PLATFORM_VARIANT value"
+    #error "Unsupported PLATFORM_VARIANT value"
 #endif
 
-#if (PLATFORM_VARIANT == 0)
-#    define NUM_PCIE_INTEG_CTRL 1
+#define NUMBER_OF_CLUSTERS (NUMBER_OF_LCPS * NUMBER_OF_CLUSTERS_PER_LCP)
+
+#if (PLATFORM_VARIANT == RD_V3_R1)
+    #define NUM_PCIE_INTEG_CTRL 1
+#elif (PLATFORM_VARIANT == RD_V3_R1_CFG1)
+    #define NUM_PCIE_INTEG_CTRL 1
 #else
-#    error "Unsupported PLATFORM_VARIANT value"
+    #error "Unsupported PLATFORM_VARIANT value"
 #endif
 
 /* Number of chips supported on the platform. */
