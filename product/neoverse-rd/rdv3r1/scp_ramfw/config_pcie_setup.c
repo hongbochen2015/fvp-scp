@@ -8,10 +8,12 @@
  *     Configuration data for module 'pcie'.
  */
 
+#include "platform_variant.h"
 #include "cmn_node_id.h"
 #include "io_macro_layout.h"
 #include "scp_cfgd_sds.h"
 #include "scp_fw_mmap.h"
+#include "platform_variant.h"
 
 #include <mod_atu_mmio.h>
 #include <mod_cmn_cyprus.h>
@@ -34,7 +36,11 @@
 /* PCIe MMIO_L Base */
 #define MMIOL_BASE UINT64_C(0x60000000)
 /* PCIe MMIO_L size (256 MiB) */
+#if (PLATFORM_VARIANT == RD_V3_R1_CFG1)
+#define MMIOL_SIZE (UINT64_C(128) * FWK_MIB)
+#else
 #define MMIOL_SIZE (UINT64_C(256) * FWK_MIB)
+#endif
 /* PCIe MMIO_L base for a chip */
 #define CHIP_MMIOL_BASE(chip_id) (MMIOL_BASE + (chip_id * MMIOL_SIZE))
 
@@ -49,7 +55,13 @@
 #define CHIP_PCIE_BUS_SIZE 256
 
 #define NUMBER_OF_ENDPOINTS 5
+
+/* Number of Chiplets */
+#if (PLATFORM_VARIANT == RD_V3_R1_CFG1)
+#define NUMBER_OF_CHIPS 4
+#else
 #define NUMBER_OF_CHIPS 2
+#endif
 
 #define CHIP_MEMMAP(chip_id) \
     { \
@@ -132,7 +144,9 @@
 
 static const struct fwk_element pcie_setup_element_table[] = {
     IO_MACRO_PCIE_ELEMENT_CONFIG(0, false, false, false, false, true),
+#if (PLATFORM_VARIANT == RD_V3_R1)
     IO_MACRO_PCIE_ELEMENT_CONFIG(1, false, false, false, false, true),
+#endif
     { 0 }
 };
 
@@ -141,6 +155,11 @@ static const struct mod_pcie_setup_module_config module_config = {
     .resource_info = ((struct mod_pcie_setup_resource_info[NUMBER_OF_CHIPS]) {
         CHIP_MEMMAP(0),
         CHIP_MEMMAP(1),
+#if (PLATFORM_VARIANT == RD_V3_R1_CFG1)
+        CHIP_MEMMAP(2),
+        CHIP_MEMMAP(3),
+#endif
+
 /*
  * Keep the basic memory map regions identical. The module during runtime
  * will detect the chip number and update the translation fields

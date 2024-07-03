@@ -12,6 +12,7 @@
 #include "scp_clock.h"
 #include "scp_pwrctrl.h"
 #include "system_pik.h"
+#include "platform_variant.h"
 
 #include <mod_pik_clock.h>
 
@@ -116,12 +117,14 @@ static const struct fwk_element pik_clock_table[] = {
     CFGD_MOD_PIK_CLOCK_ELEMENT_CPU(5),
     CFGD_MOD_PIK_CLOCK_ELEMENT_CPU(6),
     CFGD_MOD_PIK_CLOCK_ELEMENT_CPU(7),
+#if (PLATFORM_VARIANT == RD_V3_R1)
     CFGD_MOD_PIK_CLOCK_ELEMENT_CPU(8),
     CFGD_MOD_PIK_CLOCK_ELEMENT_CPU(9),
     CFGD_MOD_PIK_CLOCK_ELEMENT_CPU(10),
     CFGD_MOD_PIK_CLOCK_ELEMENT_CPU(11),
     CFGD_MOD_PIK_CLOCK_ELEMENT_CPU(12),
     CFGD_MOD_PIK_CLOCK_ELEMENT_CPU(13),
+#endif
     [CFGD_MOD_PIK_CLOCK_EIDX_CMN] = {
         .name = "PIK CLK CMN",
         .data = &((struct mod_pik_clock_dev_config) {
