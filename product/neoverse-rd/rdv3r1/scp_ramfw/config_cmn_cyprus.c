@@ -26,7 +26,7 @@
 #include <stdint.h>
 
 #if (PLATFORM_VARIANT == RD_V3_R1)
-    #define MMAP_TABLE_COUNT 17
+    #define MMAP_TABLE_COUNT 22
     #define SNF_TABLE_COUNT  12
 #elif (PLATFORM_VARIANT == RD_V3_R1_CFG1)
     #define MMAP_TABLE_COUNT 16
@@ -358,14 +358,65 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[MMAP_TABLE_COUNT] = {
     {
         /*
          * LCP1
-         * Map: 0x1_6020_0000 - 0x1_604F_FFFF (2 MB)
+         * Map: 0x1_6020_0000 - 0x1_603F_FFFF (2 MB)
          */
         .base = UINT64_C(0x160200000),
         .size = UINT64_C(2) * FWK_MIB,
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
         .node_id = NODE_ID_HNI1,
     },
-    /* Further LCP can be mapped up to HNI6 */
+#if (PLATFORM_VARIANT == RD_V3_R1)
+    {
+        /*
+         * LCP2
+         * Map: 0x1_6040_0000 - 0x1_605F_FFFF (2 MB)
+         */
+        .base = UINT64_C(0x160400000),
+        .size = UINT64_C(2) * FWK_MIB,
+        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
+        .node_id = NODE_ID_HNI2,
+    },
+    {
+        /*
+         * LCP3
+         * Map: 0x1_6060_0000 - 0x1_607F_FFFF (2 MB)
+         */
+        .base = UINT64_C(0x160600000),
+        .size = UINT64_C(2) * FWK_MIB,
+        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
+        .node_id = NODE_ID_HNI3,
+    },
+    {
+        /*
+         * LCP4
+         * Map: 0x1_6080_0000 - 0x1_609F_FFFF (2 MB)
+         */
+        .base = UINT64_C(0x160800000),
+        .size = UINT64_C(2) * FWK_MIB,
+        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
+        .node_id = NODE_ID_HNI4,
+    },
+    {
+        /*
+         * LCP5
+         * Map: 0x1_60A0_0000 - 0x1_60BF_FFFF (2 MB)
+         */
+        .base = UINT64_C(0x160A00000),
+        .size = UINT64_C(2) * FWK_MIB,
+        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
+        .node_id = NODE_ID_HNI5,
+    },
+    {
+        /*
+         * LCP6
+         * Map: 0x1_60C0_0000 - 0x1_60DF_FFFF (2 MB)
+         */
+        .base = UINT64_C(0x160C00000),
+        .size = UINT64_C(2) * FWK_MIB,
+        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
+        .node_id = NODE_ID_HNI6,
+    },
+#endif
     {
         /*
          * Peripherals - Memory Controller

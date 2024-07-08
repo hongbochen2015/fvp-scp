@@ -53,6 +53,14 @@ static const struct fwk_element clock_dev_table[MOD_CLOCK_ELEMENT_COUNT] = {
     CFGD_MOD_CLOCK_ELEMENT_CPU(5),
     CFGD_MOD_CLOCK_ELEMENT_CPU(6),
     CFGD_MOD_CLOCK_ELEMENT_CPU(7),
+#if (PLATFORM_VARIANT == RD_V3_R1)
+    CFGD_MOD_CLOCK_ELEMENT_CPU(8),
+    CFGD_MOD_CLOCK_ELEMENT_CPU(9),
+    CFGD_MOD_CLOCK_ELEMENT_CPU(10),
+    CFGD_MOD_CLOCK_ELEMENT_CPU(11),
+    CFGD_MOD_CLOCK_ELEMENT_CPU(12),
+    CFGD_MOD_CLOCK_ELEMENT_CPU(13),
+#endif
     [CFGD_MOD_CLOCK_EIDX_CMN] = {
         .name = "CMN-Cyprus",
         .data = &((struct mod_clock_dev_config) {

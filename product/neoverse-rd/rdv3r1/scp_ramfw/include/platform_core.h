@@ -22,11 +22,11 @@
 #define CORES_PER_CLUSTER  1
 
 #if (PLATFORM_VARIANT == RD_V3_R1)
+    #define NUMBER_OF_LCPS 7
     #define NUMBER_OF_CLUSTERS_PER_LCP 2
-    #define NUMBER_OF_LCPS 2
 #elif (PLATFORM_VARIANT == RD_V3_R1_CFG1)
-    #define NUMBER_OF_CLUSTERS_PER_LCP 4
     #define NUMBER_OF_LCPS 2
+    #define NUMBER_OF_CLUSTERS_PER_LCP 4
 #else
     #error "Unsupported PLATFORM_VARIANT value"
 #endif
