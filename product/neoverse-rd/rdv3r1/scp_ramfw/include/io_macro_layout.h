@@ -45,34 +45,34 @@ enum asni_domain_id {
 };
 
 enum amni_domain_id {
-    /*! PCIE x16_0 configurtion requester Node ID. */
-    AMNI_PCIEX16_0_CFG,
     /*! PCIe x16_0 requester Node ID. */
     AMNI_PCIEX16_0,
     /*! PCIe x16_1 requester Node ID. */
     AMNI_PCIEX16_1,
-    /*! PCIE x1_0 configurtion requester Node ID. */
-    AMNI_PCIEX1_0_CFG,
     /*! PCIe x1_0 requester Node ID. */
     AMNI_PCIEX1_0,
-    /*! PCIE x4_0 configurtion requester Node ID. */
-    AMNI_PCIEX4_0_CFG,
     /*! PCIe x4_0 requester Node ID. */
     AMNI_PCIEX4_0,
-    /*! PCIE x4_1 configurtion requester Node ID. */
-    AMNI_PCIEX4_1_CFG,
     /*! PCIe x4_1 requester Node ID. */
     AMNI_PCIEX4_1,
-    /*! PCIE x2_1 configurtion requester Node ID. */
-    AMNI_PCIEX8_0_CFG,
-    /*! PCIe x8 requester Node ID. */
+    /*! PCIe x8_0 requester Node ID. */
     AMNI_PCIEX8_0,
     /*! PMNI Control requester Node ID. */
-    AMNI_PMNI_CTRL_REG_APB,
+    PMNI_CTRL_REG_APB,
+    /*! PCIE x16_0 configurtion requester Node ID. */
+    PMNI_PCIEX16_0_CFG,
+    /*! PCIE x1_0 configurtion requester Node ID. */
+    PMNI_PCIEX1_0_CFG,
+    /*! PCIE x4_0 configurtion requester Node ID. */
+    PNI_PCIEX4_0_CFG,
+    /*! PCIE x4_1 configurtion requester Node ID. */
+    PNI_PCIEX4_1_CFG,
+    /*! PCIE x8_0 configurtion requester Node ID. */
+    PMNI_PCIEX8_0_CFG,
     /*! TCU APB requester Node ID. */
-    AMNI_PMNI_TCU_APB,
+    PMNI_TCU_APB,
     /*! RAS Agent Node ID. */
-    AMNI_PMNI_RAS_AGENT_APB,
+    PMNI_RAS_AGENT_APB,
     /*! Config Space interface ID. */
     CFGNI_ID = 0xF
 };

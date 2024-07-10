@@ -52,19 +52,19 @@
                         { \
                             .base = TCU_REG_BASE(idx), \
                             .size = TCU_REG_SIZE, \
-                            .target_id = AMNI_PMNI_TCU_APB, \
+                            .target_id = PMNI_TCU_APB, \
                             .region_id = 1, \
                         }, \
                         { \
                             .base = CTRL_REG_BASE(idx), \
                             .size = CTRL_REG_SIZE, \
-                            .target_id = AMNI_PMNI_CTRL_REG_APB, \
+                            .target_id = PMNI_CTRL_REG_APB, \
                             .region_id = 2, \
                         }, \
                         { \
                             .base = RAS_AGENT_REG_BASE(idx), \
                             .size = RAS_AGENT_REG_SIZE, \
-                            .target_id = AMNI_PMNI_RAS_AGENT_APB, \
+                            .target_id = PMNI_RAS_AGENT_APB, \
                             .region_id = 3, \
                         }, \
                     }) \
@@ -89,19 +89,19 @@
                         { \
                             .base = TCU_REG_BASE(idx), \
                             .size = TCU_REG_SIZE, \
-                            .target_id = AMNI_PMNI_TCU_APB, \
+                            .target_id = PMNI_TCU_APB, \
                             .region_id = 1, \
                         }, \
                         { \
                             .base = CTRL_REG_BASE(idx), \
                             .size = CTRL_REG_SIZE, \
-                            .target_id = AMNI_PMNI_CTRL_REG_APB, \
+                            .target_id = PMNI_CTRL_REG_APB, \
                             .region_id = 2, \
                         }, \
                         { \
                             .base = RAS_AGENT_REG_BASE(idx), \
                             .size = RAS_AGENT_REG_SIZE, \
-                            .target_id = AMNI_PMNI_RAS_AGENT_APB, \
+                            .target_id = PMNI_RAS_AGENT_APB, \
                             .region_id = 3, \
                         }, \
                     }) \
