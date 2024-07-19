@@ -40,7 +40,6 @@ target_sources(
             "${CMAKE_CURRENT_SOURCE_DIR}/config_armv7m_mpu.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_system_pik.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_atu.c"
-            "${CMAKE_CURRENT_SOURCE_DIR}/config_address_remapper.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_power_domain.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_ppu_v1.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_mhu3.c"
@@ -59,8 +58,8 @@ target_sources(
             "${CMAKE_CURRENT_SOURCE_DIR}/config_pl011.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_scp_platform.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_sid.c"
-            "${CMAKE_CURRENT_SOURCE_DIR}/config_noc_s3.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_io_block.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_noc_s3.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_pcie_setup.c"
 	    "${CMAKE_CURRENT_SOURCE_DIR}/config_smcf.c"
 	    "${CMAKE_CURRENT_SOURCE_DIR}/config_amu_smcf_drv.c"
@@ -74,8 +73,8 @@ target_sources(
 target_link_libraries(rdv3r1-bl2 PUBLIC cmsis::core-m)
 
 #
-# We explicitly add the CMSIS include directories to our interfaceinclude
-# directories. Each module target adds these include directories totheir own,
+# We explicitly add the CMSIS include directories to our interface include
+# directories. Each module target adds these include directories to their own,
 # allowing them to include any firmware includes we expose.
 #
 

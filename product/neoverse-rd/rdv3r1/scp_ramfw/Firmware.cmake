@@ -30,6 +30,8 @@ set(SCP_ENABLE_OUTBAND_MSG_SUPPORT TRUE)
 
 set(SCP_ENABLE_ATU_MANAGE TRUE)
 
+set(SCP_ENABLE_ATU_DYNAMIC_ADDRESS_TRANSLATION TRUE)
+
 set(SCP_ENABLE_SCMI_NOTIFICATIONS TRUE)
 
 set(SCP_ENABLE_DEBUGGER TRUE)
@@ -38,7 +40,6 @@ list(PREPEND SCP_MODULE_PATHS
      "${CMAKE_CURRENT_LIST_DIR}/../module/io_block"
      "${CMAKE_CURRENT_LIST_DIR}/../module/scp_platform"
      "${CMAKE_CURRENT_LIST_DIR}/../module/system_pik"
-     "${CMAKE_SOURCE_DIR}/product/neoverse-rd/module/address_remapper"
      "${CMAKE_SOURCE_DIR}/module/pcie_discovery"
      "${CMAKE_SOURCE_DIR}/product/neoverse-rd/module/pcie_setup"
      "${CMAKE_CURRENT_LIST_DIR}/../module/platform_smcf"
@@ -46,6 +47,7 @@ list(PREPEND SCP_MODULE_PATHS
      "${CMAKE_CURRENT_LIST_DIR}/../module/scp_einj_util"
      "${CMAKE_CURRENT_LIST_DIR}/../module/ras-handler")
 
+# !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Attention!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 # The order of the modules in the following list is the order in which the
 # modules are initialized, bound, started during the pre-runtime phase.
 # Any change in the order will cause firmware initialization errors.
@@ -55,7 +57,6 @@ list(APPEND SCP_MODULES "pl011")
 list(APPEND SCP_MODULES "system-pik")
 list(APPEND SCP_MODULES "atu")
 list(APPEND SCP_MODULES "noc-s3")
-list(APPEND SCP_MODULES "address-remapper")
 list(APPEND SCP_MODULES "ppu-v1")
 list(APPEND SCP_MODULES "system-power")
 list(APPEND SCP_MODULES "power-domain")

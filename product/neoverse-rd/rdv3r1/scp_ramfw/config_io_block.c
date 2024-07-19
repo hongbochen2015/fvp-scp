@@ -113,7 +113,7 @@
 static struct mod_io_block_config io_block_module_config = {
     .nci_id = FWK_ID_MODULE(FWK_MODULE_IDX_NOC_S3),
     .nci_api_id =
-        FWK_ID_API(FWK_MODULE_IDX_NOC_S3, MOD_NOC_S3_API_MAP_UNMAP_PSAM),
+        FWK_ID_API(FWK_MODULE_IDX_NOC_S3, MOD_NOC_S3_API_SETUP_PSAM),
     .atu_id = FWK_ID_ELEMENT(FWK_MODULE_IDX_ATU, 0),
     .atu_api_id = FWK_ID_API(FWK_MODULE_IDX_ATU, MOD_ATU_API_IDX_ATU),
     .plat_notification = {

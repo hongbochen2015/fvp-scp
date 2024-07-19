@@ -3,18 +3,15 @@
  * Copyright (c) 2024 Limited and Contributors. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
- *
- * Description:
- *     Configuration data for module 'pcie'.
  */
 
+#include "platform_variant.h"
 #include "cmn_node_id.h"
 #include "io_macro_layout.h"
 #include "scp_cfgd_sds.h"
 #include "scp_fw_mmap.h"
-#include "platform_variant.h"
 
-#include <mod_address_remapper.h>
+#include <mod_atu.h>
 #include <mod_cmn_cyprus.h>
 #include <mod_io_block.h>
 #include <mod_pcie_setup.h>
@@ -39,6 +36,8 @@ struct sid_reg {
 
 extern struct sid_reg *sid_reg;
 #define SID_SYS_NODE_NUMBER_MASK UINT32_C(0xFF)
+
+extern uint8_t chip_id;
 
 /* PCIe ECAM and MMIO addresses */
 #define ECAM_SIZE                   (UINT64_C(256) * FWK_MIB)
@@ -87,9 +86,8 @@ extern struct sid_reg *sid_reg;
                                  MOD_CMN_CYPRUS_API_IDX_MAP_IO_REGION), \
         .io_block_api_id = FWK_ID_API(FWK_MODULE_IDX_IO_BLOCK, \
                                       MOD_IO_BLOCK_API_IDX_MAP_REGION), \
-        .address_remapper_id = FWK_ID_MODULE(FWK_MODULE_IDX_ADDRESS_REMAPPER), \
-        .address_remapper_api_id = FWK_ID_API(FWK_MODULE_IDX_ADDRESS_REMAPPER, \
-                                          MOD_ADDRESS_REMAPPER_API_IDX_MEM_RW),\
+        .address_remapper_id = FWK_ID_ELEMENT(FWK_MODULE_IDX_ATU, 0), \
+        .address_remapper_api_id = FWK_ID_API(FWK_MODULE_IDX_ATU, MOD_ATU_API_IDX_DYNAMIC_ADDRESS_TRANSLATION),\
         .plat_notification = { \
             .notification_id = FWK_ID_NOTIFICATION_INIT( \
                     FWK_MODULE_IDX_SCP_PLATFORM, \
