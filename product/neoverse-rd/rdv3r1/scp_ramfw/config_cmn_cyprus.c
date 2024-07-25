@@ -472,9 +472,9 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[MMAP_TABLE_COUNT] = {
     {
         /*
          * Non Secure NOR Flash 0/1
-         * Map: 0x06_0000_0000 - 0x06_07FF_FFFF (128 MB)
+         * Map: 0x06_5000_0000 - 0x06_57FF_FFFF (128 MB)
          */
-        .base = UINT64_C(0x0600000000),
+        .base = UINT64_C(0x0650000000),
         .size = UINT64_C(128) * FWK_MIB,
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
         .node_id = NODE_ID_HND,
@@ -482,103 +482,14 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[MMAP_TABLE_COUNT] = {
     {
         /*
          * Ethernet Controller PL91x
-         * Map: 0x06_0C00_0000 - 0x06_0FFF_FFFF (64 MB)
+         * Map: 0x06_5C00_0000 - 0x06_5FFF_FFFF (64 MB)
          */
-        .base = UINT64_C(0x060C000000),
+        .base = UINT64_C(0x065C000000),
         .size = UINT64_C(64) * FWK_MIB,
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
         .node_id = NODE_ID_HND,
     },
 };
-
-//clang-format off
-/* RD_V3_R1 */
-/* Multichip related configuration data */
-/*
- * Cross chip CCG connections between the chips:
- *
- *  +-------------------------------------------------+
- *  |       CCG20 CCG21 CCG22 CCG23 CCG24 CCG25       |
- *  |                                                 |
- *  |CCG08                                       CCG14|
- *  |                                                 |
- *  |CCG09                                       CCG15|
- *  |                                                 |
- *  |CCG10                                       CCG16|
- *  |                      CHIP 0                     |
- *  |CCG11                                       CCG17|
- *  |                                                 |
- *  |CCG12                                       CCG18|
- *  |                                                 |
- *  |CCG13                                       CCG19|
- *  |                                                 |
- *  | CCG00 CCG01 CCG02 CCG03 CCG04 CCG05 CCG06 CCG07 |
- *  +---+-----+-----+-----+-----+-----+-----+-----+---+
- *      |     |     |     |     |     |     |     |
- *      |     |     |     |     |     |     |     |
- *  +---+-----+-----+-----+-----+-----+-----+-----+---+
- *  | CCG07 CCG06 CCG05 CCG04 CCG03 CCG02 CCG01 CCG00 |
- *  |                                                 |
- *  |CCG08                                       CCG14|
- *  |                                                 |
- *  |CCG09                                       CCG15|
- *  |                                                 |
- *  |CCG10                                       CCG16|
- *  |                      CHIP 1                     |
- *  |CCG11                                       CCG17|
- *  |                                                 |
- *  |CCG12                                       CCG18|
- *  |                                                 |
- *  |CCG13                                       CCG19|
- *  |                                                 |
- *  |       CCG20 CCG21 CCG22 CCG23 CCG24 CCG25       |
- *  +-------------------------------------------------+
- */
-
-/* RD_V3_R1_Cfg1 */
-/* Multichip related configuration data */
-/*
- * Cross chip CCG connections between the chips:
- *
- *  +-------------------------------------------------+
- *  |             CCG02 CCG03 CCG04                   |
- *  |                                                 |
- *  |                                                 |
- *  |                                                 |
- *  |                                                 |
- *  |                                                 |
- *  |                                                 |
- *  |                      CHIP 0                     |
- *  |                                                 |
- *  |                                                 |
- *  |                                                 |
- *  |                                                 |
- *  |                                                 |
- *  |                                                 |
- *  | CCG00 CCG01                                     |
- *  +---+-----+-----+-----+-----+-----+-----+-----+---+
- *      |     |
- *      |     |
- *  +---+-----+-----+-----+-----+-----+-----+-----+---+
- *  | CCG01 CCG00                                     |
- *  |                                                 |
- *  |                                                 |
- *  |                                                 |
- *  |                                                 |
- *  |                                                 |
- *  |                                                 |
- *  |                      CHIP 1                     |
- *  |                                                 |
- *  |                                                 |
- *  |                                                 |
- *  |                                                 |
- *  |                                                 |
- *  |                                                 |
- *  |             CCG02 CCG03 CCG04                   |
- *  +-------------------------------------------------+
- */
-
-//clang-format off
 
 #define CML_CPA_MODE true
 #define CCG_PER_CPAG 2
@@ -627,7 +538,56 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[MMAP_TABLE_COUNT] = {
 #define CHIP1_PCI_MMIOH_ADDR 0x11100000000
 #define PCI_MMIOH_SIZE       (UINT64_C(64) * FWK_GIB)
 
+#define DRAM2_BASE  0x20000000000
+
 #if (PLATFORM_VARIANT == RD_V3_R1)
+
+//clang-format off
+/* RD_V3_R1 */
+/* Multichip related configuration data */
+/*
+ * Cross chip CCG connections between the chips:
+ *
+ *  +-------------------------------------------------+
+ *  |       CCG20 CCG21 CCG22 CCG23 CCG24 CCG25       |
+ *  |                                                 |
+ *  |CCG08                                       CCG14|
+ *  |                                                 |
+ *  |CCG09                                       CCG15|
+ *  |                                                 |
+ *  |CCG10                                       CCG16|
+ *  |                      CHIP 0                     |
+ *  |CCG11                                       CCG17|
+ *  |                                                 |
+ *  |CCG12                                       CCG18|
+ *  |                                                 |
+ *  |CCG13                                       CCG19|
+ *  |                                                 |
+ *  | CCG00 CCG01 CCG02 CCG03 CCG04 CCG05 CCG06 CCG07 |
+ *  +---+-----+-----+-----+-----+-----+-----+-----+---+
+ *      |     |     |     |     |     |     |     |
+ *      |     |     |     |     |     |     |     |
+ *  +---+-----+-----+-----+-----+-----+-----+-----+---+
+ *  | CCG07 CCG06 CCG05 CCG04 CCG03 CCG02 CCG01 CCG00 |
+ *  |                                                 |
+ *  |CCG08                                       CCG14|
+ *  |                                                 |
+ *  |CCG09                                       CCG15|
+ *  |                                                 |
+ *  |CCG10                                       CCG16|
+ *  |                      CHIP 1                     |
+ *  |CCG11                                       CCG17|
+ *  |                                                 |
+ *  |CCG12                                       CCG18|
+ *  |                                                 |
+ *  |CCG13                                       CCG19|
+ *  |                                                 |
+ *  |       CCG20 CCG21 CCG22 CCG23 CCG24 CCG25       |
+ *  +-------------------------------------------------+
+ */
+
+//clang-format off
+
 static const struct mod_cmn_cyprus_cml_config chip0_cml_config[PLATFORM_CHIP_COUNT - 1] = {
     {
         /* Chip 0 to Chip 1 */
@@ -673,18 +633,9 @@ static const struct mod_cmn_cyprus_cml_config chip1_cml_config[PLATFORM_CHIP_COU
                 .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00, CCG_PORT_01),
             },
             {
-                // .region_mmap = REMOTE_HASHED_REGION(0x80000000, 0x100000000, 0x180000000, 0x800000000, MESH_START, MESH_END),
-                .region_mmap = REMOTE_HASHED_REGION(0x0, 0x1000000000, 0x8080000000, 0x100000000000, MESH_START, MESH_END),
+                .region_mmap = REMOTE_HASHED_REGION(0x0, 0x1000000000, DRAM2_BASE, 0x100000000000, MESH_START, MESH_END),
                 .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00, CCG_PORT_01),
             },
-            // {
-            //     .region_mmap = REMOTE_HASHED_REGION(0x980000000, 0x400000000, 0xd80000000, 0x200000000, MESH_START, MESH_END),
-            //     .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00, CCG_PORT_01),
-            // },
-            // {
-            //     .region_mmap = REMOTE_HASHED_REGION(0xf80000000, 0x80000000, 0x8080000000, 0x100000000000, MESH_START, MESH_END),
-            //     .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00, CCG_PORT_01),
-            // },
             {
                 .region_mmap = REMOTE_NH_REGION(CHIP0_PCI_MMIOL_ADDR, PCI_MMIOL_SIZE, NODE_ID_CCG07),
                 .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00, CCG_PORT_01),
@@ -708,7 +659,54 @@ static const struct mod_cmn_cyprus_cml_config chip1_cml_config[PLATFORM_CHIP_COU
         },
     },
 };
+
 #elif (PLATFORM_VARIANT == RD_V3_R1_CFG1)
+
+/* RD_V3_R1_Cfg1 */
+/* Multichip related configuration data */
+/*
+ * Cross chip CCG connections between the chips:
+ *
+ *  +-------------------------------------------------+
+ *  |             CCG02 CCG03 CCG04                   |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                      CHIP 0                     |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  | CCG00 CCG01                                     |
+ *  +---+-----+-----+-----+-----+-----+-----+-----+---+
+ *      |     |
+ *      |     |
+ *  +---+-----+-----+-----+-----+-----+-----+-----+---+
+ *  | CCG01 CCG00                                     |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                      CHIP 1                     |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |                                                 |
+ *  |             CCG02 CCG03 CCG04                   |
+ *  +-------------------------------------------------+
+ */
+
+//clang-format off
+
 static const struct mod_cmn_cyprus_cml_config chip0_cml_config[PLATFORM_CHIP_COUNT - 1] = {
     {
         /* Chip 0 to Chip 1 */
@@ -754,7 +752,7 @@ static const struct mod_cmn_cyprus_cml_config chip1_cml_config[PLATFORM_CHIP_COU
                 .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00, CCG_PORT_01),
             },
             {
-                .region_mmap = REMOTE_HASHED_REGION(0x0, 0x1000000000, 0x8080000000, 0x100000000000, MESH_START, MESH_END),
+                .region_mmap = REMOTE_HASHED_REGION(0x0, 0x1000000000, DRAM2_BASE, 0x100000000000, MESH_START, MESH_END),
                 .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00, CCG_PORT_01),
             },
             {
