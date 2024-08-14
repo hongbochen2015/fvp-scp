@@ -43,6 +43,9 @@
   product_group: neoverse-rd
 
 - product: rdv3r1
+  variants:
+    - name: 0
+    - name: 1
   product_group: neoverse-rd
 
 - product: sgi575
