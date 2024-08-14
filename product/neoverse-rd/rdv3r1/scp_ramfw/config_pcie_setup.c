@@ -43,32 +43,37 @@ extern struct sid_reg *sid_reg;
 /* PCIe ECAM and MMIO addresses */
 #define ECAM_SIZE                   (UINT64_C(256) * FWK_MIB)
 #define CHIP_ECAM_OFFSET(idx)       (idx * ECAM_SIZE)
-#define CHIP_ECAM_BASE_ADDRESS(idx) (0x10000000000ULL + CHIP_ECAM_OFFSET(idx))
+#define CHIP_ECAM_BASE_ADDR(idx)    (0x10000000000ULL + CHIP_ECAM_OFFSET(idx))
 
-#define MMIOH_SIZE                   (UINT64_C(64) * FWK_GIB)
-#define CHIP_MMIOH_OFFSET(idx)       (idx * MMIOH_SIZE)
-#define CHIP_MMIOH_BASE_ADDRESS(idx) (0x10100000000ULL + CHIP_MMIOH_OFFSET(idx))
+#define MMIOH_SIZE                  (UINT64_C(64) * FWK_GIB)
+#define CHIP_MMIOH_OFFSET(idx)      (idx * MMIOH_SIZE)
+#define CHIP_MMIOH_BASE_ADDR(idx)   (0x10100000000ULL + CHIP_MMIOH_OFFSET(idx))
 #define CHIP_PCIE_BUS_SIZE           256
 
-#define CHIP_PCIE_MMIOL_SIZE  (0x10000000UL)
-#define CHIP0_PCIE_MMIOL_BASE (0x60000000UL)
-#define CHIP1_PCIE_MMIOL_BASE (CHIP0_PCIE_MMIOL_BASE + CHIP_PCIE_MMIOL_SIZE)
-#define NUMBER_OF_ENDPOINTS   5
-#define NUMBER_OF_CHIPS       2
+#if (PLATFORM_VARIANT == RD_V3_R1_CFG1)
+#define MMIOL_SIZE                  (UINT64_C(128) * FWK_MIB)
+#else
+#define MMIOL_SIZE                  (UINT64_C(256) * FWK_MIB)
+#endif
+#define CHIP_MMIOL_OFFSET(idx)      (idx * MMIOL_SIZE)
+#define CHIP_MMIOL_BASE_ADDR(idx)   (0x60000000UL + CHIP_MMIOL_OFFSET(idx))
+
+#define NUMBER_OF_ENDPOINTS         5
+#define NUMBER_OF_CHIPS             4
 
 #define CHIP_MEMMAP(idx) \
     { \
         .mmap = { \
             .ecam = { \
-                .start = CHIP_ECAM_BASE_ADDRESS(idx), \
+                .start = CHIP_ECAM_BASE_ADDR(idx), \
                 .size = ECAM_SIZE, \
             }, \
             .mmiol = { \
-                .start = CHIP##idx##_PCIE_MMIOL_BASE, \
-                .size = CHIP_PCIE_MMIOL_SIZE, \
+                .start = CHIP_MMIOL_BASE_ADDR(idx), \
+                .size = MMIOL_SIZE, \
             }, \
             .mmioh = { \
-                .start = CHIP_MMIOH_BASE_ADDRESS(idx), \
+                .start = CHIP_MMIOH_BASE_ADDR(idx), \
                 .size = MMIOH_SIZE \
             }, \
             .bus = { \
@@ -149,6 +154,11 @@ static const struct mod_pcie_setup_module_config module_config = {
     .resource_info = ((struct mod_pcie_setup_resource_info[NUMBER_OF_CHIPS]) {
         CHIP_MEMMAP(0),
         CHIP_MEMMAP(1),
+#if (PLATFORM_VARIANT == RD_V3_R1_CFG1)
+        CHIP_MEMMAP(2),
+        CHIP_MEMMAP(3),
+#endif
+
 /*
  * Keep the basic memory map regions identical. The module during runtime
  * will detect the chip number and update the translation fields
