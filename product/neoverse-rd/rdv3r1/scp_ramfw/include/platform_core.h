@@ -45,6 +45,10 @@
 enum platform_chip_id {
     PLATFORM_CHIP_0,
     PLATFORM_CHIP_1,
+#if (PLATFORM_VARIANT == RD_V3_R1_CFG1)
+    PLATFORM_CHIP_2,
+    PLATFORM_CHIP_3,
+#endif
     PLATFORM_CHIP_COUNT
 };
 
