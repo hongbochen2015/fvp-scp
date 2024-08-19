@@ -79,7 +79,7 @@
 #define MGI_ATYP6_OFFSET       0x0260
 #define MGI_AVAL_LOW6_OFFSET   0x0268
 #define MGI_AVAL_HIGH6_OFFSET  0x026C
-#define MGI_DATA_OFFSET        0X0700
+#define MGI_DATA_OFFSET        0x0700
 #define MGI_DVLD_OFFSET        0xF00
 #define MGI_TAG0_OFFSET        0xF10
 #define MGI_TAG1_OFFSET        0xF14
