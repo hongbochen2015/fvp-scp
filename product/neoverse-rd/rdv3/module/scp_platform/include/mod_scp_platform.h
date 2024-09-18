@@ -17,6 +17,8 @@
 
 #include <stdint.h>
 
+#define WARM_RESET_MAX_RETRIES 10
+
 /*!
  * \addtogroup GroupPLATFORMModule PLATFORM Product Modules
  * @{
@@ -36,6 +38,9 @@ struct scp_platform_ctx {
 
     /* System Information HAL API pointer */
     struct mod_system_info_get_info_api *system_info_api;
+
+    /* Count of number of warm reset completion check iterations */
+    unsigned int warm_reset_check_cnt;
 };
 
 /*!
@@ -54,6 +59,24 @@ enum mod_scp_platform_api_idx {
     /*! Number of exposed interfaces */
     MOD_SCP_PLATFORM_API_COUNT
 };
+
+/*!
+ * \brief Events used by scp platform module.
+ */
+enum mod_scp_platform_event_idx {
+    /*! Event requesting check for power domain OFF */
+    MOD_SCP_PLATFORM_CHECK_PD_OFF,
+
+    /*! Number of defined events */
+    MOD_SCP_PLATFORM_EVENT_COUNT
+};
+
+/*!
+ * \brief Event to check all CPUs are powered off.
+ */
+static const fwk_id_t mod_scp_platform_event_check_ppu_off = FWK_ID_EVENT(
+    FWK_MODULE_IDX_SCP_PLATFORM,
+    MOD_SCP_PLATFORM_CHECK_PD_OFF);
 
 /*!
  * \brief Notification indices.

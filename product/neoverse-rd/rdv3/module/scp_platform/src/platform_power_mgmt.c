@@ -8,6 +8,7 @@
  *     SCP Platform Support - Power Management
  */
 
+#include "platform_core.h"
 #include "scp_cfgd_scmi.h"
 
 #include <internal/scp_platform.h>
@@ -17,11 +18,15 @@
 #include <mod_scmi_std.h>
 #include <mod_system_power.h>
 
+#include <fwk_core.h>
 #include <fwk_log.h>
 #include <fwk_module.h>
 #include <fwk_status.h>
 
 #include <fmw_cmsis.h>
+
+/* Module context data */
+extern struct scp_platform_ctx scp_platform_ctx;
 
 /*! SCMI protocol API */
 static const struct mod_scmi_from_protocol_req_api *scmi_protocol_req_api;
@@ -179,4 +184,124 @@ int init_ap_core(uint8_t core_idx)
         MOD_PD_LEVEL_2, 0, MOD_PD_STATE_ON, MOD_PD_STATE_ON, MOD_PD_STATE_ON);
 
     return pd_restricted_api->set_state(pd_id, resp_requested, pd_state);
+}
+
+/* Poweroff all AP cores */
+void power_off_all_cores(void)
+{
+    unsigned int pd_idx;
+    unsigned int core_count;
+    int status;
+
+    core_count = platform_get_core_count();
+
+    for (pd_idx = 0; pd_idx < core_count; pd_idx++) {
+        FWK_LOG_INFO(MOD_NAME "Powering down %s",
+            fwk_module_get_element_name(
+                FWK_ID_ELEMENT(FWK_MODULE_IDX_POWER_DOMAIN, pd_idx)));
+
+        status = pd_restricted_api->set_state(
+            FWK_ID_ELEMENT(FWK_MODULE_IDX_POWER_DOMAIN, pd_idx),
+            false,
+            MOD_PD_COMPOSITE_STATE(MOD_PD_LEVEL_0, 0, 0, 0, MOD_PD_STATE_OFF));
+
+        if (status != FWK_SUCCESS) {
+            FWK_LOG_ERR(MOD_NAME "Power down of %s failed",
+                fwk_module_get_element_name(
+                    FWK_ID_ELEMENT(FWK_MODULE_IDX_POWER_DOMAIN, pd_idx)));
+        }
+        fwk_assert(status == FWK_SUCCESS);
+    }
+}
+
+/* Check weather all AP cores are powered OFF */
+static int check_power_off_all_cores(void)
+{
+    unsigned int core_count;
+    unsigned int power_state;
+    unsigned int pd_idx;
+    int status = 0;
+
+    core_count = platform_get_core_count();
+
+    /* Check if all the CPU power domain are powered down */
+    for (pd_idx = 0; pd_idx < core_count; pd_idx++) {
+        status = pd_restricted_api->get_state(
+            FWK_ID_ELEMENT(FWK_MODULE_IDX_POWER_DOMAIN, pd_idx), &power_state);
+        if (status != FWK_SUCCESS) {
+            FWK_LOG_ERR(MOD_NAME "failed to get state of %s",
+                fwk_module_get_element_name(
+                    FWK_ID_ELEMENT(FWK_MODULE_IDX_POWER_DOMAIN, pd_idx)));
+            return status;
+        }
+
+        /* Exit if any core is not powered down */
+        if ((power_state &
+             (MOD_PD_CS_STATE_MASK << MOD_PD_CS_LEVEL_0_STATE_SHIFT)) !=
+            MOD_PD_STATE_OFF) {
+            FWK_LOG_INFO(MOD_NAME "%s not yet powered down",
+                fwk_module_get_element_name(
+                    FWK_ID_ELEMENT(FWK_MODULE_IDX_POWER_DOMAIN, pd_idx)));
+            return FWK_PENDING;
+        }
+    }
+    return status;
+}
+
+/*
+ * Power ON the primary core only after all AP cores have powered OFF to
+ * complete the warm reboot.
+ */
+int check_and_reboot_ap_cores()
+{
+    int status;
+
+    /* Event for checking power domain status */
+    struct fwk_event_light check_pd_off_event = {
+        .id = mod_scp_platform_event_check_ppu_off,
+        .target_id = FWK_ID_MODULE_INIT(FWK_MODULE_IDX_SCP_PLATFORM),
+    };
+
+    status = check_power_off_all_cores();
+
+    if (status != FWK_SUCCESS) {
+        /*
+         * Increment the retry count. The count is initialized in the warm
+         * reset notification handler
+         */
+        scp_platform_ctx.warm_reset_check_cnt++;
+        if (scp_platform_ctx.warm_reset_check_cnt >=
+            WARM_RESET_MAX_RETRIES) {
+            FWK_LOG_ERR(MOD_NAME "Fail: warm reboot reached maximum retries");
+            fwk_assert(
+                scp_platform_ctx.warm_reset_check_cnt <
+                WARM_RESET_MAX_RETRIES);
+        }
+
+        /*
+         * Continue monitoring core PPUs until all the core power domains
+         * are powered down.
+         */
+        status = fwk_put_event(&check_pd_off_event);
+        if (status != FWK_SUCCESS) {
+            FWK_LOG_ERR(MOD_NAME "Failed to send event, returned %d", status);
+        }
+        fwk_assert(status == FWK_SUCCESS);
+    } else {
+        /*
+         * All the CPU power domain are powered off. Start the process to
+         * power on the first application core to complete the warm reboot
+         * sequence.
+         */
+        status = init_ap_core(0);
+        fwk_assert(status == FWK_SUCCESS);
+    }
+
+    return status;
+}
+
+/* Issue system wide cold reboot. */
+int reboot_system(void)
+{
+    return pd_restricted_api->system_shutdown(MOD_PD_SYSTEM_COLD_RESET);
 }
