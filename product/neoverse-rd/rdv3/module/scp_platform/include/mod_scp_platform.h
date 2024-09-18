@@ -28,6 +28,17 @@
  */
 
 /*!
+ * \brief Module context.
+ */
+struct scp_platform_ctx {
+    /* Module config data */
+    const struct mod_scp_platform_config *config;
+
+    /* System Information HAL API pointer */
+    struct mod_system_info_get_info_api *system_info_api;
+};
+
+/*!
  * \brief Indices of the interfaces exposed by the module.
  */
 enum mod_scp_platform_api_idx {
