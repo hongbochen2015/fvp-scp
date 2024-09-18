@@ -114,4 +114,34 @@ int platform_power_mgmt_bind(void);
  */
 int init_ap_core(uint8_t core_idx);
 
+/*!
+ * \brief Power off all the AP cores.
+ *
+ * \param None.
+ *
+ * \retval None.
+ */
+void power_off_all_cores(void);
+
+/*!
+ * \brief check weather all AP cores are powered down. Reboot the primary CPU
+ * if all cores are powered down.
+ *
+ * \param None.
+ *
+ * \retval ::FWK_SUCCESS Operation succeeded.
+ * \retval One of the standard error codes for implementation-defined errors.
+ */
+int check_and_reboot_ap_cores(void);
+
+/*!
+ * \brief Issue a system wide cold reboot.
+ *
+ * \param None.
+ *
+ * \retval ::FWK_SUCCESS Operation succeeded.
+ * \retval One of the standard error codes for implementation-defined errors.
+ */
+int reboot_system(void);
+
 #endif /* SCP_PLATFORM_H */

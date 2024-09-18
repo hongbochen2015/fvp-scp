@@ -13,10 +13,12 @@
 
 #include <internal/scp_platform.h>
 
+#include <mod_power_domain.h>
 #include <mod_scp_platform.h>
 #include <mod_system_info.h>
 
 #include <fwk_assert.h>
+#include <fwk_core.h>
 #include <fwk_id.h>
 #include <fwk_log.h>
 #include <fwk_module.h>
@@ -129,6 +131,71 @@ static int scp_platform_process_bind_request(
     return status;
 }
 
+static int scp_platform_process_event(
+    const struct fwk_event *event,
+    struct fwk_event *resp)
+{
+    int status;
+
+    switch (fwk_id_get_event_idx(event->id)) {
+    case MOD_SCP_PLATFORM_CHECK_PD_OFF:
+        status = check_and_reboot_ap_cores();
+        fwk_assert(status == FWK_SUCCESS);
+
+        break; /* MOD_SCP_PLATFORM_CHECK_PD_OFF */
+    default:
+        FWK_LOG_WARN(MOD_NAME "unrecognized event received, event ignored\n");
+        status = FWK_E_PARAM;
+    }
+
+    return status;
+}
+
+int scp_platform_process_notification(
+    const struct fwk_event *event,
+    struct fwk_event *resp_event)
+{
+    int status;
+
+    /* Event for checking power domain status */
+    struct fwk_event_light check_pd_off_event = {
+        .id = mod_scp_platform_event_check_ppu_off,
+        .target_id = FWK_ID_MODULE_INIT(FWK_MODULE_IDX_SCP_PLATFORM),
+    };
+
+    fwk_assert(fwk_id_is_type(event->target_id, FWK_ID_TYPE_MODULE));
+
+    if (fwk_id_is_equal(event->id, mod_pd_notification_id_pre_warm_reset)) {
+        /*
+         * Notification handler for warm reset.
+         *
+         * On receiving warm reset request, the power domain (PD) module will
+         * issue the warm reset notification. The notification is handled by
+         * the scp platform module. The notification handler requests PD to
+         * power off all the CPU cores through the HAL API exposed by PD. After
+         * requesting for power off for all the cores, the platform system
+         * module will send an event to itself to check whether all core power
+         * domains are powered off. After all the core power domains are powered
+         * off, the event handler will then power up the boot CPU.
+         */
+        power_off_all_cores();
+
+        scp_platform_ctx.warm_reset_check_cnt = 0;
+        status = fwk_put_event(&check_pd_off_event);
+        if (status != FWK_SUCCESS) {
+            FWK_LOG_ERR(MOD_NAME "PD power off check event failed with %d",
+                status);
+            FWK_LOG_ERR(MOD_NAME "Issuing cold reboot to recover.");
+            status = reboot_system();
+            fwk_assert(status == FWK_SUCCESS);
+        }
+    } else {
+        status = FWK_E_PARAM;
+    }
+
+    return status;
+}
+
 static int scp_platform_start(fwk_id_t id)
 {
     int status;
@@ -188,6 +255,15 @@ static int scp_platform_start(fwk_id_t id)
         fwk_trap();
     }
 
+    /* Subscribe to warm reset notifications */
+    status = fwk_notification_subscribe(
+        mod_pd_notification_id_pre_warm_reset,
+        FWK_ID_MODULE(FWK_MODULE_IDX_POWER_DOMAIN),
+        id);
+    if (status != FWK_SUCCESS) {
+        FWK_LOG_WARN(MOD_NAME "failed to subscribe to warm reset notification");
+    }
+
     return FWK_SUCCESS;
 }
 
@@ -195,8 +271,11 @@ const struct fwk_module module_scp_platform = {
     .type = FWK_MODULE_TYPE_DRIVER,
     .api_count = MOD_SCP_PLATFORM_API_COUNT,
     .notification_count = MOD_SCP_PLATFORM_NOTIFICATION_COUNT,
+    .event_count = (unsigned int)MOD_SCP_PLATFORM_EVENT_COUNT,
     .init = scp_platform_mod_init,
     .bind = scp_platform_bind,
     .process_bind_request = scp_platform_process_bind_request,
+    .process_event = scp_platform_process_event,
+    .process_notification = scp_platform_process_notification,
     .start = scp_platform_start,
 };
