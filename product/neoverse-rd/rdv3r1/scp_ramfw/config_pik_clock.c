@@ -56,7 +56,7 @@ static const struct mod_pik_clock_rate
     rate_table_cpu_clk[CPU_CLK_RATE_COUNT] = {
         {
             .rate = 0,
-            .source = MOD_PIK_CLOCK_CLUSCLK_SOURCE_PLL0,
+            .source = MOD_PIK_CLOCK_CLUSCLK_SOURCE_SYSREFCLK,
             .divider_reg = MOD_PIK_CLOCK_MSCLOCK_DIVIDER_DIV_EXT,
             .divider = 1,
         },
