@@ -24,8 +24,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#    define MMAP_TABLE_COUNT 13
-#    define SNF_TABLE_COUNT  12
+#define MMAP_TABLE_COUNT 17
+#define SNF_TABLE_COUNT  12
 
 struct isolated_hns_node_info isolated_hns_nodes[]= {
     {
@@ -295,16 +295,49 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[MMAP_TABLE_COUNT] = {
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
         .node_id = NODE_ID_HND,
     },
+    /* Per core LCP only */
+    // {
+    //     /*
+    //      * Cluster Utility Memory region
+    //      * Map: 0x1_4000_0000 - 0x1_7FFF_FFFF (1 GB)
+    //      */
+    //     .base = UINT64_C(0x140000000),
+    //     .size = UINT64_C(1) * FWK_GIB,
+    //     .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
+    //     .node_id = NODE_ID_HND,
+    // },
+    /* Shared LCP only */
     {
         /*
          * Cluster Utility Memory region
-         * Map: 0x1_4000_0000 - 0x1_7FFF_FFFF (1 GB)
+         * Map: 0x1_4000_0000 - 0x1_5FFF_FFFF (512 MB)
          */
         .base = UINT64_C(0x140000000),
-        .size = UINT64_C(1) * FWK_GIB,
+        .size = UINT64_C(512) * FWK_MIB,
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
         .node_id = NODE_ID_HND,
     },
+    {
+        /*
+         * LCP0
+         * Map: 0x1_6000_0000 - 0x1_601F_FFFF (2 MB)
+         */
+        .base = UINT64_C(0x160000000),
+        .size = UINT64_C(2) * FWK_MIB,
+        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
+        .node_id = NODE_ID_HNI0,
+    },
+    {
+        /*
+         * LCP1
+         * Map: 0x1_6020_0000 - 0x1_604F_FFFF (2 MB)
+         */
+        .base = UINT64_C(0x160200000),
+        .size = UINT64_C(2) * FWK_MIB,
+        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
+        .node_id = NODE_ID_HNI1,
+    },
+    /* Further LCP can be mapped up to HNI6 */
     {
         /*
          * Peripherals - Memory Controller
@@ -325,6 +358,28 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[MMAP_TABLE_COUNT] = {
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
         .node_id = IOVB_NODE_ID0,
     },
+#if (PLATFORM_VARIANT == 0)
+    {
+        /*
+         * Peripherals, NCI GPV Memory Map 1
+         * Map: 0x01_C800_0000 - 0x01_CFFF_FFFF (128 MB)
+         */
+        .base = UINT64_C(0x01C8000000),
+        .size = UINT64_C(128) * FWK_MIB,
+        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
+        .node_id = IOVB_NODE_ID1,
+    },
+    {
+        /*
+         * Peripherals, NCI GPV Memory Map 2
+         * Map: 0x01_D000_0000 - 0x01_D7FF_FFFF (128 MB)
+         */
+        .base = UINT64_C(0x01D0000000),
+        .size = UINT64_C(128) * FWK_MIB,
+        .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
+        .node_id = IOVB_NODE_ID2,
+    },
+#endif
     {
         /*
          * GPC_SMMU region
@@ -411,8 +466,7 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[MMAP_TABLE_COUNT] = {
             ((CCG_PER_CHIP * chip_id) + ccg_port)
 
 #define CCG_HAID_LIST(chip_id, ccg_port_x, ccg_port_y) \
-            ((unsigned int[CCG_PER_CPAG]) { GET_UNIQUE_RAID(chip_id, ccg_port_x), \
-                                            GET_UNIQUE_RAID(chip_id, ccg_port_y)})
+            ((unsigned int[CCG_PER_CPAG]) { GET_UNIQUE_RAID(chip_id, ccg_port_x), GET_UNIQUE_RAID(chip_id, ccg_port_y)})
 
 #define REMOTE_HASHED_REGION(region1_start, region1_size, region2_start, region2_size, start_pos, end_pos) \
 { \
@@ -437,6 +491,18 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[MMAP_TABLE_COUNT] = {
 
 #define MESH_END {MESH_SIZE_X - 1, MESH_SIZE_Y - 1, 1}
 
+#define CHIP0_PCI_ECAM_ADDR 0x10000000000
+#define CHIP1_PCI_ECAM_ADDR 0x10010000000
+#define PCI_ECAM_SIZE       (UINT64_C(256) * FWK_MIB)
+
+#define CHIP0_PCI_MMIOL_ADDR 0x60000000
+#define CHIP1_PCI_MMIOL_ADDR 0x70000000
+#define PCI_MMIOL_SIZE       (0x10000000UL)
+
+#define CHIP0_PCI_MMIOH_ADDR 0x10100000000
+#define CHIP1_PCI_MMIOH_ADDR 0x11100000000
+#define PCI_MMIOH_SIZE       (UINT64_C(64) * FWK_GIB)
+
 static const struct mod_cmn_cyprus_cml_config chip0_cml_config[PLATFORM_CHIP_COUNT - 1] = {
     {
         /* Chip 0 to Chip 1 */
@@ -448,15 +514,15 @@ static const struct mod_cmn_cyprus_cml_config chip0_cml_config[PLATFORM_CHIP_COU
                 .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_07, CCG_PORT_06),
             },
             {
-                .region_mmap = REMOTE_NH_REGION(0x68000000, 0x8000000, NODE_ID_CCG00),
+                .region_mmap = REMOTE_NH_REGION(CHIP1_PCI_MMIOL_ADDR, PCI_MMIOL_SIZE, NODE_ID_CCG00),
                 .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_07, CCG_PORT_06),
             },
             {
-                .region_mmap = REMOTE_NH_REGION(0x4010000000, 0x10000000, NODE_ID_CCG00),
+                .region_mmap = REMOTE_NH_REGION(CHIP1_PCI_ECAM_ADDR, PCI_ECAM_SIZE, NODE_ID_CCG00),
                 .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_07, CCG_PORT_06),
             },
             {
-                .region_mmap = REMOTE_NH_REGION(0x5040000000, 0x1000000000, NODE_ID_CCG00),
+                .region_mmap = REMOTE_NH_REGION(CHIP1_PCI_MMIOH_ADDR, PCI_MMIOH_SIZE, NODE_ID_CCG00),
                 .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_1, CCG_PORT_07, CCG_PORT_06),
             },
         },
@@ -471,6 +537,7 @@ static const struct mod_cmn_cyprus_cml_config chip0_cml_config[PLATFORM_CHIP_COU
     },
 };
 
+
 static const struct mod_cmn_cyprus_cml_config chip1_cml_config[PLATFORM_CHIP_COUNT - 1] = {
     {
         /* Chip 1 to Chip 0 */
@@ -481,10 +548,11 @@ static const struct mod_cmn_cyprus_cml_config chip1_cml_config[PLATFORM_CHIP_COU
                 .region_mmap = REMOTE_HASHED_REGION(0x0, 0x40000000, 0x40000000, 0x20000000, MESH_START, MESH_END),
                 .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00, CCG_PORT_01),
             },
-            // {
-            //     .region_mmap = REMOTE_HASHED_REGION(0x80000000, 0x100000000, 0x180000000, 0x800000000, MESH_START, MESH_END),
-            //     .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00, CCG_PORT_01),
-            // },
+            {
+                // .region_mmap = REMOTE_HASHED_REGION(0x80000000, 0x100000000, 0x180000000, 0x800000000, MESH_START, MESH_END),
+                .region_mmap = REMOTE_HASHED_REGION(0x0, 0x1000000000, 0x8080000000, 0x100000000000, MESH_START, MESH_END),
+                .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00, CCG_PORT_01),
+            },
             // {
             //     .region_mmap = REMOTE_HASHED_REGION(0x980000000, 0x400000000, 0xd80000000, 0x200000000, MESH_START, MESH_END),
             //     .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00, CCG_PORT_01),
@@ -494,15 +562,15 @@ static const struct mod_cmn_cyprus_cml_config chip1_cml_config[PLATFORM_CHIP_COU
             //     .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00, CCG_PORT_01),
             // },
             {
-                .region_mmap = REMOTE_NH_REGION(0x60000000, 0x8000000, NODE_ID_CCG07),
+                .region_mmap = REMOTE_NH_REGION(CHIP0_PCI_MMIOL_ADDR, PCI_MMIOL_SIZE, NODE_ID_CCG07),
                 .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00, CCG_PORT_01),
             },
             {
-                .region_mmap = REMOTE_NH_REGION(0x4000000000, 0x10000000, NODE_ID_CCG07),
+                .region_mmap = REMOTE_NH_REGION(CHIP0_PCI_ECAM_ADDR, PCI_ECAM_SIZE, NODE_ID_CCG07),
                 .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00, CCG_PORT_01),
             },
             {
-                .region_mmap = REMOTE_NH_REGION(0x4040000000, 0x1000000000, NODE_ID_CCG07),
+                .region_mmap = REMOTE_NH_REGION(CHIP0_PCI_MMIOH_ADDR, PCI_MMIOH_SIZE, NODE_ID_CCG07),
                 .target_haid = CCG_HAID_LIST(PLATFORM_CHIP_0, CCG_PORT_00, CCG_PORT_01),
             },
         },
@@ -588,6 +656,7 @@ static struct mod_cmn_cyprus_config cmn_config_table[PLATFORM_CHIP_COUNT] = {
 struct mod_cmn_cyprus_config_table cmn_config = {
     .chip_config_data = cmn_config_table,
     .chip_count = PLATFORM_CHIP_COUNT,
+    .timer_id = FWK_ID_ELEMENT_INIT(FWK_MODULE_IDX_TIMER, 0),
 };
 
 const struct fwk_module_config config_cmn_cyprus = {
