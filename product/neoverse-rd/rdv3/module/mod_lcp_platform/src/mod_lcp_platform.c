@@ -1,6 +1,6 @@
 /*
  * Arm SCP/MCP Software
- * Copyright (c) 2022-2023, Arm Limited and Contributors. All rights reserved.
+ * Copyright (c) 2022-2024, Arm Limited and Contributors. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  */
@@ -34,6 +34,15 @@ void mod_lcp_config_timer()
     LCP_TIMER_REG_S->RELOAD = LCP_TIMER_RELOAD;
 }
 
+void clear_reset_syndrome()
+{
+    FWK_RW uint32_t *reset_syndrome_reg =
+        (FWK_RW uint32_t *)LCP_SYS_CTRL_RESET_SYNDROME_REG;
+
+    /* Clear Power-On-Reset event */
+    *reset_syndrome_reg &= ~(1U << LCP_SYS_CTRL_RESET_SYNDROME_POR_BIT_POS);
+}
+
 static int mod_lcp_platform_init(
     fwk_id_t module_id,
     unsigned int element_count,
@@ -49,6 +58,8 @@ static int mod_lcp_platform_init(
 
 static int mod_lcp_platform_start(fwk_id_t id)
 {
+    clear_reset_syndrome();
+
     fwk_interrupt_set_isr(TIMER_IRQ, timer_isr);
 
     fwk_interrupt_enable(TIMER_IRQ);
