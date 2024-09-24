@@ -85,4 +85,12 @@
 
 #define LCP_DVFS_FRAME_BASE 0xB0081000
 
+/* LCP System Control Registers */
+#define LCP_SYS_CTRL_BASE                         0x58021000
+
+#define LCP_SYS_CTRL_RESET_SYNDROME_OFFSET        0x100
+#define LCP_SYS_CTRL_RESET_SYNDROME_REG           \
+    (LCP_SYS_CTRL_BASE + LCP_SYS_CTRL_RESET_SYNDROME_OFFSET)
+#define LCP_SYS_CTRL_RESET_SYNDROME_POR_BIT_POS   0U
+
 #endif /* LCP_CSS_MMAP_H */
