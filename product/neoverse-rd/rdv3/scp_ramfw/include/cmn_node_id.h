@@ -83,6 +83,7 @@
 #    define NODE_ID_HNI_GIC 0xEC
 
 #    define NODE_ID_HND 0x12C
+#    define NODE_ID_HNI_GIC  0xEC
 
 #    define NODE_ID_HNT0 0x4
 #    define NODE_ID_HNT1 0x104
