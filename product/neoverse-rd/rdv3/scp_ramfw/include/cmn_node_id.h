@@ -24,6 +24,8 @@
 #define MEM_CNTRL6_ID 232
 #define MEM_CNTRL7_ID 296
 
+#define NODE_ID_HNI_GIC 236
+
 #define NODE_ID_HND 300
 
 #define NODE_ID_HNT0 4
@@ -54,6 +56,8 @@
 #define MEM_CNTRL0_ID 32
 #define MEM_CNTRL1_ID 64
 
+#define NODE_ID_HNI_GIC 236
+
 #define NODE_ID_HND  68
 
 #define NODE_ID_HNT0 0
@@ -76,6 +80,8 @@
 #define MEM_CNTRL5_ID 0xA8
 #define MEM_CNTRL6_ID 0xE8
 #define MEM_CNTRL7_ID 0x128
+
+#define NODE_ID_HNI_GIC  0xEC
 
 #define NODE_ID_HND  0x12C
 
