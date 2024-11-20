@@ -438,6 +438,24 @@ int rnsam_configure_hash_region_cpag_id(
     uint8_t cpag_id);
 
 /*
+ * Configure Compact HN table for the given hashed region.
+ *
+ * \param rnsam Pointer to the RNSAM node.
+ *      \pre The RNSAM node pointer must be valid.
+ * \param region_idx Hashed region index.
+ *      \pre Hashed region index must be valid.
+ * \param cpag_id CPA group ID.
+ *
+ * \retval ::FWK_SUCCESS The operation succeeded.
+ * \return One of the standard error codes for implementation-defined
+ *      errors.
+ */
+int rnsam_configure_hash_region_compact_hn_table(
+    struct cmn_cyprus_rnsam_reg *rnsam,
+    uint8_t region_idx,
+    uint8_t cpag_id);
+
+/*
  * Set the target HN-S nodes in the given hashed region as LCN bound.
  *
  * \param rnsam Pointer to the RNSAM node.

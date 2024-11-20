@@ -485,6 +485,21 @@ void hns_set_lcn_htg_sec_region_valid(
     uint8_t region_idx);
 
 /*
+ * Configure compact HN table for the remote hashed region.
+ *
+ * \param hns Pointer to the HN-S node.
+ *      \pre The HN-S node pointer must be valid.
+ * \param region_idx HTG region index.
+ * \param cpag_id CPA group ID.
+ *
+ * \retval ::FWK_SUCCESS Operation succeeded.
+ */
+int hns_configure_lcn_hash_region_compact_hn_table(
+    struct cmn_cyprus_hns_reg *hns,
+    uint8_t region_idx,
+    uint8_t cpag_id);
+
+/*
  * Setup the LCN SAM programming context.
  *
  * \param rnsam Pointer to the RNSAM node.

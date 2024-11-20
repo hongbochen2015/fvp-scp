@@ -99,6 +99,12 @@ static int program_lcn_htg_region(
         if (region_mmap->sec_region_size != 0) {
             hns_set_lcn_htg_sec_region_valid(hns, region_idx);
         }
+
+        /* Set compact HN table configuration if required */
+        if (shared_ctx->compact_hn_table_en == true) {
+            hns_configure_lcn_hash_region_compact_hn_table(
+                hns, region_idx, cpag_id);
+        }
     }
 
     return FWK_SUCCESS;
