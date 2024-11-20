@@ -133,6 +133,9 @@ struct cmn_cyprus_ctx {
     /*! Multichip mode */
     bool multichip_mode;
 
+    /*! Compact HN table enable */
+    bool compact_hn_table_en;
+
     /*! Chip identifier */
     uint8_t chip_id;
 

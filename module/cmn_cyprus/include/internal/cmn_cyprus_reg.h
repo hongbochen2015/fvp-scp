@@ -27,6 +27,8 @@ struct cmn_cyprus_cfgm_reg {
     FWK_R   uint64_t  CHILD_INFO;
             uint8_t   RESERVED1[0x100 - 0x88];
     FWK_R   uint64_t  CHILD_POINTER[256];
+    FWK_R   uint64_t  INFO_GLOBAL;
+    FWK_R   uint64_t  INFO_GLOBAL_1;
 };
 
 /*!
@@ -96,6 +98,9 @@ struct cmn_cyprus_hns_reg {
     FWK_RW  uint64_t  LCN_HASHED_TARGET_GRP_HNF_CPA_EN_REG[2];
             uint8_t   RESERVED10[0x7580 - 0x7570];
     FWK_RW  uint64_t  LCN_HASHED_TARGET_GRP_CPAG_PERHNF_REG[16];
+            uint8_t   RESERVED11[0x7700 - 0x7600];
+    FWK_RW  uint64_t  LCN_HASHED_TARGET_GRP_COMPACT_CPAG_CTRL[32];
+    FWK_RW  uint64_t  LCN_HASHED_TARGET_GRP_COMPACT_HASH_CTRL[32];
 };
 
 /* Non-hashed memory region register count in first group */
@@ -134,7 +139,20 @@ struct cmn_cyprus_hns_reg {
 #define RNSAM_HTG_CAL_MODE_REG_GRP1_COUNT 4
 /* Hashed memory region CAL mode register count in second group */
 #define RNSAM_HTG_CAL_MODE_REG_GRP2_COUNT 4
+/* HTG compact CPAG control reg count */
+#define RNSAM_HTG_COMPACT_CPAG_CTRL_COUNT 32
+/* HTG compact hash control reg count */
+#define RNSAM_HTG_COMPACT_HASH_CTRL_COUNT 32
 
+/* Compact HN Table bit positions and values */
+#define COMPACT_CPAG_CTRL_CPA_EN_POS       0
+#define COMPACT_CPAG_CTRL_CPAG_ID_POS      1
+#define COMPACT_CPAG_CTRL_CPAG_LINKEND_POS 2
+#define COMPACT_HASH_CTRL_CPAG_INDEX0_POS  46
+#define COMPACT_HASH_CTRL_CPAG_INDEX1_POS  50
+#define COMPACT_HASH_CTRL_CPAG_INDEX2_POS  54
+#define COMPACT_CPAG_CTRL_CPAG_EN          1
+#define COMPACT_HASH_CTRL_HARDCODE_0       7
 
 /*!
  * Request Node System Address Map (RNSAM) registers.
@@ -195,6 +213,9 @@ struct cmn_cyprus_rnsam_reg {
     FWK_RW  uint64_t  HASHED_TARGET_GRP_CAL_MODE[RNSAM_HTG_CAL_MODE_REG_GRP2_COUNT];
     FWK_RW  uint64_t
         HASHED_TARGET_GRP_HNF_LCN_BOUND_CFG_REG[RNSAM_SCG_LCN_BOUND_REG_COUNT];
+            uint8_t   RESERVED18[0x3A00 - 0x37E0];
+    FWK_RW  uint64_t  HASHED_TARGET_GRP_COMPACT_CPAG_CTRL[RNSAM_HTG_COMPACT_CPAG_CTRL_COUNT];
+    FWK_RW  uint64_t  HASHED_TARGET_GRP_COMPACT_HASH_CTRL[RNSAM_HTG_COMPACT_HASH_CTRL_COUNT];
 };
 
 /*

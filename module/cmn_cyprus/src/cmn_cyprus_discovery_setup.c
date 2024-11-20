@@ -51,6 +51,9 @@
 /* Child Info */
 #define CHILD_INFO_COUNT UINT64_C(0x000000000000FFFF)
 
+/* Compact HN table enable */
+#define COMPACT_HN_TABLES_EN UINT64_C(1 << 23)
+
 /* For MXP with 3 or 4 ports */
 #define MULTI_PORTS_NODE_ID_PORT_POS  1
 #define MULTI_PORTS_NODE_ID_PORT_MASK (0x3)
@@ -207,6 +210,12 @@ static const char *get_cmn_cyprus_revision_name(
 unsigned int cmn_cyprus_get_child_count(FWK_R uint64_t child_info)
 {
     return (child_info & CHILD_INFO_COUNT);
+}
+
+/* Check if compact HN table is enabled */
+static inline bool is_compact_hn_table_en(FWK_R uint64_t info_global_1)
+{
+    return (info_global_1 & COMPACT_HN_TABLES_EN);
 }
 
 /* Get port number to which the given node is connected */
@@ -591,6 +600,10 @@ static int discover_mesh_topology(void)
         get_cmn_cyprus_revision_name(shared_ctx->cfgm));
     FWK_LOG_DEBUG(
         MOD_NAME "Rootnode Base address: %p", (void *)shared_ctx->cfgm);
+
+    /* Get compact HN table enable value */
+    shared_ctx->compact_hn_table_en =
+        is_compact_hn_table_en(shared_ctx->cfgm->INFO_GLOBAL_1);
 
     /* Get number of cross points in the mesh */
     mxp_count = cmn_cyprus_get_child_count(shared_ctx->cfgm->CHILD_INFO);

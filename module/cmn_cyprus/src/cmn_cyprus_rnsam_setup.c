@@ -340,11 +340,15 @@ static int program_scg_region(
         rnsam_set_htg_target_hn_count(rnsam, scg_idx, hns_count_in_scg);
     }
 
-    /* Set the target Home Nodes for the SCG */
-    status = configure_scg_target_nodes(scg_region, scg_idx);
-    if (status != FWK_SUCCESS) {
-        FWK_LOG_ERR(MOD_NAME "Error! Failed to configure SCG target HNs");
-        return status;
+    /* Always set the target Home Nodes for the local SCG and
+     * set for remote HTGs only if compact HN table is disabled */
+    if (shared_ctx->compact_hn_table_en != true ||
+        scg_region->type == MOD_CMN_CYPRUS_MEM_REGION_TYPE_SYSCACHE) {
+        status = configure_scg_target_nodes(scg_region, scg_idx);
+        if (status != FWK_SUCCESS) {
+            FWK_LOG_ERR(MOD_NAME "Error! Failed to configure SCG target HNs");
+            return status;
+        }
     }
 
     return FWK_SUCCESS;
@@ -678,6 +682,12 @@ static int configure_remote_hash_region_cpa(
                 "Error! Failed to set LCN bound HN-S nodes for hashed region");
             return status;
         }
+    }
+
+    /* Configure compact HN table for the remote hashed region, if required */
+    if (shared_ctx->compact_hn_table_en == true) {
+        status = rnsam_configure_hash_region_compact_hn_table(
+            rnsam, region_idx, cpag_id);
     }
 
     return status;

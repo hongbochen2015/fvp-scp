@@ -1074,6 +1074,36 @@ int rnsam_configure_hash_region_cpag_id(
     return FWK_SUCCESS;
 }
 
+int rnsam_configure_hash_region_compact_hn_table(
+    struct cmn_cyprus_rnsam_reg *rnsam,
+    uint8_t region_idx,
+    uint8_t cpag_id)
+{
+    /* Below programming is based on an assumption that only per-chip NUMA
+     * configurations are supported. In such cases, every hashed region is
+     * dedicated to a single chip and it only requires a single CPAG(CPAG0) to
+     * access that region. Enable cpa and configure cpag ID. CPAG Linkend
+     * usually remains 0. So, no programming required */
+    rnsam->HASHED_TARGET_GRP_COMPACT_CPAG_CTRL[region_idx] =
+        (COMPACT_CPAG_CTRL_CPAG_EN << COMPACT_CPAG_CTRL_CPA_EN_POS |
+         cpag_id << COMPACT_CPAG_CTRL_CPAG_ID_POS);
+
+    /* For per-chip NUMA config, there will be only one CPAG per HTG. Hence it
+     * doesn't need any hash bits to get CPAG information. Instead, always point
+     * to the first and only element of CPAG table(CPAG0). In other words,
+     * hardcode all cpag hash indices to 0.
+     * Also, for per-chip NUMA config, base index is 0 */
+    rnsam->HASHED_TARGET_GRP_COMPACT_HASH_CTRL[region_idx] =
+        ((uint64_t)COMPACT_HASH_CTRL_HARDCODE_0
+             << COMPACT_HASH_CTRL_CPAG_INDEX0_POS |
+         (uint64_t)COMPACT_HASH_CTRL_HARDCODE_0
+             << COMPACT_HASH_CTRL_CPAG_INDEX1_POS |
+         (uint64_t)COMPACT_HASH_CTRL_HARDCODE_0
+             << COMPACT_HASH_CTRL_CPAG_INDEX2_POS);
+
+    return FWK_SUCCESS;
+}
+
 /*
  * Mark the HN-S nodes in the given hashed region as LCN bound. This configures
  * the cache lines routed to the HN-S nodes as LCN bound.
