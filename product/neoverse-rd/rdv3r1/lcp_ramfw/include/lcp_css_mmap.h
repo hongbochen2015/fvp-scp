@@ -16,10 +16,10 @@
 // clang-format off
 
 #define LCP_ITCM_S_BASE (0x10000000)
-#define LCP_ITCM_SIZE   (64 * 1024)
+#define LCP_ITCM_SIZE   (128 * 1024)
 
 #define LCP_DTCM_S_BASE (0x30000000)
-#define LCP_DTCM_SIZE   (32 * 1024)
+#define LCP_DTCM_SIZE   (64 * 1024)
 
 #define LCP_CORE_ITCM_REGION_START LCP_ITCM_S_BASE
 #define LCP_CORE_ITCM_REGION_END   (LCP_ITCM_S_BASE + LCP_ITCM_SIZE - 1)
