@@ -28,6 +28,10 @@
  *   |                                        |
  *   +----------------------------------------+
  *   |                                        |
+ *   | ATU MMIO (1M)                          |
+ *   |                                        |
+ *   +----------------------------------------+ SCP_ATW0_ATU_MMIO_BASE
+ *   |                                        |
  *   | Peripheral SRAM (1MB)                  |
  *   |                                        |
  *   +----------------------------------------+ SCP_ATW0_AP_PERIPHERAL_SRAM_BASE
@@ -99,5 +103,10 @@
 #define SCP_ATW0_AP_PERIPHERAL_SRAM_BASE \
     (SCP_ATW0_CU_LCP_PERIPH_REGION_BASE + SCP_ATW0_CU_LCP_PERIPH_REGION_SIZE)
 #define SCP_ATW0_AP_PERIPHERAL_SRAM_SIZE (1 * FWK_MIB)
+
+/* Logical address to access ATU MMIO via ATU */
+#define SCP_ATW0_ATU_MMIO_BASE \
+    (SCP_ATW0_AP_PERIPHERAL_SRAM_BASE + SCP_ATW0_AP_PERIPHERAL_SRAM_SIZE)
+#define SCP_ATW0_ATU_MMIO_SIZE (1 * FWK_MIB)
 
 #endif /* SCP_ATW0_MMAP_H */
