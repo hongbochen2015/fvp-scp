@@ -37,9 +37,23 @@
 #define SCP_SYSTEM_PIK_BASE (0x50040000)
 #define SCP_PPU_SYS0_BASE (0x50041000)
 
+#define SID_SYS_NODE_NUMBER_MASK UINT32_C(0xFF)
+#define CHIP_ADDRESS_SPACE (64ULL * FWK_GIB)
+
 /* SCP addresses mapped via ATU into address translation windows */
 #define SCP_ADDRESS_TRANSLATION_WINDOW0_BASE (0x60000000)
 #define SCP_ADDRESS_TRANSLATION_WINDOW1_BASE (0xA0000000)
+
+/* Base address of the IO block register bank. */
+#define SCP_IO_BLOCK_BASE (0x1C0000000UL)
+/* Size of the register bank of IO block. */
+#define SCP_IO_BLOCK_REG_SIZE  (0x8000000UL)
+/* Base address of the NoC S3 GPV Space. */
+#define SCP_IO_BLOCK_NOC_S3_GPV_BASE (SCP_IO_BLOCK_BASE + 0x4000000UL)
+/* Base address of the IO Integration Control Registers. */
+#define SCP_IO_BLOCK_CTRL_REG_BASE (SCP_IO_BLOCK_BASE + 0x5B00000)
+/* Base address of the RAS Agent Registers. */
+#define SCP_IO_BLOCK_RAS_AGENT_REG_BASE (SCP_IO_BLOCK_BASE + 0x5B10000)
 
 // clang-format on
 

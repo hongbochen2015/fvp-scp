@@ -28,6 +28,10 @@
  *   |                                        |
  *   +----------------------------------------+
  *   |                                        |
+ *   | IO NoC S3 (16M)                        |
+ *   |                                        |
+ *   +----------------------------------------+ SCP_ATW0_AP_IO_NOC_S3_BASE
+ *   |                                        |
  *   | ATU MMIO (1M)                          |
  *   |                                        |
  *   +----------------------------------------+ SCP_ATW0_ATU_MMIO_BASE
@@ -108,5 +112,10 @@
 #define SCP_ATW0_ATU_MMIO_BASE \
     (SCP_ATW0_AP_PERIPHERAL_SRAM_BASE + SCP_ATW0_AP_PERIPHERAL_SRAM_SIZE)
 #define SCP_ATW0_ATU_MMIO_SIZE (1 * FWK_MIB)
+
+/* Logical address to access IO Block NoC-S3 via ATU */
+#define SCP_ATW0_AP_IO_BLOCK_NOC_S3_BASE \
+    SCP_ATW0_ATU_MMIO_BASE + SCP_ATW0_ATU_MMIO_SIZE
+#define SCP_ATW0_AP_IO_BLOCK_NOC_S3_SIZE (16 * FWK_MIB)
 
 #endif /* SCP_ATW0_MMAP_H */
