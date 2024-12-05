@@ -44,6 +44,12 @@
 
 #define NODE_ID_SBSX 952
 
+/* D2D */
+#define NODE_ID_CCG00 4
+#define NODE_ID_CCG01 12
+#define NODE_ID_CCG06 52
+#define NODE_ID_CCG07 132
+
 #define MESH_SIZE_X 9
 #define MESH_SIZE_Y 8
 
