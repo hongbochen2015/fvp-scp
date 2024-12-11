@@ -30,6 +30,24 @@
 #define LCP_CORE_PERIPHERAL_REGION_START (0x30010000)
 #define LCP_CORE_PERIPHERAL_REGION_END   (0x6FFFFFFF)
 
+/*
+ * SRAM region breakout
+ *  ______________________________ (0xB007_FFFF)
+ * |______________________________|
+ * |                              |(0x7400_FFFF)
+ * |  AP_LCP Shared SRAM (64 KB)  |
+ * |______________________________|(0x7400_0000)
+ * |______________________________|(0x7040_7FFF)
+ * |                              |
+ * |    LCP SMCF SRAM (32 KB)     |
+ * |______________________________|(0x7040_0000)
+ * |______________________________|(0x700F_FFFF)
+ * |                              |
+ * |     SCP SMCF SRAM (1 MB)     |
+ * |______________________________|(0x7000_0000)
+ *
+ */
+
 #define LCP_SRAM_REGION_START (0x70000000)
 #define LCP_SRAM_REGION_END   (0xB007FFFF)
 
