@@ -475,7 +475,7 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[] = {
 #define CHIP_PCIE_MMIOH_BASE(chip_id) (PCI_MMIOH_BASE + (PCI_MMIOH_SIZE * (chip_id)))
 
 /* Second DRAM block base */
-#define DRAM2_BASE UINT64_C(0x20000000000)
+#define DRAM2_BASE UINT64_C(0x20080000000)
 /* Second DRAM block size (1 TiB) */
 #define DRAM2_SIZE (UINT64_C(1) << 40)
 /* Second DRAM block base for a chip */
