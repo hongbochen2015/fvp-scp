@@ -225,7 +225,7 @@ static const struct mod_cmn_cyprus_mem_region_map mmap[] = {
         .size = UINT64_C(128) * FWK_MIB,
         .type = MOD_CMN_CYPRUS_MEM_REGION_TYPE_IO,
 #if (PLATFORM_VARIANT == RD_V3_R1_CFG1)
-        .node_id = NODE_ID_HND,
+        .node_id = NODE_ID_HNI0,
 #else
         .node_id = NODE_ID_HNT1,
 #endif
