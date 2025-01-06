@@ -7,3 +7,6 @@
 [submodule "module/mctp/libmctp"]
 	path = module/mctp/libmctp
 	url = https://github.com/openbmc/libmctp.git
+[submodule "module/pldm/libpldm"]
+	path = module/pldm/libpldm
+	url = https://github.com/openbmc/libpldm.git
