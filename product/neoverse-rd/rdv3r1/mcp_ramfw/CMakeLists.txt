@@ -16,7 +16,8 @@ add_executable(rdv3r1-mcp-bl2)
 
 if (SCP_PLATFORM_VARIANT STREQUAL "0")
       target_compile_definitions(rdv3r1-mcp-bl2
-                                 PUBLIC -DPLATFORM_VARIANT=0)
+                                 PUBLIC -DPLATFORM_VARIANT=0
+				 PRIVATE BUILD_HAS_DEBUGGER)
 elseif (SCP_PLATFORM_VARIANT STREQUAL "1")
       target_compile_definitions(rdv3r1-mcp-bl2
                                  PUBLIC -DPLATFORM_VARIANT=1)
@@ -34,6 +35,8 @@ target_include_directories(
            "${CMAKE_CURRENT_SOURCE_DIR}/../../common/include"
            "${CMAKE_CURRENT_SOURCE_DIR}/../include")
 
+set(SCP_LOG_LEVEL "DEBUG" PARENT_SOPE)
+
 # cmake-lint: disable=E1122
 
 target_sources(
@@ -42,7 +45,18 @@ target_sources(
             "${CMAKE_CURRENT_SOURCE_DIR}/config_clock.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_pl011.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_timer.c"
-            "${CMAKE_CURRENT_SOURCE_DIR}/config_gtimer.c")
+	    "${CMAKE_CURRENT_SOURCE_DIR}/config_gtimer.c"
+	    "${CMAKE_CURRENT_SOURCE_DIR}/config_debugger_cli.c"
+	    "${CMAKE_CURRENT_SOURCE_DIR}/config_mctp.c"
+	    "${CMAKE_CURRENT_SOURCE_DIR}/config_mctp_serial.c"
+	    "${CMAKE_CURRENT_SOURCE_DIR}/config_mctp_fw.c"
+	    "${CMAKE_CURRENT_SOURCE_DIR}/config_pldm_fw.c"
+	    "${CMAKE_CURRENT_SOURCE_DIR}/config_pldm.c")
+
+#
+# Use for libpldm
+#
+set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -D_GNU_SOURCE -mcpu=cortex-m7")
 
 #
 # Some of our firmware includes require CMSIS.

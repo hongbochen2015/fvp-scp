@@ -29,6 +29,16 @@ struct fwk_module_config config_pl011 = {
                     .clock_id = FWK_ID_NONE_INIT,
                 },
         },
-        [1] = { 0 },
+        [1] = {
+	    .name = "mcp-uart1",
+	    .data =
+	        &(struct mod_pl011_element_cfg){
+		    .reg_base = AP_UART0_BASE,
+		    .baud_rate_bps = 115200,
+		    .clock_rate_hz = 24 * FWK_MHZ,
+		    .clock_id = FWK_ID_NONE_INIT,
+		},
+	},
+	[2] = { 0 },
     }),
 };

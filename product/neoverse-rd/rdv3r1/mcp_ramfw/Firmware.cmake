@@ -26,8 +26,15 @@ set(SCP_ENABLE_IPO_INIT FALSE)
 
 set(SCP_ARCHITECTURE "arm-m")
 
+set(SCP_ENABLE_DEBUGGER TRUE)
+
 list(PREPEND SCP_MODULE_PATHS
     "${CMAKE_CURRENT_LIST_DIR}/../module/mcp_platform")
+
+#
+# Use for libpldm
+#
+set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -D_GNU_SOURCE -mcpu=cortex-m7")
 
 # The order of the modules in the following list is the order in which the
 # modules are initialized, bound, started during the pre-runtime phase.
@@ -39,3 +46,11 @@ list(APPEND SCP_MODULES "clock")
 list(APPEND SCP_MODULES "timer")
 list(APPEND SCP_MODULES "gtimer")
 list(APPEND SCP_MODULES "mcp-platform")
+list(APPEND SCP_MODULES "debugger-cli")
+list(APPEND SCP_MODULES "pldm")
+list(APPEND SCP_MODULES "mctp")
+list(APPEND SCP_MODULES "mctp_serial")
+
+# mctp_fw should initialize before pldm_fw starts of handshake sequences
+list(APPEND SCP_MODULES "mctp_fw")
+list(APPEND SCP_MODULES "pldm_fw")
