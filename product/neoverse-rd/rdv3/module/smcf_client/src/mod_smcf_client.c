@@ -42,7 +42,7 @@ static struct smcf_control_api *control_api;
 static struct smcf_monitor_group_interrupt_api *interrupt_api;
 static struct amu_api *amu_data_api;
 static struct mod_transport_firmware_api *transport_api;
-static uint32_t amu_sensor_count = 0;
+static size_t amu_sensor_count = 0;
 
 fwk_id_t alarm_id = FWK_ID_SUB_ELEMENT_INIT(
     FWK_MODULE_IDX_TIMER,
@@ -56,8 +56,8 @@ static int smcf_client_init(
 {
     core_count = platform_get_core_count();
     /* one sensor and one amu per core */
-    amu_sensor_count =
-        fwk_module_get_element_count(FWK_ID_MODULE(FWK_MODULE_IDX_SMCF));
+    fwk_module_get_element_count(FWK_ID_MODULE(FWK_MODULE_IDX_SMCF),
+        &amu_sensor_count);
 
     return FWK_SUCCESS;
 }
