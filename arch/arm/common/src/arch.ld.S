@@ -137,6 +137,17 @@ SECTIONS {
         *(.data .data.*)
     } > w AT> r
 
+    .tele_section_attr : {
+        __tele_section_attr_start__ = ABSOLUTE(.);
+    /* Need this KEEP because the compiler is optimising away the
+     * code section since the tele_attr structs are never referenced
+     * directly, but rather parsed directly from memory _start_ to _end_.
+     */
+    KEEP(*(.tele_section_attr))
+        *(.tele_section_attr .tele_section_attr.*)
+        __tele_section_attr_end__ = ABSOLUTE(.);
+     } > w
+
     .bss (NOLOAD) : {
         __bss_start__ = ABSOLUTE(.);
 

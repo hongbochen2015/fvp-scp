@@ -16,8 +16,11 @@
 
 #define LIBPLDM_ABI_TESTING
 
-#define SSIZE_MAX  ((ssize_t)(SIZE_MAX >> 1))
+#define SSIZE_MAX ((ssize_t)(SIZE_MAX >> 1))
 
-#define ENOKEY     132  /* Required key not available */
+#define ENOKEY 132 /* Required key not available */
+#ifndef EUCLEAN
+#    define EUCLEAN 117
+#endif
 
 #endif /* CONFIG_H */

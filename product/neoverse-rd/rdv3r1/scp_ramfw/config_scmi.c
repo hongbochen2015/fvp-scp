@@ -37,6 +37,47 @@ static const struct fwk_element service_table[] = {
             .scmi_p2a_id = FWK_ID_NONE_INIT,
         }),
     },
+
+    [SCP_PLATFORM_SCMI_SERVICE_IDX_MCP_A2P] = {
+        .name = "MCP-A2P",
+        .data = &((struct mod_scmi_service_config) {
+            .transport_id = FWK_ID_ELEMENT_INIT(
+                FWK_MODULE_IDX_TRANSPORT,
+		RDN2_TRANSPORT_SCMI_SERVICE_MCP_A2P),
+            .transport_api_id = FWK_ID_API_INIT(
+                FWK_MODULE_IDX_TRANSPORT,
+                MOD_TRANSPORT_API_IDX_SCMI_TO_TRANSPORT),
+            .transport_notification_init_id = FWK_ID_NOTIFICATION_INIT(
+                FWK_MODULE_IDX_TRANSPORT,
+                MOD_TRANSPORT_NOTIFICATION_IDX_INITIALIZED),
+            .scmi_agent_id = SCP_SCMI_AGENT_ID_MCP,
+#ifdef BUILD_HAS_SCMI_NOTIFICATIONS
+//            .scmi_p2a_id = FWK_ID_NONE_INIT,
+	    .scmi_p2a_id = FWK_ID_ELEMENT_INIT(
+                FWK_MODULE_IDX_SCMI,
+                SCP_PLATFORM_SCMI_SERVICE_IDX_MCP_P2A),
+#else
+            .scmi_p2a_id = FWK_ID_NONE_INIT,
+#endif
+        }),
+    },
+
+    [SCP_PLATFORM_SCMI_SERVICE_IDX_MCP_P2A] = {
+        .name = "MCP-P2A",
+        .data = &((struct mod_scmi_service_config) {
+            .transport_id = FWK_ID_ELEMENT_INIT(
+                FWK_MODULE_IDX_TRANSPORT,
+                RDN2_TRANSPORT_SCMI_SERVICE_MCP_P2A),
+	    .transport_api_id = FWK_ID_API_INIT(
+                FWK_MODULE_IDX_TRANSPORT,
+                MOD_TRANSPORT_API_IDX_SCMI_TO_TRANSPORT),
+            .transport_notification_init_id = FWK_ID_NOTIFICATION_INIT(
+                FWK_MODULE_IDX_TRANSPORT,
+                MOD_TRANSPORT_NOTIFICATION_IDX_INITIALIZED),
+            .scmi_agent_id = SCP_SCMI_AGENT_ID_MCP,
+            .scmi_p2a_id = FWK_ID_NONE_INIT,
+        }),
+    },
     [SCP_CFGD_MOD_SCMI_EIDX_COUNT] = { 0 }
 };
 
@@ -49,6 +90,10 @@ static struct mod_scmi_agent agent_table[] = {
     [SCP_SCMI_AGENT_IDX_PSCI] = {
         .type = SCMI_AGENT_TYPE_PSCI,
         .name = "PSCI",
+    },
+    [SCP_SCMI_AGENT_ID_MCP] = {
+        .type = SCMI_AGENT_TYPE_MANAGEMENT,
+        .name = "MCP",
     },
 };
 

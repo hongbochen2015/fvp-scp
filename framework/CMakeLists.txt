@@ -43,13 +43,17 @@ target_sources(
 
 if(SCP_ENABLE_FWK_EVENT_WATERMARK_TRACING)
     target_compile_definitions(framework
-                                PUBLIC "FWK_EVENTS_WATERMARK_TRACE_ENABLE")
+                               PUBLIC "FWK_EVENTS_WATERMARK_TRACE_ENABLE")
     set(SCP_ENABLE_MARKED_LIST TRUE)
 endif()
 
 if(SCP_ENABLE_MARKED_LIST)
     target_compile_definitions(framework PUBLIC "FWK_MARKED_LIST_ENABLE")
 endif()
+
+# Unsure if we need to add a SCP_ENABLE_TELEMETRY ?
+target_sources(framework
+               PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/fwk_telemetry.c")
 
 if(SCP_ENABLE_SUB_SYSTEM_MODE)
     target_compile_definitions(framework PUBLIC "BUILD_HAS_SUB_SYSTEM_MODE")
@@ -65,13 +69,15 @@ endif()
 if(SCP_ENABLE_SCMI_NOTIFICATIONS)
     target_compile_definitions(framework PUBLIC "BUILD_HAS_SCMI_NOTIFICATIONS")
     if(SCP_ENABLE_SCMI_SENSOR_EVENTS)
-        target_compile_definitions(framework PUBLIC "BUILD_HAS_SCMI_SENSOR_EVENTS")
+        target_compile_definitions(framework
+                                   PUBLIC "BUILD_HAS_SCMI_SENSOR_EVENTS")
     endif()
 endif()
 
 if(SCP_ENABLE_SCMI_PERF_FAST_CHANNELS)
     target_compile_definitions(framework PUBLIC "BUILD_HAS_FAST_CHANNELS")
-    target_compile_definitions(framework PUBLIC "BUILD_HAS_SCMI_PERF_FAST_CHANNELS")
+    target_compile_definitions(framework
+                               PUBLIC "BUILD_HAS_SCMI_PERF_FAST_CHANNELS")
 endif()
 
 if(SCP_TARGET_EXCLUDE_SCMI_PERF_PROTOCOL_OPS)
@@ -79,7 +85,8 @@ if(SCP_TARGET_EXCLUDE_SCMI_PERF_PROTOCOL_OPS)
 endif()
 
 if(SCP_ENABLE_PLUGIN_HANDLER)
-    target_compile_definitions(framework PUBLIC "BUILD_HAS_SCMI_PERF_PLUGIN_HANDLER")
+    target_compile_definitions(framework
+                               PUBLIC "BUILD_HAS_SCMI_PERF_PLUGIN_HANDLER")
 endif()
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
@@ -132,15 +139,18 @@ endif()
 
 if(SCP_ENABLE_SCMI_POWER_CAPPING_FAST_CHANNELS_COMMANDS)
     target_compile_definitions(framework PUBLIC "BUILD_HAS_FAST_CHANNELS")
-    target_compile_definitions(framework PUBLIC "BUILD_HAS_SCMI_POWER_CAPPING_FAST_CHANNELS_COMMANDS")
+    target_compile_definitions(
+        framework PUBLIC "BUILD_HAS_SCMI_POWER_CAPPING_FAST_CHANNELS_COMMANDS")
 endif()
 
 if(NOT SCP_EXCLUDE_SCMI_POWER_CAPPING_FAST_CHANNELS_COMMANDS)
-    target_compile_definitions(framework PUBLIC "BUILD_HAS_SCMI_POWER_CAPPING_STD_COMMANDS")
+    target_compile_definitions(
+        framework PUBLIC "BUILD_HAS_SCMI_POWER_CAPPING_STD_COMMANDS")
 endif()
 
 if(SCP_ENABLE_AGENT_LOGICAL_DOMAIN)
-    target_compile_definitions(framework PUBLIC "BUILD_HAS_AGENT_LOGICAL_DOMAIN")
+    target_compile_definitions(framework
+                               PUBLIC "BUILD_HAS_AGENT_LOGICAL_DOMAIN")
 endif()
 
 if(SCP_ENABLE_CXL_SUPPORT)
@@ -248,10 +258,13 @@ if(NOT SCP_DESCRIBE)
     set(SCP_DESCRIBE "v${SCP_VERSION}-<unknown>")
 endif()
 
-if (NOT DEFINED BUILD_VERSION_DESCRIBE_STRING)
+if(NOT DEFINED BUILD_VERSION_DESCRIBE_STRING)
     set(BUILD_VERSION_DESCRIBE_STRING ${SCP_DESCRIBE})
 endif()
-if (NOT (DEFINED BUILD_VERSION_MAJOR AND DEFINED BUILD_VERSION_MINOR AND DEFINED BUILD_VERSION_PATCH))
+if(NOT
+   (DEFINED BUILD_VERSION_MAJOR
+    AND DEFINED BUILD_VERSION_MINOR
+    AND DEFINED BUILD_VERSION_PATCH))
     set(BUILD_VERSION_MAJOR ${SCP_VERSION_MAJOR})
     set(BUILD_VERSION_MINOR ${SCP_VERSION_MINOR})
     set(BUILD_VERSION_PATCH ${SCP_VERSION_PATCH})

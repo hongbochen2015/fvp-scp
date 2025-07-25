@@ -33,9 +33,15 @@ static void *mm_alloc(size_t size)
     return ptr;
 }
 
-static void *mm_realloc(void *ptr, size_t size)
+static void *mm_msg_alloc(size_t size, void *ctx __unused)
 {
-    return realloc(ptr, size);
+    void *ptr = mm_alloc(size);
+    return ptr;
+}
+
+static void mm_msg_free(void *msg, void *ctx __unused)
+{
+    fwk_mm_free(msg);
 }
 
 static void debug_print(int level, const char *fmt, va_list args)
@@ -86,7 +92,7 @@ static int mod_mctp_init(
         return FWK_E_DATA;
 
     /* set dynamic memory management api's*/
-    mctp_set_alloc_ops(mm_alloc, fwk_mm_free, mm_realloc);
+    mctp_set_alloc_ops(mm_alloc, fwk_mm_free, mm_msg_alloc, mm_msg_free);
 
     /* set debug log */
     mctp_set_log_custom(debug_print);

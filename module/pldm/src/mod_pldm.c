@@ -11,37 +11,6 @@
 
 #define MOD_NAME "[PLDM]: "
 
-static int encode_get_event_receiver_resp(
-    uint8_t instance_id,
-    uint8_t completion_code,
-    uint8_t transport_protocol_type,
-    uint8_t event_receiver_address_info,
-    struct pldm_msg *msg)
-{
-    if (msg == NULL) {
-        return PLDM_ERROR_INVALID_DATA;
-    }
-
-    struct pldm_header_info header = { 0 };
-    header.instance = instance_id;
-    header.msg_type = PLDM_RESPONSE;
-    header.pldm_type = PLDM_PLATFORM;
-    header.command = PLDM_GET_EVENT_RECEIVER;
-
-    uint8_t rc = pack_pldm_header(&header, &(msg->hdr));
-    if (rc != PLDM_SUCCESS) {
-        return rc;
-    }
-
-    struct pldm_get_event_receiver_resp *response =
-        (struct pldm_get_event_receiver_resp *)msg->payload;
-    response->completion_code = completion_code;
-    response->transport_protocol_type = transport_protocol_type;
-    response->event_receiver_address = event_receiver_address_info;
-
-    return PLDM_SUCCESS;
-}
-
 static int decode_event_message_buffer_size_req(
     const struct pldm_msg *msg,
     size_t payload_length,
@@ -112,6 +81,9 @@ static pldm_base_api_t pldm_base_api = {
     .encode_get_types_resp = encode_get_types_resp,
     .encode_get_commands_req = encode_get_commands_req,
     .encode_get_types_req = encode_get_types_req,
+    .decode_multipart_receive_req = decode_multipart_receive_req,
+    .encode_base_multipart_receive_resp = encode_base_multipart_receive_resp,
+    .decode_base_multipart_receive_resp = decode_pldm_base_multipart_receive_resp,
 };
 
 static pldm_platform_api_t pldm_platform_api = {
@@ -142,6 +114,14 @@ static pldm_platform_api_t pldm_platform_api = {
         decode_event_message_buffer_size_req,
     .encode_event_message_buffer_size_resp =
         encode_event_message_buffer_size_resp,
+    .decode_set_state_effecter_states_req =
+        decode_set_state_effecter_states_req,
+    .encode_set_state_effecter_states_resp =
+        encode_set_state_effecter_states_resp,
+    .decode_get_state_effecter_states_req =
+        decode_get_state_effecter_states_req,
+    .encode_get_state_effecter_states_resp =
+        encode_get_state_effecter_states_resp,
 };
 
 /* api's exposed by pldm_pdr library */
@@ -161,11 +141,24 @@ static pldm_pdr_api_t pldm_pdr_api = {
 static pldm_fru_api_t pldm_fru_api = {
     .decode_get_fru_record_table_req = decode_get_fru_record_table_req,
     .encode_get_fru_record_table_resp = encode_get_fru_record_table_resp,
+    .encode_get_fru_record_table_metadata_resp =
+        encode_get_fru_record_table_metadata_resp,
 };
 
 static pldm_utils_api_t pldm_utils_api = {
-    .crc32 = crc32,
-    .crc8 = crc8,
+    .crc32 = pldm_edac_crc32,
+    .crc8 = pldm_edac_crc8,
+};
+
+static pldm_file_transfer_api_t pldm_file_transfer_api = {
+    .encode_pldm_file_df_open_req = encode_pldm_file_df_open_req,
+    .decode_pldm_file_df_open_req = decode_pldm_file_df_open_req,
+    .encode_pldm_file_df_open_resp = encode_pldm_file_df_open_resp,
+    .decode_pldm_file_df_open_resp = decode_pldm_file_df_open_resp,
+    .encode_pldm_file_df_close_req = encode_pldm_file_df_close_req,
+    .decode_pldm_file_df_close_req = decode_pldm_file_df_close_req,
+    .encode_pldm_file_df_close_resp = encode_pldm_file_df_close_resp,
+    .decode_pldm_file_df_close_resp = decode_pldm_file_df_close_resp,
 };
 
 /* api takes care of bind requests for the module */
@@ -190,6 +183,9 @@ static int pldm_process_bind_request(
         break;
     case PLDM_UTILS_BIND_REQ_API_IDX:
         *api = &pldm_utils_api;
+        break;
+    case PLDM_FILE_TRANSFER_BIND_REQ_API_IDX:
+        *api = &pldm_file_transfer_api;
         break;
 
     default:

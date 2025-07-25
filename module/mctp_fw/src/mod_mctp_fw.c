@@ -11,47 +11,56 @@
 #include <mod_mctp_fw_int.h>
 
 #include <fwk_assert.h>
+#include <fwk_log.h>
 #include <fwk_mm.h>
 #include <fwk_module.h>
-#include <fwk_log.h>
 
 mctp_fw_ctx_t mctp_fw_ctx;
 
 /* sends packet to transport layer from app layer */
 static int process_mctp_fw_tx(
-      uint32_t bus, bool tag_owner, uint8_t msg_tag,
-      void *msg, size_t len, mctp_eid_t dst)
+    uint32_t bus,
+    bool tag_owner,
+    uint8_t msg_tag,
+    void *msg,
+    size_t len,
+    mctp_eid_t dst)
 {
     mctp_api_t *mctp_api = mctp_fw_ctx.mctp_api;
     mctp_t *mctp = NULL;
 
-    switch(bus) {
+    switch (bus) {
 #ifdef BUILD_HAS_MOD_MCTP_SERIAL
-      case MCTP_FW_BIND_SERIAL_API_IDX:
-        mctp =
-          mctp_fw_ctx.elem_ctx_table[MCTP_FW_BIND_SERIAL_API_IDX].mctp_fw_elem.serial_elem.mctp;
+    case MCTP_FW_BIND_SERIAL_API_IDX:
+        mctp = mctp_fw_ctx.elem_ctx_table[MCTP_FW_BIND_SERIAL_API_IDX]
+                   .mctp_fw_elem.serial_elem.mctp;
         break;
 #endif
 #ifdef BUILD_HAS_MOD_MCTP_PCC
-      case MCTP_FW_BIND_PCC_API_IDX:
-        mctp =
-          mctp_fw_ctx.elem_ctx_table[MCTP_FW_BIND_PCC_API_IDX].mctp_fw_elem.pcc_elem.mctp;
+    case MCTP_FW_BIND_PCC_API_IDX:
+        mctp = mctp_fw_ctx.elem_ctx_table[MCTP_FW_BIND_PCC_API_IDX]
+                   .mctp_fw_elem.pcc_elem.mctp;
         break;
 #endif
-      default:
+    default:
         FWK_LOG_ERR(MOD_NAME "Unknown MCTP bus - %ld ", bus);
         break;
     }
 
-    if (mctp == NULL) FWK_LOG_ERR(MOD_NAME "No mctp ... ");
+    if (mctp == NULL)
+        FWK_LOG_ERR(MOD_NAME "No mctp ... ");
 
     return mctp_api->mctp_message_tx(mctp, dst, tag_owner, msg_tag, msg, len);
 }
 
 /* data from application layer moves via this api */
 static void mctp_fw_receive_from_app_layer(
-      uint32_t bus, bool tag_owner, uint8_t msg_tag,
-      void *data, void *msg, size_t len)
+    uint32_t bus,
+    bool tag_owner,
+    uint8_t msg_tag,
+    void *data,
+    void *msg,
+    size_t len)
 {
     size_t buffer_size = len + 1;
     uint8_t *buffer = fwk_mm_calloc(buffer_size, sizeof(uint8_t));
@@ -62,11 +71,15 @@ static void mctp_fw_receive_from_app_layer(
     memcpy(&buffer[1], msg, len);
 
     if (bus >= MCTP_FW_BIND_API_IDX_COUNT) {
-      fwk_assert("Unknow MCTP Bus medium.");
+        fwk_assert("Unknow MCTP Bus medium.");
     }
     int rc = process_mctp_fw_tx(
-                bus, tag_owner, msg_tag, buffer, buffer_size,
-                mctp_fw_ctx.elem_ctx_table[bus].remote_eid);
+        bus,
+        tag_owner,
+        msg_tag,
+        buffer,
+        buffer_size,
+        mctp_fw_ctx.elem_ctx_table[bus].remote_eid);
 
     if (rc != 0) {
         assert(false);
@@ -94,7 +107,7 @@ static void mctp_fw_receive_from_mctp(
 {
     pldm_fw_api_t *pldm_fw_api;
     uint8_t *buffer = (uint8_t *)msg;
-    uint32_t *bus = (uint32_t *) data;
+    uint32_t *bus = (uint32_t *)data;
     struct mctp_ctrl_msg_hdr_t *msg_hdr = msg;
 
     // Handle MCTP Request Only
@@ -204,7 +217,7 @@ static int mctp_fw_init(
     unsigned int elem_count,
     const void *data)
 {
-    mod_mctp_fw_config_t *config = (mod_mctp_fw_config_t *) data;
+    mod_mctp_fw_config_t *config = (mod_mctp_fw_config_t *)data;
 
     mctp_fw_ctx.elem_ctx_table =
         fwk_mm_calloc(elem_count, sizeof(mctp_fw_ctx.elem_ctx_table[0]));
@@ -264,64 +277,68 @@ static int mctp_fw_start(fwk_id_t id)
 
 #ifdef BUILD_HAS_MOD_MCTP_SERIAL
         // Serial Binding
-        ctx_mctp_serial = &mctp_fw_ctx.elem_ctx_table[MCTP_FW_BIND_SERIAL_API_IDX];
+        ctx_mctp_serial =
+            &mctp_fw_ctx.elem_ctx_table[MCTP_FW_BIND_SERIAL_API_IDX];
         if (ctx_mctp_serial) {
-          mctp_serial_api = ctx_mctp_serial->mctp_fw_elem.serial_elem.serial_api;
+            mctp_serial_api =
+                ctx_mctp_serial->mctp_fw_elem.serial_elem.serial_api;
 
-          mctp = mctp_api->mctp_ctx_init();
-          if (mctp == NULL) {
-              return FWK_E_PARAM;
-          }
-          ctx_mctp_serial->mctp_fw_elem.serial_elem.mctp = mctp;
+            mctp = mctp_api->mctp_ctx_init();
+            if (mctp == NULL) {
+                return FWK_E_PARAM;
+            }
+            ctx_mctp_serial->mctp_fw_elem.serial_elem.mctp = mctp;
 
-          serial = mctp_serial_api->mctp_serial_register_tx();
-          if (serial == NULL) {
-            return FWK_E_PARAM;
-          }
-          ctx_mctp_serial->mctp_fw_elem.serial_elem.serial_mctp_binding = serial;
+            serial = mctp_serial_api->mctp_serial_register_tx();
+            if (serial == NULL) {
+                return FWK_E_PARAM;
+            }
+            ctx_mctp_serial->mctp_fw_elem.serial_elem.serial_mctp_binding =
+                serial;
 
-          mctp_api->mctp_register_bus(
-              mctp,
-              mctp_api->mctp_binding_serial_core(serial),
-              ctx_mctp_serial->local_eid);
+            mctp_api->mctp_register_bus(
+                mctp,
+                mctp_api->mctp_binding_serial_core(serial),
+                ctx_mctp_serial->local_eid);
 
-          ctx_mctp_serial->bus = MCTP_FW_BIND_SERIAL_API_IDX;
-          mctp_api->mctp_set_rx_all(mctp, mctp_fw_receive_from_mctp, &ctx_mctp_serial->bus);
+            ctx_mctp_serial->bus = MCTP_FW_BIND_SERIAL_API_IDX;
+            mctp_api->mctp_set_rx_all(
+                mctp, mctp_fw_receive_from_mctp, &ctx_mctp_serial->bus);
 
-          mctp_api->mctp_binding_set_tx_enabled(
-              mctp_api->mctp_binding_serial_core(serial), true);
+            mctp_api->mctp_binding_set_tx_enabled(
+                mctp_api->mctp_binding_serial_core(serial), true);
         }
 #endif
 
 #ifdef BUILD_HAS_MOD_MCTP_PCC
         // PCC Binding
-        ctx_mctp_pcc =
-            &mctp_fw_ctx.elem_ctx_table[MCTP_FW_BIND_PCC_API_IDX];
+        ctx_mctp_pcc = &mctp_fw_ctx.elem_ctx_table[MCTP_FW_BIND_PCC_API_IDX];
         if (ctx_mctp_pcc) {
-          mctp_pcc_api = ctx_mctp_pcc->mctp_fw_elem.pcc_elem.pcc_api;
+            mctp_pcc_api = ctx_mctp_pcc->mctp_fw_elem.pcc_elem.pcc_api;
 
-          mctp = mctp_api->mctp_ctx_init();
-          if (mctp == NULL) {
-              return FWK_E_PARAM;
-          }
-          ctx_mctp_pcc->mctp_fw_elem.pcc_elem.mctp = mctp;
+            mctp = mctp_api->mctp_ctx_init();
+            if (mctp == NULL) {
+                return FWK_E_PARAM;
+            }
+            ctx_mctp_pcc->mctp_fw_elem.pcc_elem.mctp = mctp;
 
-          pcc = mctp_pcc_api->mctp_pcc_register_tx();
-          if (pcc == NULL) {
-              return FWK_E_PARAM;
-          }
-          ctx_mctp_pcc->mctp_fw_elem.pcc_elem.pcc_mctp_binding = pcc;
+            pcc = mctp_pcc_api->mctp_pcc_register_tx();
+            if (pcc == NULL) {
+                return FWK_E_PARAM;
+            }
+            ctx_mctp_pcc->mctp_fw_elem.pcc_elem.pcc_mctp_binding = pcc;
 
-          mctp_api->mctp_register_bus(
-              mctp,
-              mctp_api->mctp_binding_pcc_core(pcc),
-              ctx_mctp_pcc->local_eid);
+            mctp_api->mctp_register_bus(
+                mctp,
+                mctp_api->mctp_binding_pcc_core(pcc),
+                ctx_mctp_pcc->local_eid);
 
-          ctx_mctp_pcc->bus = MCTP_FW_BIND_PCC_API_IDX;
-          mctp_api->mctp_set_rx_all(mctp, mctp_fw_receive_from_mctp, &ctx_mctp_pcc->bus);
+            ctx_mctp_pcc->bus = MCTP_FW_BIND_PCC_API_IDX;
+            mctp_api->mctp_set_rx_all(
+                mctp, mctp_fw_receive_from_mctp, &ctx_mctp_pcc->bus);
 
-          mctp_api->mctp_binding_set_tx_enabled(
-              mctp_api->mctp_binding_pcc_core(pcc), true);
+            mctp_api->mctp_binding_set_tx_enabled(
+                mctp_api->mctp_binding_pcc_core(pcc), true);
         }
 #endif
     }

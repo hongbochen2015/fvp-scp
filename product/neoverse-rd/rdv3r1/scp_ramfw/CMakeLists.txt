@@ -12,20 +12,16 @@
 #
 add_executable(rdv3r1-bl2)
 
-# SCP_PLATFORM_VARIANT value for supported RD-V3-R1 platform variants:
-# - '0' for RD-V3-R1 platform
-# - '1' for RD-V3-R1-Cfg1 platform
+# SCP_PLATFORM_VARIANT value for supported RD-V3-R1 platform variants: - '0' for
+# RD-V3-R1 platform - '1' for RD-V3-R1-Cfg1 platform
 
-if (SCP_PLATFORM_VARIANT STREQUAL "0")
-     target_compile_definitions(rdv3r1-bl2
-                                PUBLIC -DPLATFORM_VARIANT=0)
-elseif (SCP_PLATFORM_VARIANT STREQUAL "1")
-     target_compile_definitions(rdv3r1-bl2
-                                PUBLIC -DPLATFORM_VARIANT=1)
+if(SCP_PLATFORM_VARIANT STREQUAL "0")
+    target_compile_definitions(rdv3r1-bl2 PUBLIC -DPLATFORM_VARIANT=0)
+elseif(SCP_PLATFORM_VARIANT STREQUAL "1")
+    target_compile_definitions(rdv3r1-bl2 PUBLIC -DPLATFORM_VARIANT=1)
 else()
-      message(FATAL_ERROR "Please set SCP_PLATFORM_VARIANT to \n"
-                                "'0' for RD-V3-R1\n"
-                                "'1' for RD-V3-R1-Cfg1\n")
+    message(FATAL_ERROR "Please set SCP_PLATFORM_VARIANT to \n"
+                        "'0' for RD-V3-R1\n" "'1' for RD-V3-R1-Cfg1\n")
 endif()
 
 target_include_directories(
@@ -54,6 +50,9 @@ target_sources(
             "${CMAKE_CURRENT_SOURCE_DIR}/config_clock.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_apcontext.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_scmi_power_domain.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_scmi_telemetry.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_reg_sensor.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_sensor.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_system_info.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_pl011.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_scp_platform.c"
@@ -62,7 +61,7 @@ target_sources(
             "${CMAKE_CURRENT_SOURCE_DIR}/config_noc_s3.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_io_block.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_pcie_setup.c"
-    )
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_system_crashdump_collector.c")
 
 #
 # Some of our firmware includes require CMSIS.

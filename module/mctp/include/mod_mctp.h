@@ -9,8 +9,8 @@
 #define MCTP_H
 
 #include <libmctp-alloc.h>
-#include <libmctp-serial.h>
 #include <libmctp-pcc.h>
+#include <libmctp-serial.h>
 #include <libmctp.h>
 
 #include <fwk_id.h>
@@ -66,7 +66,7 @@ typedef struct mctp_api {
         mctp_eid_t eid,
         bool tag_owner,
         uint8_t msg_tag,
-        void *msg,
+        const void *msg,
         size_t msg_len);
 
     /* mctp binding serial apis */
@@ -87,9 +87,10 @@ typedef struct mctp_api {
     void (*mctp_pcc_destroy)(mctp_binding_pcc_t *pcc);
     mctp_binding_t *(*mctp_binding_pcc_core)(mctp_binding_pcc_t *b);
     void (*mctp_pcc_set_tx_fn)(
-        mctp_binding_pcc_t *pcc, mctp_pcc_tx_fn fn, void *data);
-    int (*mctp_pcc_rx)(
-        mctp_binding_pcc_t *pcc, const void *buf, size_t len);
+        mctp_binding_pcc_t *pcc,
+        mctp_pcc_tx_fn fn,
+        void *data);
+    int (*mctp_pcc_rx)(mctp_binding_pcc_t *pcc, const void *buf, size_t len);
 } mctp_api_t;
 
 /* Dummy function to make libmctp compile success */

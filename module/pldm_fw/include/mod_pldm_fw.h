@@ -9,19 +9,23 @@
 #define MOD_PLDM_FW_H
 
 #include <fwk_id.h>
+#include <stddef.h>
 
 enum {
     PLDM_FW_BIND_BASE_API_IDX,
     PLDM_FW_BIND_MCTP_FW_API_IDX,
+    PLDM_FW_BIND_TELEMETRY_AGENT_API_IDX,
     PLDM_FW_BIND_PLATFORM_API_IDX,
     PLDM_FW_BIND_PDR_API_IDX,
     PLDM_FW_BIND_FRU_API_IDX,
     PLDM_FW_BIND_UTILS_API_IDX,
+    PLDM_FW_BIND_FILE_TRANSFER_API_IDX,
     PLDM_FW_BIND_API_IDX_COUNT,
 };
 
 enum mod_pldm_fw_event_idx {
     PLDM_FW_EVENT_IDX_PLDM_EVENT_MESSAGE,
+    PLDM_FW_EVENT_IDX_PLDM_EVENT_CRASHDUMP,
     PLDM_FW_EVENT_IDX_COUNT,
 };
 
@@ -29,6 +33,11 @@ enum {
     PLDM_FW_BIND_REQ_API_IDX,
     PLDM_FW_BIND_REQ_API_IDX_COUNT,
 };
+
+typedef struct pldm_fw_data {
+    uint32_t crashdump_addr;
+    uint32_t crashdump_size;
+} pldm_fw_data_t;
 
 typedef struct pldm_fw_elem_config {
     fwk_id_t driver_id;

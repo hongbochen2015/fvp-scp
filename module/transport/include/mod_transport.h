@@ -38,6 +38,8 @@
  * @{
  */
 
+#define BUILD_HAS_OUTBAND_MSG_SUPPORT 1
+
 /*!
  * \brief structure used for sending & receiving messages
  */
@@ -88,6 +90,13 @@ struct mod_transport_buffer {
 /*!
  * @}
  */
+
+enum mod_transport_serivce_type {
+    MOD_TRANSPORT_SERIVCE_TYPE_SCMI,
+    MOD_TRANSPORT_SERIVCE_TYPE_FIRMWARE,
+    MOD_TRANSPORT_SERIVCE_TYPE_MCTP_PCC,
+    MOD_TRANSPORT_SERIVCE_TYPE_COUNT,
+};
 
 /*!
  * \brief Channel type
@@ -576,6 +585,130 @@ struct mod_transport_firmware_signal_api {
     int (*signal_message)(fwk_id_t service_id);
 };
 
+/*!
+ * \brief MCTP PCC transport API
+ *
+ * \details Interface used for MCTP PCC messages.
+ */
+struct mod_transport_mctp_pcc_api {
+    /*!
+     * \brief Check whether a channel is secure or non-secure.
+     *
+     * \param channel_id Channel identifier.
+     * \param[out] secure Channel security state. True if the channel
+     *      is secure, or false if it is non-secure.
+     *
+     * \retval ::FWK_SUCCESS The operation succeeded.
+     * \retval ::FWK_E_PARAM An invalid parameter was encountered:
+     *      - The `secure` parameter was a null pointer value.
+     * \return One of the standard error codes for implementation-defined
+     *      errors.
+     */
+    int (*get_secure)(fwk_id_t channel_id, bool *secure);
+
+    /*!
+     * \brief Get the maximum permitted payload size of a channel.
+     *
+     * \param channel_id Channel identifier.
+     * \param[out] size Maximum payload size in bytes.
+     *
+     * \retval ::FWK_SUCCESS The operation succeeded.
+     * \retval ::FWK_E_PARAM An invalid parameter was encountered:
+     *      - The `size` parameter was a null pointer value.
+     * \return One of the standard error codes for implementation-defined
+     *      errors.
+     */
+
+    int (*get_max_payload_size)(fwk_id_t channel_id, size_t *size);
+
+    /*!
+     * \brief Get the payload from a channel.
+     *
+     * \param channel_id Channel identifier.
+     * \param[out] payload Pointer to the payload.
+     * \param[out] size Payload size. May be NULL, in which case the
+     *      parameter should be ignored.
+     *
+     * \retval ::FWK_SUCCESS The operation succeeded.
+     * \retval ::FWK_E_PARAM An invalid parameter was encountered:
+     *      - The `payload` parameter was a null pointer value.
+     *      - The `size` parameter was a null pointer value.
+     * \retval ::FWK_E_ACCESS No message is available to read.
+     * \return One of the standard error codes for implementation-defined
+     *      errors.
+     */
+    int (*get_payload)(fwk_id_t channel_id, const void **payload, size_t *size);
+
+    /*!
+     * \brief Send a message on a channel.
+     *
+     * \param channel_id Channel identifier.
+     * \param message_header Message header.
+     * \param payload Payload data to write.
+     * \param size Size of the payload source.
+     * \param request_ack_by_interrupt flag to select whether acknowledgement
+     * interrupt is required for this message.
+     *
+     * \retval ::FWK_SUCCESS The operation succeeded.
+     * \retval ::FWK_E_BUSY Previous message was not read by agent/platform
+     * \retval ::FWK_E_SUPPORT In-band message not supported.
+     * \return One of the standard error codes for implementation-defined
+     *      errors.
+     */
+    int (*transmit)(
+        fwk_id_t channel_id,
+        uint32_t message_header,
+        const void *payload,
+        size_t size,
+        bool request_ack_by_interrupt);
+
+    /*!
+     * \brief Release the transport channel context lock.
+     *
+     * \param channel_id Transport channel identifier.
+     *
+     * \retval ::FWK_SUCCESS The operation succeeded.
+     */
+    int (*release_transport_channel_lock)(fwk_id_t channel_id);
+};
+
+/*!
+ * \brief MCTP PCC Signal API
+ *
+ * \details Interface used to signal Firmware messages/errors.
+ */
+struct mod_transport_mctp_pcc_signal_api {
+    /*!
+     * \brief Signal to a service that a incoming message for it has
+     *      incorrect length and payload size and so the incoming message has
+     *      been dropped.
+     *
+     * \note Subscribed service should call the release_transport_channel_lock()
+     *       to free the channel.
+     *
+     * \param service_id service identifier.
+     *
+     * \retval ::FWK_SUCCESS The operation succeeded.
+     * \retval ::FWK_E_PARAM The service_id parameter is invalid.
+     * \return One of the standard error codes for implementation-defined
+     *      errors.
+     */
+    int (*signal_error)(fwk_id_t service_id);
+
+    /*!
+     * \brief Signal to a service that a message is incoming.
+     *
+     * \param service_id Service identifier.
+     *
+     * \retval ::FWK_SUCCESS The operation succeeded.
+     * \retval ::FWK_E_PARAM The `service_id` parameter was not a valid system
+     *      entity identifier.
+     * \return One of the standard error codes for implementation-defined
+     *      errors.
+     */
+    int (*signal_message)(fwk_id_t service_id);
+};
+
 #ifdef BUILD_HAS_FAST_CHANNELS
 
 /*!
@@ -661,6 +794,8 @@ enum mod_transport_api_idx {
 #endif
     /*! Interface for MSCP Firmware communication */
     MOD_TRANSPORT_API_IDX_FIRMWARE,
+    /*! Interface for MCTP PCC communication */
+    MOD_TRANSPORT_API_IDX_MCTP_PCC,
 #ifdef BUILD_HAS_FAST_CHANNELS
     /*! Interface for scmi protocol modules that use SCMI Fast Channels */
     MOD_TRANSPORT_API_IDX_FAST_CHANNELS,

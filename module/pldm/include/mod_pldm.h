@@ -8,13 +8,15 @@
 #ifndef MOD_PLDM_H
 #define MOD_PLDM_H
 
+#include <endian.h>
 #include <libpldm/base.h>
+#include <libpldm/entity.h>
+#include <libpldm/file.h>
 #include <libpldm/fru.h>
 #include <libpldm/pdr.h>
 #include <libpldm/platform.h>
 #include <libpldm/state_set.h>
-
-#include <endian.h>
+#include <libpldm/edac.h>
 
 #define MCTP_MSG_TYPE_PLDM 1
 
@@ -29,13 +31,6 @@
 
 #define PLDM_PLATFORM_UNSUPPORTED_EVENT_FORMAT_VERSION 0x81
 #define PLDM_PLATFORM_EVENT_ID_NOT_VALID               0x82
-
-enum pldm_poll_for_platform_event_message_transfer_flag {
-    PLDM_EVENT_START = 0x00,
-    PLDM_EVENT_MIDDLE = 0x01,
-    PLDM_EVENT_END = 0x04,
-    PLDM_EVENT_START_AND_END = 0x05
-};
 
 typedef struct pldm_msg pldm_msg_t;
 typedef struct pldm_msg_hdr pldm_msg_hdr_t;
@@ -52,6 +47,10 @@ typedef struct pldm_get_pdr_resp pldm_get_pdr_resp_t;
 typedef struct pldm_get_sensor_reading_resp pldm_get_sensor_reading_resp_t;
 typedef struct pldm_get_state_sensor_readings_resp
     pldm_get_state_sensor_readings_resp_t;
+typedef struct pldm_get_state_effecter_states_resp
+    pldm_get_state_effecter_states_resp_t;
+typedef struct pldm_set_state_effecter_states_resp
+    pldm_set_state_effecter_states_resp_t;
 
 typedef struct pldm_get_version_req pldm_get_version_req_t;
 typedef struct pldm_get_commands_req pldm_get_commands_req_t;
@@ -65,12 +64,52 @@ typedef struct pldm_event_message_buffer_size_resp
 
 typedef struct pldm_get_fru_record_table_req pldm_get_fru_record_table_req_t;
 typedef struct pldm_get_fru_record_table_resp pldm_get_fru_record_table_resp_t;
+typedef struct pldm_get_fru_record_table_metadata_resp
+    pldm_get_fru_record_table_metadata_resp_t;
 
-/** @struct pldm_compact_numeric_sensor_pdr
+typedef struct pldm_base_multipart_receive_req pldm_base_multipart_receive_req_t;
+typedef struct pldm_base_multipart_receive_resp pldm_base_multipart_receive_resp_t;
+
+typedef struct pldm_file_df_open_req pldm_file_df_open_req_t;
+typedef struct pldm_file_df_open_resp pldm_file_df_open_resp_t;
+typedef struct pldm_file_df_close_req pldm_file_df_close_req_t;
+typedef struct pldm_file_df_close_resp pldm_file_df_close_resp_t;
+
+/** @struct pldm_file_descriptor_pdr
++ *
++ *  Structure representing PLDM file descriptor PDR
++ */
+struct pldm_file_descriptor_pdr_data {
+    struct pldm_pdr_hdr hdr;
+    uint16_t terminus_handle;
+    uint16_t file_identifier;
+    uint16_t entity_type;
+    uint16_t entity_instance_num;
+    uint16_t entity_container_id;
+    uint16_t superior_directory_file_identifier;
+    uint8_t file_classification;
+    uint8_t oem_file_classification;
+    bitfield16_t file_capabilities;
+    ver32_t file_version;
+    uint32_t file_maximum_size;
+    uint8_t file_maximum_file_descriptor_count;
+    uint8_t file_name[1];
+    // int8_t file_name_length;
+    // int8_t file_name;
+    // int8_t oem_file_classification_name_length;
+    // int8_t oem_file_classification_name;
+} __attribute__((packed));
+
+/** @struct pldm_file_descriptor_file_name
  *
- *  Structure representing PLDM compact numeric sensor PDR
+ *  Structure representing PLDM file descriptor file name
  */
-struct pldm_numeric_sensor_pdr {
+struct pldm_file_descriptor_file_name {
+    uint8_t file_name_length;
+    uint8_t file_name[1];
+};
+
+struct pldm_numeric_sensor_pdr_int8 {
     struct pldm_pdr_hdr hdr;
     uint16_t terminus_handle;
     uint16_t sensor_id;
@@ -80,14 +119,14 @@ struct pldm_numeric_sensor_pdr {
     uint8_t sensor_init;
     bool8_t sensor_auxiliary_names_pdr;
     uint8_t base_unit;
-    int8_t uint_modifier;
+    int8_t unit_modifier;
     uint8_t rate_unit;
     uint8_t base_oem_unit_handle;
     uint8_t aux_unit;
-    uint8_t aux_unit_modifier;
+    int8_t aux_unit_modifier;
     uint8_t aux_rate_unit;
     uint8_t rel;
-    uint8_t aux_oem_uint_handle;
+    uint8_t aux_oem_unit_handle;
     bool8_t is_linear;
     uint8_t sensor_data_size;
     real32_t resolution;
@@ -95,24 +134,114 @@ struct pldm_numeric_sensor_pdr {
     uint16_t accuracy;
     uint8_t plus_tolerance;
     uint8_t minus_tolerance;
-    uint8_t hysteresis; //
-    uint8_t supported_thresholds;
-    uint8_t threshold_and_hysteresis_volatility;
+    uint8_t hysteresis;
+    bitfield8_t supported_thresholds;
+    bitfield8_t threshold_and_hysteresis_volatility;
     real32_t state_transition_interval;
     real32_t update_interval;
-    uint8_t max_readable; //
-    uint8_t min_readable; //
+    uint8_t max_readable;
+    uint8_t min_readable;
     uint8_t range_field_format;
-    uint8_t range_field_support;
-    uint8_t nominal_value; //
-    uint8_t normal_max; //
-    uint8_t normal_min; //
-    uint8_t warning_high; //
-    uint8_t warning_low; //
-    uint8_t critical_high; //
-    uint8_t critical_low; //
-    uint8_t fatal_high; //
-    uint8_t fatal_low; //
+    bitfield8_t range_field_support;
+    uint8_t nominal_value;
+    uint8_t normal_max;
+    uint8_t normal_min;
+    uint8_t warning_high;
+    uint8_t warning_low;
+    uint8_t critical_high;
+    uint8_t critical_low;
+    uint8_t fatal_high;
+    uint8_t fatal_low;
+} __attribute__((packed));
+
+struct pldm_numeric_sensor_pdr_int16 {
+    struct pldm_pdr_hdr hdr;
+    uint16_t terminus_handle;
+    uint16_t sensor_id;
+    uint16_t entity_type;
+    uint16_t entity_instance;
+    uint16_t container_id;
+    uint8_t sensor_init;
+    bool8_t sensor_auxiliary_names_pdr;
+    uint8_t base_unit;
+    int8_t unit_modifier;
+    uint8_t rate_unit;
+    uint8_t base_oem_unit_handle;
+    uint8_t aux_unit;
+    int8_t aux_unit_modifier;
+    uint8_t aux_rate_unit;
+    uint8_t rel;
+    uint8_t aux_oem_unit_handle;
+    bool8_t is_linear;
+    uint8_t sensor_data_size;
+    real32_t resolution;
+    real32_t offset;
+    uint16_t accuracy;
+    uint8_t plus_tolerance;
+    uint8_t minus_tolerance;
+    uint16_t hysteresis;
+    bitfield8_t supported_thresholds;
+    bitfield8_t threshold_and_hysteresis_volatility;
+    real32_t state_transition_interval;
+    real32_t update_interval;
+    uint16_t max_readable;
+    uint16_t min_readable;
+    uint8_t range_field_format;
+    bitfield8_t range_field_support;
+    uint16_t nominal_value;
+    uint16_t normal_max;
+    uint16_t normal_min;
+    uint16_t warning_high;
+    uint16_t warning_low;
+    uint16_t critical_high;
+    uint16_t critical_low;
+    uint16_t fatal_high;
+    uint16_t fatal_low;
+} __attribute__((packed));
+
+struct pldm_numeric_sensor_pdr_int32 {
+    struct pldm_pdr_hdr hdr;
+    uint16_t terminus_handle;
+    uint16_t sensor_id;
+    uint16_t entity_type;
+    uint16_t entity_instance;
+    uint16_t container_id;
+    uint8_t sensor_init;
+    bool8_t sensor_auxiliary_names_pdr;
+    uint8_t base_unit;
+    int8_t unit_modifier;
+    uint8_t rate_unit;
+    uint8_t base_oem_unit_handle;
+    uint8_t aux_unit;
+    int8_t aux_unit_modifier;
+    uint8_t aux_rate_unit;
+    uint8_t rel;
+    uint8_t aux_oem_unit_handle;
+    bool8_t is_linear;
+    uint8_t sensor_data_size;
+    real32_t resolution;
+    real32_t offset;
+    uint16_t accuracy;
+    uint8_t plus_tolerance;
+    uint8_t minus_tolerance;
+    uint32_t hysteresis;
+    bitfield8_t supported_thresholds;
+    bitfield8_t threshold_and_hysteresis_volatility;
+    real32_t state_transition_interval;
+    real32_t update_interval;
+    uint32_t max_readable;
+    uint32_t min_readable;
+    uint8_t range_field_format;
+    bitfield8_t range_field_support;
+    uint32_t nominal_value;
+    uint32_t normal_max;
+    uint32_t normal_min;
+    uint32_t warning_high;
+    uint32_t warning_low;
+    uint32_t critical_high;
+    uint32_t critical_low;
+    uint32_t fatal_high;
+    uint32_t fatal_low;
 } __attribute__((packed));
 
 struct pldm_entity_auxiliary_names_pdr_ {
@@ -130,24 +259,21 @@ struct pldm_message_poll_event_data {
     uint32_t data_transfer_handle;
 } __attribute__((packed));
 
-/** @struct pldm_get_event_receiver_resq
- *
- * Structure representing GetEventReceiver response.
- * This structure applies only for MCTP as a transport type.
- */
-struct pldm_get_event_receiver_resp {
-    uint8_t completion_code;
-    uint8_t transport_protocol_type;
-    uint8_t event_receiver_address;
-} __attribute__((packed));
-
-typedef struct pldm_numeric_sensor_pdr pldm_numeric_sensor_pdr_t;
+typedef struct pldm_numeric_sensor_pdr_int8 pldm_numeric_sensor_pdr_int8_t;
+typedef struct pldm_numeric_sensor_pdr_int16 pldm_numeric_sensor_pdr_int16_t;
+typedef struct pldm_numeric_sensor_pdr_int32 pldm_numeric_sensor_pdr_int32_t;
+typedef struct pldm_compact_numeric_sensor_pdr
+    pldm_compact_numeric_sensor_pdr_t;
 typedef struct pldm_state_sensor_pdr pldm_state_sensor_pdr_t;
+typedef struct pldm_state_effecter_pdr pldm_state_effecter_pdr_t;
 typedef struct pldm_sensor_auxiliary_names_pdr
     pldm_sensor_auxiliary_names_pdr_t;
 typedef struct pldm_entity_auxiliary_names_pdr_
     pldm_entity_auxiliary_names_pdr_t;
 typedef struct pldm_message_poll_event_data pldm_message_poll_event_data_t;
+typedef struct pldm_file_descriptor_pdr_data pldm_file_descriptor_pdr_t;
+typedef struct pldm_file_descriptor_file_name pldm_file_descriptor_file_name_t;
+typedef struct pldm_pdr_fru_record_set pldm_pdr_fru_record_set_t;
 
 /* index for bind requests supported by pldm_base */
 enum mod_pldm_api_idx {
@@ -156,6 +282,7 @@ enum mod_pldm_api_idx {
     PLDM_PDR_BIND_REQ_API_IDX,
     PLDM_FRU_BIND_REQ_API_IDX,
     PLDM_UTILS_BIND_REQ_API_IDX,
+    PLDM_FILE_TRANSFER_BIND_REQ_API_IDX,
     PLDM_API_BIND_REQ_API_IDX_COUNT,
 };
 
@@ -253,6 +380,29 @@ typedef struct pldm_base_api {
         pldm_msg_t *msg);
 
     int (*encode_get_types_req)(uint8_t instance_id, pldm_msg_t *msg);
+
+    int (*decode_multipart_receive_req)(
+        const struct pldm_msg *msg,
+        size_t payload_length,
+        uint8_t *pldm_type,
+        uint8_t *transfer_opflag,
+        uint32_t *transfer_ctx,
+        uint32_t *transfer_handle,
+        uint32_t *section_offset,
+        uint32_t *section_length);
+
+    int (*encode_base_multipart_receive_resp)(
+        uint8_t instance_id,
+        const struct pldm_base_multipart_receive_resp *resp,
+        uint32_t checksum,
+        struct pldm_msg *msg,
+        size_t *payload_length);
+
+    int (*decode_base_multipart_receive_resp)(
+        const struct pldm_msg *msg,
+        size_t payload_length,
+        struct pldm_base_multipart_receive_resp *resp,
+        uint32_t *data_integrity_checksum);
 
 } pldm_base_api_t;
 
@@ -413,10 +563,9 @@ typedef struct pldm_platform_api {
 
     int (*encode_get_event_receiver_resp)(
         uint8_t instance_id,
-        uint8_t completion_code,
-        uint8_t transport_protocol_type,
-        uint8_t event_receiver_address_info,
-        struct pldm_msg *msg);
+        struct pldm_get_event_receiver_resp *event_receiver_info,
+        struct pldm_msg *msg,
+        size_t *payload_length);
 
     int (*decode_event_message_buffer_size_req)(
         const struct pldm_msg *msg,
@@ -428,6 +577,29 @@ typedef struct pldm_platform_api {
         uint8_t completion_code,
         uint16_t terminus_max_buffer_size,
         struct pldm_msg *msg);
+
+    int (*decode_set_state_effecter_states_req)(
+        const struct pldm_msg *msg,
+        size_t payload_length,
+        uint16_t *effecter_id,
+        uint8_t *comp_effecter_count,
+        set_effecter_state_field *field);
+
+    int (*encode_set_state_effecter_states_resp)(
+        uint8_t instance_id,
+        uint8_t completion_code,
+        struct pldm_msg *msg);
+
+    int (*decode_get_state_effecter_states_req)(
+        const struct pldm_msg *msg,
+        size_t payload_length,
+        uint16_t *effecter_id);
+
+    int (*encode_get_state_effecter_states_resp)(
+        uint8_t instance_id,
+        struct pldm_get_state_effecter_states_resp *resp,
+        struct pldm_msg *msg,
+        size_t payload_length);
 
 } pldm_platform_api_t;
 
@@ -496,6 +668,18 @@ typedef struct pldm_fru_api {
         uint8_t transfer_flag,
         struct pldm_msg *msg);
 
+    int (*encode_get_fru_record_table_metadata_resp)(
+        uint8_t instance_id,
+        uint8_t completion_code,
+        uint8_t fru_data_major_version,
+        uint8_t fru_data_minor_version,
+        uint32_t fru_table_maximum_size,
+        uint32_t fru_table_length,
+        uint16_t total_record_set_identifiers,
+        uint16_t total_table_records,
+        uint32_t checksum,
+        struct pldm_msg *msg);
+
 } pldm_fru_api_t;
 
 /* type for exposing pldm_util apis to be used by other modules */
@@ -504,4 +688,53 @@ typedef struct pldm_utils_api {
 
     uint8_t (*crc8)(const void *data, size_t size);
 } pldm_utils_api_t;
+
+/* type for exposing pldm_file_transfer apis to be used by other modules */
+typedef struct pldm_file_transfer_api {
+    int (*encode_pldm_file_df_open_req)(
+        uint8_t instance_id,
+        const struct pldm_file_df_open_req *req,
+        struct pldm_msg *msg,
+        size_t *payload_length);
+
+    int (*decode_pldm_file_df_open_req)(
+        const struct pldm_msg *msg,
+        size_t payload_length,
+        struct pldm_file_df_open_req *req);
+
+    int (*encode_pldm_file_df_open_resp)(
+        uint8_t instance_id,
+        const struct pldm_file_df_open_resp *resp,
+        struct pldm_msg *msg,
+        size_t *payload_length);
+
+    int (*decode_pldm_file_df_open_resp)(
+        const struct pldm_msg *msg,
+        size_t payload_length,
+        struct pldm_file_df_open_resp *resp);
+
+    int (*encode_pldm_file_df_close_req)(
+        uint8_t instance_id,
+        const struct pldm_file_df_close_req *req,
+        struct pldm_msg *msg,
+        size_t *payload_length);
+
+    int (*decode_pldm_file_df_close_req)(
+        const struct pldm_msg *msg,
+        size_t payload_length,
+        struct pldm_file_df_close_req *req);
+
+    int (*encode_pldm_file_df_close_resp)(
+        uint8_t instance_id,
+        const struct pldm_file_df_close_resp *resp,
+        struct pldm_msg *msg,
+        size_t *payload_length);
+
+    int (*decode_pldm_file_df_close_resp)(
+        const struct pldm_msg *msg,
+        size_t payload_length,
+        struct pldm_file_df_close_resp *resp);
+
+} pldm_file_transfer_api_t;
+
 #endif /* MOD_PLDM_H */

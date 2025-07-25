@@ -25,6 +25,7 @@
 #include <fwk_module.h>
 #include <fwk_module_idx.h>
 #include <fwk_status.h>
+#include <fwk_string.h>
 
 #include <stddef.h>
 #include <stdint.h>
@@ -76,6 +77,22 @@ struct mod_mhu3_ctx {
     struct mhu3_device_ctx *device_ctx_table;
     /* Number of devices in the device context table */
     unsigned int device_count;
+    // Data for IMPDEF MCP multiple notif
+
+    /* Buffer holding TDCR to be sent */
+    uint32_t *buffer;
+
+    /* How many messages do we need to send */
+    uint32_t outgoing_msg;
+
+    /* How many did we send */
+    uint32_t sent_msg;
+
+    /* Which slot do we use ? SCP <-> MCP */
+    fwk_id_t slot_id;
+
+    /* Remaining payload */
+    size_t remaining_payload;
 };
 
 struct channel_status_data {
@@ -84,6 +101,11 @@ struct channel_status_data {
     /* Channel flag position */
     uint32_t position;
 };
+
+static void mhu2_continue_message(
+    uint32_t *buffer,
+    fwk_id_t slot_id,
+    size_t remaining_payload);
 
 static struct mod_mhu3_ctx mhu3_ctx;
 
@@ -99,6 +121,7 @@ static void mhu3_isr(void)
     struct mhu3_mbx_mdbcw_reg *mdbcw_reg;
     unsigned int pending = 0U;
 
+    // FWK_LOG_CRIT("mhu3_isr\n");
     status = fwk_interrupt_get_current(&interrupt);
     if (status != FWK_SUCCESS) {
         return;
@@ -122,6 +145,9 @@ static void mhu3_isr(void)
     mdbcw_reg = (struct mhu3_mbx_mdbcw_reg
                      *)((uint8_t *)mbx_reg + MHU3_MBX_MDBCW_PAGE_OFFSET);
 
+    // FWK_LOG_CRIT("device idx %u\n", device_idx);
+    // FWK_LOG_CRIT("DBCH INT ST %lu\n", mbx_reg->MBX_DBCH_INT_ST[0]);
+
     while (pending < device_ctx->channels_count) {
         channel = &(device_ctx->config->channels[pending]);
         channel_ctx = &(device_ctx->channel_ctx_table[pending]);
@@ -141,6 +167,40 @@ static void mhu3_isr(void)
              * although MHUv3 supports upto 128 channels, it is not
              * expected hardware to be configured more than 32 channels.
              */
+            // FWK_LOG_CRIT("mbx channel is %u\n", channel->dbch.mbx_channel);
+            //  We need this to work like MHU2 -- verify each bit of the
+            //  doorbell channel 0 is A2P 1 is P2A 2 is custom to send a message
+            //  in chunks Just to make sure, we only do this for MCP-SCP MHU --
+            //  device idx 2
+            if (device_idx == 2) {
+                unsigned int slot;
+                slot = __builtin_ctz(
+                    mdbcw_reg[channel->dbch.mbx_channel].MDBCW_ST);
+                if (slot == channel->dbch.mbx_flag_pos) { // Clear IRQ 0 or 1
+                    mdbcw_reg[channel->dbch.mbx_channel].MDBCW_CLR |=
+                        (1UL << channel->dbch.mbx_flag_pos);
+                    if (channel_ctx->transport_id_bound) { // FWK_LOG_CRIT("transport_id_bound
+                                                           // device 2\n");
+                        channel_ctx->transport_api->signal_message(
+                            channel_ctx->transport_id);
+                    }
+                }
+
+                // if slot == 2, we want the last pass to do
+                // mhu2_continue_message
+                if ((slot == 2) &&
+                    (pending == device_ctx->channels_count - 1)) {
+                    mhu2_continue_message(
+                        mhu3_ctx.buffer,
+                        mhu3_ctx.slot_id,
+                        mhu3_ctx.remaining_payload);
+                    mdbcw_reg[channel->dbch.mbx_channel].MDBCW_CLR |=
+                        (1UL << slot);
+                }
+
+                break;
+            }
+
             if (((1u << channel->dbch.mbx_channel) &
                  mbx_reg->MBX_DBCH_INT_ST[0]) != 0u) {
                 /*
@@ -148,9 +208,11 @@ static void mhu3_isr(void)
                  * is set. However, we are using only one flag(bit) of
                  * corresponding doorbell channel for communication.
                  */
+
                 mdbcw_reg[channel->dbch.mbx_channel].MDBCW_CLR |=
                     (1UL << channel->dbch.mbx_flag_pos);
                 if (channel_ctx->transport_id_bound) {
+                    // FWK_LOG_CRIT("transport_id_bound\n");
                     channel_ctx->transport_api->signal_message(
                         channel_ctx->transport_id);
                 }
@@ -211,6 +273,7 @@ static int mhu3_raise_interrupt(fwk_id_t ch_id)
     pbx_reg = (struct mhu3_pbx_reg *)device_ctx->config->out;
     channel = &(device_ctx->config->channels[ch_idx]);
 
+    // FWK_LOG_CRIT("mhu3_raise_interrupt ch_idx %u\n", ch_idx);
     switch (channel->type) {
     case MOD_MHU3_CHANNEL_TYPE_DBCH:
         pdbcw_reg = (struct mhu3_pbx_pdbcw_reg
@@ -219,6 +282,8 @@ static int mhu3_raise_interrupt(fwk_id_t ch_id)
         channel_stat.st_reg = &pdbcw_reg[dbch_channel->pbx_channel].PDBCW_ST;
         channel_stat.position = 0x1u << dbch_channel->pbx_flag_pos;
 
+        // FWK_LOG_CRIT("st_reg %lu position %lu\n", *channel_stat.st_reg,
+        // channel_stat.position);
         /*
          * We can use up to 32 flags(bits) per channels for 32 events, however
          * we are using only 1 flag(bit) per channel
@@ -239,6 +304,8 @@ static int mhu3_raise_interrupt(fwk_id_t ch_id)
         }
 #endif
 
+        // FWK_LOG_CRIT("raising IRQ channel %u flag %u\n",
+        // dbch_channel->pbx_channel, dbch_channel->pbx_flag_pos);
         pdbcw_reg[dbch_channel->pbx_channel].PDBCW_SET |= 0x1u
             << dbch_channel->pbx_flag_pos;
         status = FWK_SUCCESS;
@@ -382,6 +449,331 @@ static int mhu3_fch_register_callback(
 
 #endif
 
+/*
+ * transport module driver API
+ */
+
+static void mhu2_continue_message(
+    uint32_t *buffer,
+    fwk_id_t slot_id,
+    size_t remaining_payload)
+{
+    struct mhu3_pbx_reg *pbx_reg;
+    struct mhu3_pbx_pdbcw_reg *pdbcw_reg;
+    struct mhu3_device_ctx *device_ctx;
+    uint8_t channel_count;
+    uint8_t db_ch = 0, ch = 0;
+    uint32_t buffer_idx = 0;
+
+    // FWK_LOG_CRIT("mh2_continue_message remaining %d\n", remaining_payload);
+
+    device_ctx =
+        &mhu3_ctx.device_ctx_table
+             [2 /*fwk_id_get_element_idx(device_id)*/]; // hardcode for now
+    /* Get the channel used for doorbell */
+    //    db_ch = channel_ctx->config->channel;
+
+    /* Get a pointer to MHUv3 send register */
+    pbx_reg = (struct mhu3_pbx_reg *)device_ctx->config->out;
+    pdbcw_reg = (struct mhu3_pbx_pdbcw_reg
+                     *)((uint8_t *)pbx_reg + MHU3_PBX_PDBCW_PAGE_OFFSET);
+
+    /* Read the number of channels implemented */
+    channel_count = pbx_reg->PBX_DBCH_CFG0 & 0xFF;
+
+    /* We can send channel_count - 1 u32 every message */
+    buffer_idx = (channel_count - 1) * mhu3_ctx.sent_msg;
+
+    /* Turn on receiver */
+
+    /* Get the channel used for doorbell */
+    //    db_ch = channel_ctx->config->channel;
+
+    // This is the case on the last outgoing message -- we do not
+    // necessarily use all registers
+    if ((channel_count - 1) > (int)(remaining_payload / sizeof(uint32_t)))
+        channel_count = remaining_payload / sizeof(uint32_t) + 1;
+    /* Copy the in-band message to the message status registers */
+    for (uint8_t idx = 0; ch < channel_count; ch++) {
+        /* Skip the doorbell channel */
+        if (ch == db_ch)
+            continue;
+
+        // FWK_LOG_CRIT("send->channel[%u].STAT_SET =0x%lx\n", ch,
+        // buffer[buffer_idx + idx]);
+        pdbcw_reg[ch].PDBCW_SET = buffer[buffer_idx + idx];
+        idx++;
+    }
+
+    mhu3_ctx.sent_msg++;
+    if (mhu3_ctx.sent_msg !=
+        mhu3_ctx.outgoing_msg) // Still need to send messages
+        // DB register does not send any info
+        mhu3_ctx.remaining_payload -= (channel_count - 1) * sizeof(uint32_t);
+    else { // Finished, clean up
+        fwk_mm_free(mhu3_ctx.buffer);
+        mhu3_ctx.outgoing_msg = 0;
+        mhu3_ctx.sent_msg = 0;
+        mhu3_ctx.slot_id = FWK_ID_NONE;
+        mhu3_ctx.remaining_payload = 0;
+    }
+
+    pdbcw_reg[db_ch].PDBCW_SET = 1 << 2;
+}
+
+static int mhu2_split_and_send_message(
+    struct mod_transport_buffer *message,
+    fwk_id_t slot_id)
+{
+    struct mhu3_pbx_reg *pbx_reg;
+    struct mhu3_pbx_pdbcw_reg *pdbcw_reg;
+    struct mhu3_device_ctx *device_ctx;
+    uint8_t channel_count;
+    size_t payload_size;
+    uint8_t db_ch = 0, ch = 0;
+    uint32_t *msg_ptr;
+
+    device_ctx =
+        &mhu3_ctx.device_ctx_table
+             [2 /*fwk_id_get_element_idx(device_id)*/]; // hardcode for now
+    /* Get the channel used for doorbell */
+    //    db_ch = channel_ctx->config->channel;
+
+    /* Get pointer to the message to be sent */
+    msg_ptr = (uint32_t *)message;
+
+    /* Get a pointer to MHUv3 send register */
+    pbx_reg = (struct mhu3_pbx_reg *)device_ctx->config->out;
+    pdbcw_reg = (struct mhu3_pbx_pdbcw_reg
+                     *)((uint8_t *)pbx_reg + MHU3_PBX_PDBCW_PAGE_OFFSET);
+
+    /* Calculate the size of the payload */
+    payload_size = message->length - sizeof(message->message_header);
+
+    /* Read the number of channels implemented */
+    channel_count = pbx_reg->PBX_DBCH_CFG0 & 0xFF;
+
+    // How many messages do we need to send
+    mhu3_ctx.outgoing_msg =
+        (payload_size / sizeof(uint32_t) + 7) / (channel_count - 1);
+    // If not exact multiple, send 1 more message
+    if ((payload_size / sizeof(uint32_t) + 7) % (channel_count - 1))
+        mhu3_ctx.outgoing_msg++;
+
+    mhu3_ctx.sent_msg = 0;
+    mhu3_ctx.buffer =
+        fwk_mm_calloc(7 + payload_size / sizeof(uint32_t), sizeof(uint32_t));
+    mhu3_ctx.slot_id = slot_id;
+    mhu3_ctx.remaining_payload = payload_size + 7 * sizeof(uint32_t);
+    fwk_str_memcpy(mhu3_ctx.buffer, message, mhu3_ctx.remaining_payload);
+
+    /* Turn on receiver */
+
+    /* Get the channel used for doorbell */
+    //    db_ch = channel_ctx->config->channel;
+
+    /* Copy the in-band message to the message status registers */
+    for (uint8_t idx = 0; ch < (9 /*min_channels_required*/ - 1); ch++) {
+        /* Skip the doorbell channel */
+        if (ch == db_ch)
+            continue;
+
+        // FWK_LOG_CRIT("send->channel[%u].STAT_SET =0x%lx\n", ch,
+        // msg_ptr[idx]);
+        pdbcw_reg[ch].PDBCW_SET = msg_ptr[idx];
+        idx++;
+    }
+
+    /*
+     * If we have payload to be sent, copy the payload to message status
+     * registers.
+     */
+    if (payload_size != 0) {
+        for (uint8_t payload_idx = 0; payload_idx < channel_count - ch;
+             payload_idx++) {
+            /* Skip the doorbell channel */
+            if ((ch + payload_idx) == db_ch)
+                continue;
+
+            // FWK_LOG_CRIT("send->channel[%u].STAT_SET =0x%lx\n", payload_idx +
+            // ch, message->payload[payload_idx]);
+            pdbcw_reg[payload_idx + ch].PDBCW_SET =
+                message->payload[payload_idx];
+        }
+    }
+
+    /* Receiver no longer required */
+
+    // Update data for mhu2_continue_message()
+    mhu3_ctx.remaining_payload -= (channel_count - 1) * sizeof(uint32_t);
+    // FWK_LOG_CRIT("ctx.remaining_payload %d\n", mhu3_ctx.remaining_payload);
+    mhu3_ctx.sent_msg++;
+
+    return FWK_SUCCESS;
+}
+
+static int mhu2_send_message(
+    struct mod_transport_buffer *message,
+    fwk_id_t slot_id)
+{
+    struct mhu3_pbx_reg *pbx_reg;
+    struct mhu3_pbx_pdbcw_reg *pdbcw_reg;
+    struct mhu3_device_ctx *device_ctx;
+    uint8_t channel_count;
+    size_t payload_size;
+    uint8_t db_ch = 0, ch = 0;
+    uint8_t channels_used_for_payload = 0;
+    uint32_t *msg_ptr;
+
+    // FWK_LOG_CRIT("mhu2_send_message\n");
+    device_ctx =
+        &mhu3_ctx.device_ctx_table
+             [2 /*fwk_id_get_element_idx(device_id)*/]; // hardcode for now
+    /* Get the channel used for doorbell */
+    //    db_ch = channel_ctx->config->channel;
+
+    /* Get pointer to the message to be sent */
+    msg_ptr = (uint32_t *)message;
+
+    /* Get a pointer to MHUv3 send register */
+    pbx_reg = (struct mhu3_pbx_reg *)device_ctx->config->out;
+    pdbcw_reg = (struct mhu3_pbx_pdbcw_reg
+                     *)((uint8_t *)pbx_reg + MHU3_PBX_PDBCW_PAGE_OFFSET);
+
+    /* Calculate the size of the payload */
+    payload_size = message->length - sizeof(message->message_header);
+
+    /* Calculate the number of channels required for payload */
+    if (payload_size) {
+        channels_used_for_payload =
+            payload_size / 4 /*MHU_CHANNEL_STATUS_REGISTER_WIDTH*/;
+    }
+
+    /* Read the number of channels implemented */
+    channel_count = pbx_reg->PBX_DBCH_CFG0 & 0xFF;
+
+    // FWK_LOG_CRIT("channel_count %u channels_used_for_payload %u\n",
+    // channel_count, channels_used_for_payload);
+    /* Check if minimum number of MHUv2 channels are available */
+    if (channel_count <
+        (9 /*min_channels_required */ + channels_used_for_payload)) {
+        // FWK_LOG_INFO(
+        //     "[MHUv2] ERROR! Message length exceeds the number of MHUv2"
+        //     "channels available");
+        // return FWK_E_SUPPORT;
+        // How many messages do we need to send to fit all data?
+        return mhu2_split_and_send_message(message, slot_id);
+    }
+    // If round 0, same code as before
+    // if round 1 ++, skip min_channels and just use as data.
+
+    /* Turn on receiver */
+
+    /* Get the channel used for doorbell */
+    db_ch = 0 /*channel_ctx->config->channel*/; // hardcode for now
+
+    /* Copy the in-band message to the message status registers */
+    for (uint8_t idx = 0; ch < (9 /*min_channels_required*/ - 1); ch++) {
+        /* Skip the doorbell channel */
+        if (ch == db_ch)
+            continue;
+
+        // FWK_LOG_CRIT("pdbcw_reg[%u].PDBCW_SET = 0x%lx\n", ch, msg_ptr[idx]);
+        pdbcw_reg[ch].PDBCW_SET = msg_ptr[idx];
+        idx++;
+    }
+
+    /*
+     * If we have payload to be sent, copy the payload to message status
+     * registers.
+     */
+    if (payload_size != 0) {
+        for (uint8_t payload_idx = 0; payload_idx <
+             (payload_size / 4 /*MHU_CHANNEL_STATUS_REGISTER_WIDTH*/);
+             payload_idx++) {
+            /* Skip the doorbell channel */
+            if ((ch + payload_idx) == db_ch)
+                continue;
+
+            // FWK_LOG_CRIT("pdbcw_reg[%u].PDBCW_SET = 0x%lx\n", payload_idx +
+            // ch, message->payload[payload_idx]);
+            pdbcw_reg[payload_idx + ch].PDBCW_SET =
+                message->payload[payload_idx];
+        }
+    }
+
+    return FWK_SUCCESS;
+}
+
+static int mhu2_get_message(
+    struct mod_transport_buffer *message,
+    fwk_id_t slot_id)
+{
+    struct mhu3_mbx_reg *mbx_reg;
+    struct mhu3_mbx_mdbcw_reg *mdbcw_reg;
+    struct mhu3_device_ctx *device_ctx;
+    // unsigned int device_idx;
+    size_t payload_size;
+    uint8_t db_ch = 0, ch = 0;
+    uint32_t *msg_ptr;
+
+    // FWK_LOG_CRIT("mhu3_get_message\n");
+    device_ctx =
+        &mhu3_ctx.device_ctx_table
+             [2 /*fwk_id_get_element_idx(device_id)*/]; // hardcode for now
+    /* Get the channel used for doorbell */
+    //    db_ch = channel_ctx->config->channel;
+
+    /* Get a pointer to buffer */
+    msg_ptr = (uint32_t *)message;
+
+    /* Get a pointer to MHUv3 receive register */
+    mbx_reg = (struct mhu3_mbx_reg *)device_ctx->config->in;
+    mdbcw_reg = (struct mhu3_mbx_mdbcw_reg
+                     *)((uint8_t *)mbx_reg + MHU3_MBX_MDBCW_PAGE_OFFSET);
+
+    // FWK_LOG_CRIT("mbx_reg at %p mdbcw_reg at %p\n", (void *)mbx_reg, (void
+    // *)mdbcw_reg);
+
+    /* Copy the in-band message from message status registers */
+    for (uint8_t idx = 0; ch < (9 /*min_channels_required*/ - 1); ch++) {
+        /* Skip doorbell channel */
+        if (ch == db_ch)
+            continue;
+
+        msg_ptr[idx++] = mdbcw_reg[ch].MDBCW_ST;
+        // FWK_LOG_CRIT("msg_ptr[%u].MDBCW_ST = 0x%lx\n", idx - 1, msg_ptr[idx -
+        // 1]);
+        /* Clear the message status register */
+        mdbcw_reg[ch].MDBCW_CLR = 0xffffffff;
+    }
+
+    /* Calculate size of the received payload */
+    payload_size = message->length - sizeof(message->message_header);
+    // payload_size = 0;
+
+    /* If payload is present, copy it from the message status registers */
+    if (payload_size != 0) {
+        for (uint8_t payload_idx = 0; payload_idx <
+             (payload_size / 4 /*MHU_CHANNEL_STATUS_REGISTER_WIDTH*/);
+             payload_idx++) {
+            /* Skip doorbell channel */
+            if ((ch + payload_idx) == db_ch)
+                continue;
+
+            message->payload[payload_idx] =
+                mdbcw_reg[payload_idx + ch].MDBCW_ST;
+
+            // FWK_LOG_CRIT("msg_ptr[%u].MDBCW_ST = 0x%lx\n", payload_idx,
+            // msg_ptr[payload_idx]);
+            /* Clear the message status register */
+            mdbcw_reg[payload_idx + ch].MDBCW_CLR = 0xffffffff;
+        }
+    }
+
+    return FWK_SUCCESS;
+}
+
 static struct mod_transport_driver_api mhu3_mod_transport_driver_api = {
     .trigger_event = mhu3_raise_interrupt,
 #ifdef BUILD_HAS_FAST_CHANNELS
@@ -389,6 +781,8 @@ static struct mod_transport_driver_api mhu3_mod_transport_driver_api = {
     .get_fch_interrupt_type = mhu3_get_fch_interrupt_type,
     .fch_register_callback = mhu3_fch_register_callback,
 #endif
+    .send_message = mhu2_send_message,
+    .get_message = mhu2_get_message,
 };
 
 /*
@@ -423,6 +817,7 @@ static int mhu3_device_init(
     struct mhu3_device_ctx *device_ctx;
     struct mhu3_mbx_reg *mbx_reg;
     struct mhu3_pbx_reg *pbx_reg;
+    struct mhu3_mbx_mdbcw_reg *mdbcw_reg;
     uint32_t fch_cfg0, ext_suprt;
     struct mod_mhu3_channel_config *channel;
     unsigned int channel_num;
@@ -513,6 +908,31 @@ static int mhu3_device_init(
             }
         }
     }
+    // INBAND
+    mdbcw_reg = (struct mhu3_mbx_mdbcw_reg
+                     *)((uint8_t *)mbx_reg + MHU3_MBX_MDBCW_PAGE_OFFSET);
+
+    channel_num = mbx_reg->MBX_DBCH_CFG0 & 0xFF;
+    // FWK_LOG_CRIT("MBX %u has %u doorbell channels\n",
+    // fwk_id_get_element_idx(device_id), channel_num); FWK_LOG_CRIT("PBX %u has
+    // %lu doorbell channels\n", fwk_id_get_element_idx(device_id),
+    // pbx_reg->PBX_DBCH_CFG0 & 0xFF);
+    if (fwk_id_get_element_idx(device_id) >= 2) { // HACK, for MCP
+        // FWK_LOG_CRIT("Masking MHU\n");
+        for (uint8_t ch = 0; ch < channel_num; ch++) {
+            /* Skip the channel used for doorbell */
+            if (ch == 0) // Doorbell is channel 0
+                continue;
+
+            /*
+             * Set channel mask.
+             *
+             * Masked channels don't generate interrupt when data is written
+             * to them.
+             */
+            mdbcw_reg[ch].MDBCW_MSK_SET = 0xffffffff;
+        }
+    }
 
     return status;
 }
@@ -525,6 +945,7 @@ static int mhu3_bind(fwk_id_t id, unsigned int round)
     unsigned int channel_idx;
 
     if ((round == 1) && fwk_id_is_type(id, FWK_ID_TYPE_ELEMENT)) {
+        // FWK_LOG_CRIT("mhu3 bind id %u\n", fwk_id_get_element_idx(id));
         device_ctx = &mhu3_ctx.device_ctx_table[fwk_id_get_element_idx(id)];
 
 #ifdef BUILD_HAS_MOD_TIMER
@@ -546,6 +967,7 @@ static int mhu3_bind(fwk_id_t id, unsigned int round)
              channel_idx++) {
             channel_ctx = &device_ctx->channel_ctx_table[channel_idx];
             if (channel_ctx->transport_id_bound) {
+                // FWK_LOG_CRIT("mhu3 module_bind channel %u\n", channel_idx);
                 status = fwk_module_bind(
                     channel_ctx->transport_id,
                     FWK_ID_API(
@@ -591,6 +1013,8 @@ static int mhu3_process_bind_request(
     channel_ctx = &(device_ctx->channel_ctx_table[ch_idx]);
     api_id_type = (enum mod_mhu3_api_idx)fwk_id_get_api_idx(api_id);
 
+    // FWK_LOG_CRIT("mhu3_process_bind_request for device %u sub elem id %u\n",
+    // fwk_id_get_element_idx(target_id), ch_idx);
     switch (api_id_type) {
     case MOD_MHU3_API_IDX_TRANSPORT_DRIVER:
         channel_ctx->transport_id = source_id;

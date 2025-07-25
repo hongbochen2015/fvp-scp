@@ -3,15 +3,15 @@
 
 #include <mod_mctp.h>
 
-#define PCC_SUBSPACE_0      0x50434300
-#define PCC_SUBSPACE_1      0x50434301
-#define PCC_MCTP_COMMAND    0x5054434D // PTCM
+#define PCC_SUBSPACE_0   0x50434300
+#define PCC_SUBSPACE_1   0x50434301
+#define PCC_MCTP_COMMAND 0x5054434D // PTCM
 
-#define PCC_TX_BUFFER_SIZE  128
+#define PCC_TX_BUFFER_SIZE 128
 
 struct mod_mctp_pcc_config {
-  fwk_id_t driver_id;
-  fwk_id_t driver_api_id;
+    fwk_id_t driver_id;
+    fwk_id_t driver_api_id;
 };
 
 /* mctp_pcc supports the follwoing bind requests */
@@ -34,7 +34,7 @@ struct mctp_pcc_pkt {
     uint32_t flags;
     uint32_t length;
     uint32_t command;
-    uint8_t  mctp_payload[];
+    uint8_t mctp_payload[];
 };
 #pragma pack()
 
