@@ -48,6 +48,7 @@ struct _pldm_cper_event_data_firmware_error_record_reference {
     uint8_t format_version;
     uint8_t format_type;
     uint16_t event_data_length;
+    EFI_COMMON_ERROR_RECORD_HEADER header;
     EFI_ERROR_SECTION_DESCRIPTOR section_descriptor;
     EFI_FIRMWARE_ERROR_DATA section_data;
 } __attribute__((packed));

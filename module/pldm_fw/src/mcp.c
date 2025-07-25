@@ -20,21 +20,42 @@ pldm_fw_terminus_ctx_t pldm_fw_mcp_ctx;
 
 pldm_cper_event_data_firmware_error_record_reference cper_event_data1 = {
     .format_version = 0x01,
-    .format_type = 0x01,
-    .event_data_length = sizeof(EFI_ERROR_SECTION_DESCRIPTOR) + sizeof(EFI_FIRMWARE_ERROR_DATA),
+    .format_type = 0x00,
+    .event_data_length = sizeof(EFI_COMMON_ERROR_RECORD_HEADER) + sizeof(EFI_ERROR_SECTION_DESCRIPTOR) + sizeof(EFI_FIRMWARE_ERROR_DATA),
+    .header = {
+        .SignatureStart = 0x52455043, //CPER
+        .Revision = 0x00,
+        .SignatureEnd = 0xFFFFFFFF,
+        .SectionCount = 1,
+        .ErrorSeverity = 2,
+        .ValidationBits = 3,
+        .RecordLength = 232,
+        .TimeStamp = {0x15, 0x1E, 0x10, 0x00, 0x19, 0x07, 0x25, 0x20},
+        .PlatformID = {0x00},
+        .PartitionID = {0x00},
+        .CreatorID = {0x00},
+        .NotificationType = {0x4e292f96, 0xd843, 0x4a55, {0xa8, 0xc2, 0xd4, 0x81, 0xf2, 0x7e, 0xbe, 0xee}},
+        .RecordID = 0x6b8b4567,
+        .Flags = 0x04,
+        .PersistenceInfo = 0x00,
+        .Resv1 = {0x00},
+    },
     .section_descriptor = {
-        .SectionOffset = 72,
+        .SectionOffset = 200,
         .SectionLength = sizeof(EFI_FIRMWARE_ERROR_DATA),
-        .Revision = 0x0100,
-        .SecValidMask = 0x0,
-        .SectionFlags = 0x0,
-        .SectionType = {0xe19e3d16, 0xbc11, 0x11e4, {0x9c, 0xaa, 0xc2, 0x05, 0x1d, 0x5d, 0x46, 0xb0}},
-        .Severity = 3,
+        .Revision = 0x202c,
+        .SecValidMask = 0x3,
+        .Resv1 = 0x00,
+        .SectionFlags = 0x53,
+        .SectionType = {0x81212a96, 0x09ed, 0x4996, {0x94, 0x71, 0x8d, 0x72, 0x9c, 0x8e, 0x69, 0xed}},
+        .FruId = { 0xd56bcc48, 0x0f1d, 0x1894, {0x9b, 0x87, 0x56, 0x29, 0x1f, 0x79, 0x62, 0xad}},
+        .Severity = 0x01,
+        .FruString = "Arm MCP Firmware",
     },
     .section_data = {
         .ErrorType = 2,
         .Revision = 2,
-        .RecordIdGuid = {0x12345678, 0xabcd, 0xdcba, {0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08}},
+        .RecordIdGuid = {0xc121d261, 0x1f16, 0x4583, {0x88, 0x48, 0xe8, 0x89, 0xd9, 0x03, 0xbd, 0x19}},
     },
 };
 
@@ -475,7 +496,7 @@ void mcp_init(pldm_pdr_api_t *api)
         (uint8_t *)&cper_event_data1,
         sizeof(cper_event_data1),
         PLDM_CPER_EVENT,
-        0x38360c04);
+        0x5E9F761B);
 #endif
 
     FWK_LOG_INFO(MOD_NAME "mcp context:");
