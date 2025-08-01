@@ -200,7 +200,7 @@ static int mctp_pcc_signal_message(fwk_id_t channel_id)
 
 
     if (memcmp(&mctp_command, &pcc_pkt->command, sizeof(pcc_pkt->command)) == 0) {
-#if FWK_LOG_LEVEL <= FWK_LOG_LEVEL_INFO
+#if FWK_LOG_LEVEL < FWK_LOG_LEVEL_INFO
         uint32_t idx = 0;
 
         FWK_LOG_INFO(MOD_NAME "Receive a incoming request (%ld) - ", payload_length);

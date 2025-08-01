@@ -42,16 +42,22 @@ set(SCP_LOG_LEVEL "DEBUG" PARENT_SOPE)
 target_sources(
     rdv3r1-mcp-bl2
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/config_armv7m_mpu.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_mhu3.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_transport.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_apcontext.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_atu.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_mcp_platform.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_debugger_cli.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_clock.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_pl011.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_timer.c"
-	    "${CMAKE_CURRENT_SOURCE_DIR}/config_gtimer.c"
-	    "${CMAKE_CURRENT_SOURCE_DIR}/config_debugger_cli.c"
-	    "${CMAKE_CURRENT_SOURCE_DIR}/config_mctp.c"
-	    "${CMAKE_CURRENT_SOURCE_DIR}/config_mctp_serial.c"
-	    "${CMAKE_CURRENT_SOURCE_DIR}/config_mctp_fw.c"
-	    "${CMAKE_CURRENT_SOURCE_DIR}/config_pldm_fw.c"
-	    "${CMAKE_CURRENT_SOURCE_DIR}/config_pldm.c")
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_gtimer.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_mctp.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_mctp_pcc.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_mctp_serial.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_mctp_fw.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_pldm_fw.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_pldm.c")
 
 #
 # Use for libpldm

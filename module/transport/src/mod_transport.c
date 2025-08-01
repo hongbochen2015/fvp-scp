@@ -18,6 +18,10 @@
 #    include <mod_scmi.h>
 #endif
 
+#ifdef BUILD_HAS_MOD_MCTP_PCC
+#    include <mod_mctp_pcc.h>
+#endif
+
 #include <mod_transport.h>
 
 #include <fwk_assert.h>
@@ -72,10 +76,15 @@ struct transport_channel_ctx {
 #endif
         /* For Firmware messages or errors */
         struct mod_transport_firmware_signal_api *firmware_signal_api;
+
+#ifdef BUILD_HAS_MOD_MCTP_PCC
+        /* For MCTP over PCC message or errors */
+        struct mod_transport_mctp_pcc_signal_api *mctp_pcc_signal_api;
+#endif
     } transport_signal;
 
     /* Flag indicating the service bound to the channel is of type SCMI */
-    bool is_scmi;
+    int service_type;
 
     /* Flag indicating that the out-band mailbox is ready */
     bool out_band_mailbox_ready;
@@ -445,6 +454,101 @@ static int transport_trigger_interrupt(fwk_id_t channel_id)
         channel_ctx->config->driver_id);
 }
 
+#ifdef BUILD_HAS_MOD_MCTP_PCC
+
+static int transport_pcc_get_payload(
+    fwk_id_t channel_id,
+    const void **payload,
+    size_t *size)
+{
+    struct transport_channel_ctx *channel_ctx;
+    struct mctp_pcc_pkt *pcc_pkt;
+
+    if (payload == NULL || size == NULL) {
+        fwk_unexpected();
+        return FWK_E_PARAM;
+    }
+
+    channel_ctx =
+        &transport_ctx.channel_ctx_table[fwk_id_get_element_idx(channel_id)];
+
+    fwk_assert(
+        channel_ctx->config->transport_type !=
+        MOD_TRANSPORT_CHANNEL_TRANSPORT_TYPE_NONE);
+
+    if (!channel_ctx->locked) {
+        return FWK_E_ACCESS;
+    }
+
+    *payload = channel_ctx->in;
+
+    pcc_pkt = (struct mctp_pcc_pkt *)channel_ctx->in;
+    *size = sizeof(struct mctp_pcc_pkt) + pcc_pkt->length -
+        sizeof(pcc_pkt->command);
+
+    return FWK_SUCCESS;
+}
+
+static int transport_pcc_transmit(
+    fwk_id_t channel_id,
+    uint32_t message_header,
+    const void *payload,
+    size_t size,
+    bool request_ack_by_interrupt)
+{
+    struct transport_channel_ctx *channel_ctx;
+    struct mctp_pcc_pkt *buffer = NULL;
+    enum mod_transport_channel_transport_type transport_type;
+    size_t aligned_size = size;
+    uint8_t aligned_buffer[128] = { 0 };
+
+    channel_ctx =
+        &transport_ctx.channel_ctx_table[fwk_id_get_element_idx(channel_id)];
+
+    transport_type = channel_ctx->config->transport_type;
+
+    fwk_assert(transport_type != MOD_TRANSPORT_CHANNEL_TRANSPORT_TYPE_NONE);
+
+#if defined(BUILD_HAS_INBAND_MSG_SUPPORT)
+    if (transport_type == MOD_TRANSPORT_CHANNEL_TRANSPORT_TYPE_IN_BAND) {
+        FWK_LOG_ERR("%s ERROR. IN-BAND MESSAGES NOT SUPPORTED!", MOD_NAME);
+        return FWK_E_SUPPORT;
+    }
+#endif
+
+    /* Use shared mailbox for out-band messages */
+    buffer = ((struct mctp_pcc_pkt *)
+                  (channel_ctx->config->out_band_mailbox_address +
+                   channel_ctx->config->out_band_mailbox_size));
+
+    /* Copy the payload */
+    if (payload != NULL && size != 0) {
+        if (size > (sizeof(aligned_buffer) - 4)) {
+            FWK_LOG_ERR("Aligned buffer size not enough. ");
+            return FWK_E_SIZE;
+        }
+
+        fwk_str_memcpy(aligned_buffer, payload, size);
+        if (size % 4) {
+            aligned_size += (4 - (size % 4));
+        }
+        fwk_str_memcpy(buffer, aligned_buffer, aligned_size);
+    }
+
+    /* Notify the agent/platform and return */
+    return channel_ctx->driver_api->trigger_event(
+        channel_ctx->config->driver_id);
+}
+
+static const struct mod_transport_mctp_pcc_api transport_mctp_pcc_api = {
+    .get_secure = transport_get_secure,
+    .get_max_payload_size = transport_get_max_payload_size,
+    .get_payload = transport_pcc_get_payload,
+    .transmit = transport_pcc_transmit,
+    .release_transport_channel_lock = transport_release_channel_lock,
+};
+#endif
+
 #ifdef BUILD_HAS_MOD_SCMI
 static const struct mod_scmi_to_transport_api
     transport_mod_scmi_to_transport_api = {
@@ -588,6 +692,106 @@ static const struct mod_transport_fast_channels_api
     };
 #endif
 
+#ifdef BUILD_HAS_MOD_MCTP_PCC
+static int transport_mctp_pcc_handler(struct transport_channel_ctx *channel_ctx)
+{
+    struct mctp_pcc_pkt *in, *out;
+    int status = FWK_E_SUPPORT;
+    struct mctp_pcc_pkt *shared_memory;
+    size_t payload_size;
+
+    enum mod_transport_channel_transport_type transport_type;
+
+    /* Check if we are already processing */
+    if (channel_ctx->locked) {
+        return FWK_E_STATE;
+    }
+
+    in = (struct mctp_pcc_pkt *)channel_ctx->in;
+    out = (struct mctp_pcc_pkt *)channel_ctx->out;
+
+    transport_type = channel_ctx->config->transport_type;
+
+#if defined(BUILD_HAS_INBAND_MSG_SUPPORT)
+    if (transport_type == MOD_TRANSPORT_CHANNEL_TRANSPORT_TYPE_IN_BAND) {
+        FWK_LOG_ERR(MOD_NAME "MCTP PCC In-Band Not Implemented.");
+        return FWK_E_SUPPORT;
+    }
+#endif
+#if defined(BUILD_HAS_OUTBAND_MSG_SUPPORT)
+    if (transport_type == MOD_TRANSPORT_CHANNEL_TRANSPORT_TYPE_OUT_BAND) {
+        shared_memory = ((struct mctp_pcc_pkt *)
+                             channel_ctx->config->out_band_mailbox_address);
+        /*
+         * Copy the contents from shared mailbox to internal read buffer.
+         * note: payload is not copied yet.
+         */
+        fwk_str_memcpy(in, shared_memory, sizeof(struct mctp_pcc_pkt));
+    }
+
+#endif
+
+    /*
+     * Set the channel context as locked until the bound service completes
+     * processing the message.
+     */
+    channel_ctx->locked = true;
+
+    /* mirror contents in the read & write buffers (Payload not copied) */
+    fwk_str_memcpy(out, in, sizeof(struct mctp_pcc_pkt));
+
+    if (in->length > channel_ctx->max_payload_size) {
+        if (channel_ctx->service_type == MOD_TRANSPORT_SERIVCE_TYPE_MCTP_PCC) {
+            status =
+                channel_ctx->transport_signal.mctp_pcc_signal_api->signal_error(
+                    channel_ctx->service_id);
+        }
+        return status;
+    }
+
+#if defined(BUILD_HAS_OUTBAND_MSG_SUPPORT)
+    if (transport_type == MOD_TRANSPORT_CHANNEL_TRANSPORT_TYPE_OUT_BAND) {
+        shared_memory = ((struct mctp_pcc_pkt *)
+                             channel_ctx->config->out_band_mailbox_address);
+
+        payload_size = in->length - sizeof(in->command);
+
+        // Align with 4 bytes
+        if (payload_size % 4) {
+            payload_size += (4 - (payload_size % 4));
+        }
+
+        if (payload_size != 0) {
+            /* Copy payload from shared memory to read buffer */
+            fwk_str_memcpy(
+                in->mctp_payload, shared_memory->mctp_payload, payload_size);
+
+            payload_size = in->length - sizeof(in->command);
+        }
+    }
+#endif
+
+    /* Let the subscribed service handle the message */
+    switch (channel_ctx->service_type) {
+    case MOD_TRANSPORT_SERIVCE_TYPE_MCTP_PCC:
+        /* Signal the service */
+        status =
+            channel_ctx->transport_signal.mctp_pcc_signal_api->signal_message(
+                channel_ctx->service_id);
+        break;
+    default:
+        FWK_LOG_ERR("%s Service type not valid.", MOD_NAME);
+        break;
+    }
+
+    if (status != FWK_SUCCESS) {
+        return FWK_E_HANDLER;
+    }
+
+    return status;
+}
+#endif
+
 static int transport_message_handler(struct transport_channel_ctx *channel_ctx)
 {
     struct mod_transport_buffer *in, *out;
@@ -692,7 +896,7 @@ static int transport_message_handler(struct transport_channel_ctx *channel_ctx)
          channel_ctx->max_payload_size)) {
         out->status |= MOD_TRANSPORT_MAILBOX_STATUS_ERROR_MASK;
 
-        if (channel_ctx->is_scmi) {
+        if (channel_ctx->service_type == MOD_TRANSPORT_SERIVCE_TYPE_SCMI) {
 #ifdef BUILD_HAS_MOD_SCMI
             status =
                 channel_ctx->transport_signal.scmi_signal_api->signal_error(
@@ -725,7 +929,7 @@ static int transport_message_handler(struct transport_channel_ctx *channel_ctx)
 #endif
 
     /* Let the subscribed service handle the message */
-    if (channel_ctx->is_scmi) {
+    if (channel_ctx->service_type == MOD_TRANSPORT_SERIVCE_TYPE_SCMI) {
 #ifdef BUILD_HAS_MOD_SCMI
         /* Signal the SCMI service */
         status = channel_ctx->transport_signal.scmi_signal_api->signal_message(
@@ -783,6 +987,12 @@ static int transport_signal_message(fwk_id_t channel_id)
 
             return FWK_SUCCESS;
         }
+    }
+#endif
+
+#ifdef BUILD_HAS_MOD_MCTP_PCC
+    if (channel_ctx->service_type == MOD_TRANSPORT_SERIVCE_TYPE_MCTP_PCC) {
+        return transport_mctp_pcc_handler(channel_ctx);
     }
 #endif
 
@@ -980,7 +1190,21 @@ static int transport_bind(fwk_id_t id, unsigned int round)
                 FWK_ID_API(FWK_MODULE_IDX_SCMI, MOD_SCMI_API_IDX_TRANSPORT),
                 &channel_ctx->transport_signal.scmi_signal_api);
 
-            channel_ctx->is_scmi = true;
+            channel_ctx->service_type = MOD_TRANSPORT_SERIVCE_TYPE_SCMI;
+            return status;
+        }
+#endif
+
+#ifdef BUILD_HAS_MOD_MCTP_PCC
+        if (fwk_id_is_equal(
+                fwk_id_build_module_id(channel_ctx->service_id),
+                fwk_module_id_mctp_pcc)) {
+            status = fwk_module_bind(
+                channel_ctx->service_id,
+                channel_ctx->config->signal_api_id,
+                &channel_ctx->transport_signal.mctp_pcc_signal_api);
+
+            channel_ctx->service_type = MOD_TRANSPORT_SERIVCE_TYPE_MCTP_PCC;
             return status;
         }
 #endif
@@ -989,7 +1213,7 @@ static int transport_bind(fwk_id_t id, unsigned int round)
             channel_ctx->config->signal_api_id,
             &channel_ctx->transport_signal.firmware_signal_api);
 
-        channel_ctx->is_scmi = false;
+        channel_ctx->service_type = MOD_TRANSPORT_SERIVCE_TYPE_FIRMWARE;
         return status;
     }
 
@@ -1056,6 +1280,14 @@ static int transport_process_bind_request(
         *api = &transport_firmware_api;
         channel_ctx->service_id = source_id;
         break;
+
+#ifdef BUILD_HAS_MOD_MCTP_PCC
+    case MOD_TRANSPORT_API_IDX_MCTP_PCC:
+        /* transport API for MCTP PCC messages */
+        *api = &transport_mctp_pcc_api;
+        channel_ctx->service_id = source_id;
+        break;
+#endif
 
 #ifdef BUILD_HAS_MOD_TRANSPORT_FC
     case MOD_TRANSPORT_API_IDX_FAST_CHANNELS:

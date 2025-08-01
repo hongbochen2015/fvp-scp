@@ -58,8 +58,6 @@ int mctp_pcc_rx(struct mctp_binding_pcc *pcc, const void *buf,
 	struct mctp_pktbuf *pkt = pcc->rx_pkt;
 	assert(pkt);
 
-  FWK_LOG_ERR("john ===============");
-
 	mctp_bus_rx(&pcc->binding, pkt);
 
 	pcc->rx_pkt = NULL;

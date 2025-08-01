@@ -13,6 +13,11 @@ target_include_directories(${SCP_MODULE_TARGET}
 target_sources(${SCP_MODULE_TARGET}
                PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/mod_transport.c")
 
+if("mctp_pcc" IN_LIST SCP_MODULES)
+    target_link_libraries(${SCP_MODULE_TARGET} PRIVATE module-mctp_pcc)
+    target_link_libraries(${SCP_MODULE_TARGET} PRIVATE module-mctp)
+endif()
+
 if("scmi" IN_LIST SCP_MODULES)
     target_link_libraries(${SCP_MODULE_TARGET} PRIVATE module-scmi)
 endif()
