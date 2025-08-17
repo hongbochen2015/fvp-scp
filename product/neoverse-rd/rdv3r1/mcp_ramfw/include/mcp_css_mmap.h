@@ -48,6 +48,21 @@
 #define AP_SHARED_SRAM_ADDRESS (0x00030000)
 #define AP_SHARED_SRAM_SIZE (16 * FWK_KIB)
 
+#define MCP_MHU_MCP_SCP_SND_NS_CLUS0 (0x45600000)
+#define MCP_MHU_MCP_SCP_RCV_NS_CLUS0 (0x45610000)
+/* MCP addresses translation window base addresses */
+#define MCP_ADDRESS_TRANSLATION_WINDOW0_BASE (0x60000000)
+#define MCP_ADDRESS_TRANSLATION_WINDOW1_BASE (0xA0000000)
+/*
+ * RSM memory region (shared between RSS, MCP, SCP) is mapped by ATU in
+ * the MCP address translation window 0 at the address 0x6000_0000.
+ */
+#define MCP_SHARED_SRAM_RSM_BASE (MCP_ADDRESS_TRANSLATION_WINDOW0_BASE)
+
+/* Payload Area for MCP-SCP outband message*/
+#define MCP_SCP_TRANSPORT_PAYLOAD_BASE (MCP_SHARED_SRAM_RSM_BASE + 128)
+#define MCP_SCP_TRANSPORT_PAYLOAD_SIZE (128)
+
 // clang-format on
 
 #endif /* MCP_CSS_MMAP_H */

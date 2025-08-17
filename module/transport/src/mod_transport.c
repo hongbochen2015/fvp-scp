@@ -268,8 +268,9 @@ static int transport_respond(
             (payload == NULL ? channel_ctx->out->payload : payload),
             size);
     }
-#else
-#    if defined(BUILD_HAS_INBAND_MSG_SUPPORT)
+#endif
+// Use both INBAND + OUTBAND in PoC
+#if defined(BUILD_HAS_INBAND_MSG_SUPPORT)
     if (transport_type == MOD_TRANSPORT_CHANNEL_TRANSPORT_TYPE_IN_BAND) {
         /* Use internal write buffer for in-band messages */
         buffer = channel_ctx->out;
@@ -279,7 +280,6 @@ static int transport_respond(
             fwk_str_memcpy(buffer->payload, payload, size);
         }
     }
-#    endif
 #endif
 
     if (buffer == NULL) {
@@ -509,12 +509,12 @@ static int transport_pcc_transmit(
 
     fwk_assert(transport_type != MOD_TRANSPORT_CHANNEL_TRANSPORT_TYPE_NONE);
 
-#if defined(BUILD_HAS_INBAND_MSG_SUPPORT)
+#    if defined(BUILD_HAS_INBAND_MSG_SUPPORT)
     if (transport_type == MOD_TRANSPORT_CHANNEL_TRANSPORT_TYPE_IN_BAND) {
         FWK_LOG_ERR("%s ERROR. IN-BAND MESSAGES NOT SUPPORTED!", MOD_NAME);
         return FWK_E_SUPPORT;
     }
-#endif
+#    endif
 
     /* Use shared mailbox for out-band messages */
     buffer = ((struct mctp_pcc_pkt *)
@@ -712,13 +712,13 @@ static int transport_mctp_pcc_handler(struct transport_channel_ctx *channel_ctx)
 
     transport_type = channel_ctx->config->transport_type;
 
-#if defined(BUILD_HAS_INBAND_MSG_SUPPORT)
+#    if defined(BUILD_HAS_INBAND_MSG_SUPPORT)
     if (transport_type == MOD_TRANSPORT_CHANNEL_TRANSPORT_TYPE_IN_BAND) {
         FWK_LOG_ERR(MOD_NAME "MCTP PCC In-Band Not Implemented.");
         return FWK_E_SUPPORT;
     }
-#endif
-#if defined(BUILD_HAS_OUTBAND_MSG_SUPPORT)
+#    endif
+#    if defined(BUILD_HAS_OUTBAND_MSG_SUPPORT)
     if (transport_type == MOD_TRANSPORT_CHANNEL_TRANSPORT_TYPE_OUT_BAND) {
         shared_memory = ((struct mctp_pcc_pkt *)
                              channel_ctx->config->out_band_mailbox_address);
@@ -729,7 +729,7 @@ static int transport_mctp_pcc_handler(struct transport_channel_ctx *channel_ctx)
         fwk_str_memcpy(in, shared_memory, sizeof(struct mctp_pcc_pkt));
     }
 
-#endif
+#    endif
 
     /*
      * Set the channel context as locked until the bound service completes
@@ -749,7 +749,7 @@ static int transport_mctp_pcc_handler(struct transport_channel_ctx *channel_ctx)
         return status;
     }
 
-#if defined(BUILD_HAS_OUTBAND_MSG_SUPPORT)
+#    if defined(BUILD_HAS_OUTBAND_MSG_SUPPORT)
     if (transport_type == MOD_TRANSPORT_CHANNEL_TRANSPORT_TYPE_OUT_BAND) {
         shared_memory = ((struct mctp_pcc_pkt *)
                              channel_ctx->config->out_band_mailbox_address);
@@ -769,7 +769,7 @@ static int transport_mctp_pcc_handler(struct transport_channel_ctx *channel_ctx)
             payload_size = in->length - sizeof(in->command);
         }
     }
-#endif
+#    endif
 
     /* Let the subscribed service handle the message */
     switch (channel_ctx->service_type) {
@@ -1325,7 +1325,7 @@ static int transport_start(fwk_id_t id)
 
     if (channel_ctx->config->transport_type ==
         MOD_TRANSPORT_CHANNEL_TRANSPORT_TYPE_OUT_BAND) {
-#ifdef BUILD_HAS_MOD_POWER_DOMAIN
+#    ifdef BUILD_HAS_MOD_POWER_DOMAIN
         if (fwk_id_type_is_valid(channel_ctx->config->pd_source_id)) {
             /* Register for power domain state transition notifications */
             status = fwk_notification_subscribe(
@@ -1339,7 +1339,7 @@ static int transport_start(fwk_id_t id)
             }
             channel_ctx->wait_on_notifications++;
         }
-#endif
+#    endif
 
         if ((fwk_id_type_is_valid(config->platform_notification.source_id)) &&
             (!fwk_id_is_equal(

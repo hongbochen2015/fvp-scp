@@ -14,3 +14,4 @@ target_sources(${SCP_MODULE_TARGET}
                PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/mod_reg_sensor.c")
 
 target_link_libraries(${SCP_MODULE_TARGET} PRIVATE module-sensor)
+target_link_libraries(${SCP_MODULE_TARGET} PRIVATE m)

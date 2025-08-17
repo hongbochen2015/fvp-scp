@@ -10,21 +10,19 @@
 #
 add_executable(rdv3r1-mcp-bl2)
 
-# SCP_PLATFORM_VARIANT value for supported RD-V3-R1 platform variants:
-# - '0' for RD-V3-R1 platform
-# - '1' for RD-V3-R1-Cfg1 platform
+# SCP_PLATFORM_VARIANT value for supported RD-V3-R1 platform variants: - '0' for
+# RD-V3-R1 platform - '1' for RD-V3-R1-Cfg1 platform
 
-if (SCP_PLATFORM_VARIANT STREQUAL "0")
-      target_compile_definitions(rdv3r1-mcp-bl2
-                                 PUBLIC -DPLATFORM_VARIANT=0
-				 PRIVATE BUILD_HAS_DEBUGGER)
-elseif (SCP_PLATFORM_VARIANT STREQUAL "1")
-      target_compile_definitions(rdv3r1-mcp-bl2
-                                 PUBLIC -DPLATFORM_VARIANT=1)
+if(SCP_PLATFORM_VARIANT STREQUAL "0")
+    target_compile_definitions(
+        rdv3r1-mcp-bl2
+        PUBLIC -DPLATFORM_VARIANT=0
+        PRIVATE BUILD_HAS_DEBUGGER)
+elseif(SCP_PLATFORM_VARIANT STREQUAL "1")
+    target_compile_definitions(rdv3r1-mcp-bl2 PUBLIC -DPLATFORM_VARIANT=1)
 else()
-      message(FATAL_ERROR "Please set SCP_PLATFORM_VARIANT to \n"
-                                "'0' for RD-V3-R1\n"
-                                "'1' for RD-V3-R1-Cfg1\n")
+    message(FATAL_ERROR "Please set SCP_PLATFORM_VARIANT to \n"
+                        "'0' for RD-V3-R1\n" "'1' for RD-V3-R1-Cfg1\n")
 endif()
 
 target_compile_definitions(rdv3r1-mcp-bl2 PRIVATE BUILD_HAS_ATU_MANAGE)
@@ -47,6 +45,7 @@ target_sources(
             "${CMAKE_CURRENT_SOURCE_DIR}/config_apcontext.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_atu.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_mcp_platform.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/config_telemetry_agent.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_debugger_cli.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_clock.c"
             "${CMAKE_CURRENT_SOURCE_DIR}/config_pl011.c"

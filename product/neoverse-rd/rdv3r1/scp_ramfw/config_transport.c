@@ -85,6 +85,45 @@ static const struct fwk_element element_table[]  = {
                         MOD_MHU3_API_IDX_TRANSPORT_DRIVER),
         }),
     },
+    [RDN2_TRANSPORT_SCMI_SERVICE_MCP_A2P] = {
+        .name = "MCP-A2P",
+        .data = &((
+            struct mod_transport_channel_config) {
+           .transport_type = MOD_TRANSPORT_CHANNEL_TRANSPORT_TYPE_IN_BAND,
+           // Requester or completer?
+            .channel_type = MOD_TRANSPORT_CHANNEL_TYPE_COMPLETER,
+            .in_band_mailbox_size = 8 * SCP_SCMI_PAYLOAD_SIZE, // 1 KB to accomodate data
+            .driver_id =
+                FWK_ID_SUB_ELEMENT_INIT(
+                    FWK_MODULE_IDX_MHU3,
+                    SCP_CFGD_MOD_MHU3_EIDX_SCP_MCP_NS_CLUS0,
+                    0),
+            .driver_api_id =
+                FWK_ID_API_INIT(
+                    FWK_MODULE_IDX_MHU3,
+                   MOD_MHU3_API_IDX_TRANSPORT_DRIVER),
+        }),
+    },
+    [RDN2_TRANSPORT_SCMI_SERVICE_MCP_P2A] = {
+        .name = "MCP-P2A",
+        .data = &((
+            struct mod_transport_channel_config) {
+            .transport_type = MOD_TRANSPORT_CHANNEL_TRANSPORT_TYPE_IN_BAND,
+           // Requester or completer?
+            .channel_type = MOD_TRANSPORT_CHANNEL_TYPE_REQUESTER,
+	    // Probably mailbox size is more important on P2A rather than A2P
+            .in_band_mailbox_size = 8 * SCP_SCMI_PAYLOAD_SIZE, // 1 KB
+            .driver_id =
+                FWK_ID_SUB_ELEMENT_INIT(
+                    FWK_MODULE_IDX_MHU3,
+                    SCP_CFGD_MOD_MHU3_EIDX_SCP_MCP_NS_CLUS0,
+                    1),
+            .driver_api_id =
+                FWK_ID_API_INIT(
+                    FWK_MODULE_IDX_MHU3,
+                   MOD_MHU3_API_IDX_TRANSPORT_DRIVER),
+        }),
+    },
     [SCP_CFGD_MOD_TRANSPORT_EIDX_COUNT] = { 0 },
 };
 

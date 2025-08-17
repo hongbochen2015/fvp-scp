@@ -41,6 +41,8 @@ enum atu_regions_idx {
     ATU_REGION_IDX_CLUSTER_LCP,
     /* ATU region to access AP shared SRAM */
     ATU_REGION_IDX_SHARED_SRAM,
+    /* Shared RSM */
+    //    ATU_REGION_IDX_SHARED_SRAM_RSM,
     /* ATU region count */
     ATU_REGION_IDX_COUNT,
 };

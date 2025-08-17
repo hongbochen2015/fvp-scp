@@ -32,6 +32,14 @@ struct mod_mhu3_channel_config scp2rss_ch_config[] = {
     MOD_MHU3_INIT_DBCH(1, 0, 1, 0),
 };
 
+/* SCP<-->MCP MHUv3 channel configuration */
+struct mod_mhu3_channel_config scp2mcp_ch_config[] = {
+    /* PBX CH 0, FLAG 0, MBX CH 0, FLAG 0 -- A2P */
+    /* PBX CH 0, FLAG 1, MBX CH 0, FLAG 1 -- P2A */
+    MOD_MHU3_INIT_DBCH(0, 0, 0, 0),
+    MOD_MHU3_INIT_DBCH(0, 1, 0, 1),
+};
+
 /* Module element table */
 static const struct fwk_element mhu_element_table[] = {
     [SCP_CFGD_MOD_MHU3_EIDX_SCP_AP_S] = {
@@ -56,6 +64,32 @@ static const struct fwk_element mhu_element_table[] = {
             .timer_id = FWK_ID_ELEMENT(FWK_MODULE_IDX_TIMER, 0),
         },
     },
+    [SCP_CFGD_MOD_MHU3_EIDX_SCP_MCP_NS_CLUS0] = {
+        .name = "SCP2MCP_MHU",
+        .sub_element_count = FWK_ARRAY_SIZE(scp2mcp_ch_config),
+        .data = &(struct mod_mhu3_device_config) {
+            .irq = (unsigned int) MHU_MCP2SCP_NONSEC_IRQ,
+            .in = SCP_MHU_SCP_MCP_RCV_NS_CLUS0,
+            .out = SCP_MHU_SCP_MCP_SND_NS_CLUS0,
+            .channels = &scp2mcp_ch_config[0],
+            .timer_id = FWK_ID_ELEMENT(FWK_MODULE_IDX_TIMER, 0),
+        },
+    },
+#if 0
+    [SCP_CFGD_MOD_MHU3_EIDX_SCP_MCP_NS_CLUS01] = {
+        .name = "SCP2MCD_MHU",
+        .sub_element_count = 1 /*FWK_ARRAY_SIZE(scp2mcp_ch_config)*/,
+        .data = &(struct mod_mhu3_device_config) {
+            .irq = (unsigned int) MHU_MCP2SCP_NONSEC_IRQ,
+            .in = SCP_MHU_SCP_MCP_RCV_NS_CLUS0,
+            .out = SCP_MHU_SCP_MCP_SND_NS_CLUS0,
+            .channels = &scp2mcp_ch_config[1],
+            .timer_id = FWK_ID_ELEMENT(FWK_MODULE_IDX_TIMER, 0),
+        },
+    },
+#endif
+
+
     [SCP_CFGD_MOD_MHU3_EIDX_COUNT] = { 0 },
 };
 
