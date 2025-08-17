@@ -14,74 +14,141 @@
 
 #include <stddef.h>
 #include <stdint.h>
-static uint64_t fake_sensor_register = UINT64_C(0x0);
+static uint64_t fake_sensor_register[] = {
+    UINT64_C(0x0),
+    FAKE_SOC0_USAGE_SENSOR_REG,
+    FAKE_SOC0_FREQUENCY_SENSOR_REG,
+    FAKE_SOC0_TEMPERATURE_SENSOR_REG,
+    FAKE_SOC0_POWER_SENSOR_REG,
+    FAKE_SOC0_VOLTAGE_SENSOR_REG,
+    FAKE_SOC1_USAGE_SENSOR_REG,
+    FAKE_SOC1_FREQUENCY_SENSOR_REG,
+    FAKE_SOC1_TEMPERATURE_SENSOR_REG,
+    FAKE_SOC1_POWER_SENSOR_REG,
+    FAKE_SOC1_VOLTAGE_SENSOR_REG,
+};
 /*
  * Register Sensor driver config
  */
-static struct mod_sensor_info info_fake_temperature = {
-    .type = MOD_SENSOR_TYPE_DEGREES_C,
-    .update_interval = 0,
-    .update_interval_multiplier = 0,
-    .unit_multiplier = 0,
+static struct mod_sensor_info info_fake_sensor[] = {
+    [0] = {
+        .type = MOD_SENSOR_TYPE_PERCENTAGE,
+        .update_interval = 0,
+        .update_interval_multiplier = 0,
+        .unit_multiplier = 0,
+    },
+
+    [1] = {
+        .type = MOD_SENSOR_TYPE_HERTZ,
+        .update_interval = 0,
+        .update_interval_multiplier = 0,
+        .unit_multiplier = 0,
+    },
+
+    [2] = {
+        .type = MOD_SENSOR_TYPE_DEGREES_C,
+        .update_interval = 0,
+        .update_interval_multiplier = 0,
+        .unit_multiplier = 0,
+    },
+
+    [3] = {
+        .type = MOD_SENSOR_TYPE_WATTS,
+        .update_interval = 0,
+        .update_interval_multiplier = 0,
+        .unit_multiplier = 0,
+    },
+
+    [4] = {
+        .type = MOD_SENSOR_TYPE_VOLTS,
+        .update_interval = 0,
+        .update_interval_multiplier = 0,
+        .unit_multiplier = 0,
+    },
 };
+
 static const struct fwk_element reg_sensor_element_table[] = {
     [0] = {
-        .name = "RDN2 Fake Temperature Sensor Register",
+        .name = "RDV3R1 Fake SoC0 Usage",
         .data = &((struct mod_reg_sensor_dev_config) {
-            .reg = (uintptr_t)(&fake_sensor_register),
-            .info = &info_fake_temperature,
+            .reg = (uintptr_t)(&fake_sensor_register[1]),
+            .info = &info_fake_sensor[0],
         }),
     },
+
     [1] = {
-        .name = "RDN2 1 Fake Temperature Sensor Register",
+        .name = "RDV3R1 Fake SoC0 Frequency",
         .data = &((struct mod_reg_sensor_dev_config) {
-            .reg = (uintptr_t)(&fake_sensor_register),
-            .info = &info_fake_temperature,
+            .reg = (uintptr_t)(&fake_sensor_register[2]),
+            .info = &info_fake_sensor[1],
         }),
     },
+
     [2] = {
-        .name = "RDN2 2 Fake Temperature Sensor Register",
+        .name = "RDV3R1 Fake SoC0 Temperature",
         .data = &((struct mod_reg_sensor_dev_config) {
-            .reg = (uintptr_t)(&fake_sensor_register),
-            .info = &info_fake_temperature,
+            .reg = (uintptr_t)(&fake_sensor_register[3]),
+            .info = &info_fake_sensor[2],
         }),
     },
+
     [3] = {
-        .name = "RDN2 3 Fake Temperature Sensor Register",
+        .name = "RDV3R1 Fake SoC0 Power",
         .data = &((struct mod_reg_sensor_dev_config) {
-            .reg = (uintptr_t)(&fake_sensor_register),
-            .info = &info_fake_temperature,
+            .reg = (uintptr_t)(&fake_sensor_register[4]),
+            .info = &info_fake_sensor[3],
         }),
     },
+
     [4] = {
-        .name = "RDN2 4 Fake Temperature Sensor Register",
+        .name = "RDV3R1 Fake SoC0 Voltage",
         .data = &((struct mod_reg_sensor_dev_config) {
-            .reg = (uintptr_t)(&fake_sensor_register),
-            .info = &info_fake_temperature,
+            .reg = (uintptr_t)(&fake_sensor_register[5]),
+            .info = &info_fake_sensor[4],
         }),
     },
+
     [5] = {
-        .name = "RDN2 5 Fake Temperature Sensor Register",
+        .name = "RDV3R1 Fake SoC1 Usage",
         .data = &((struct mod_reg_sensor_dev_config) {
-            .reg = (uintptr_t)(&fake_sensor_register),
-            .info = &info_fake_temperature,
+            .reg = (uintptr_t)(&fake_sensor_register[6]),
+            .info = &info_fake_sensor[0],
         }),
     },
+
     [6] = {
-        .name = "RDN2 6 Fake Temperature Sensor Register",
+        .name = "RDV3R1 Fake SoC1 Frequency",
         .data = &((struct mod_reg_sensor_dev_config) {
-            .reg = (uintptr_t)(&fake_sensor_register),
-            .info = &info_fake_temperature,
+            .reg = (uintptr_t)(&fake_sensor_register[7]),
+            .info = &info_fake_sensor[1],
         }),
     },
+
     [7] = {
-        .name = "RDN2 7 Fake Temperature Sensor Register",
+        .name = "RDV3R1 Fake SoC1 Temperature",
         .data = &((struct mod_reg_sensor_dev_config) {
-            .reg = (uintptr_t)(&fake_sensor_register),
-            .info = &info_fake_temperature,
+            .reg = (uintptr_t)(&fake_sensor_register[8]),
+            .info = &info_fake_sensor[2],
         }),
     },
-    [8] = { 0 }, /* Termination description */
+
+    [8] = {
+        .name = "RDV3R1 Fake SoC1 Power",
+        .data = &((struct mod_reg_sensor_dev_config) {
+            .reg = (uintptr_t)(&fake_sensor_register[9]),
+            .info = &info_fake_sensor[3],
+        }),
+    },
+
+    [9] = {
+        .name = "RDV3R1 Fake SoC1 Voltage",
+        .data = &((struct mod_reg_sensor_dev_config) {
+            .reg = (uintptr_t)(&fake_sensor_register[10]),
+            .info = &info_fake_sensor[4],
+        }),
+    },
+
+    [10] = { 0 }, /* Termination description */
 };
 static const struct fwk_element *get_reg_sensor_element_table(fwk_id_t id)
 {

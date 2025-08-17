@@ -1317,8 +1317,8 @@ static unsigned int rate_to_msec(uint32_t rate)
     else if (exp < -3)
         msec = sec / int_pow(10, (unsigned int)(-3 - exp));
 
-    FWK_LOG_CRIT("Exponent simple is %d\n", exp);
-    FWK_LOG_CRIT("Millisec are %u\n", msec);
+    FWK_LOG_DEBUG("Exponent simple is %d\n", exp);
+    FWK_LOG_DEBUG("Millisec are %u\n", msec);
 
     return msec;
 }
@@ -1371,7 +1371,7 @@ static int scmi_telemetry_config_set_handler(
     // We should save agent view msec/control values per agent...
     // What does Telemetry Enable mean for each agent?
 
-    FWK_LOG_CRIT("control %lu\n", parameters->control & 0x1);
+    FWK_LOG_CRIT("Telemetry Control: %lu\n", parameters->control & 0x1);
 
     if (parameters->control & 0x1) {
         // Enable notifs only if tele was previously disabled
@@ -1589,11 +1589,6 @@ static int scmi_telemetry_init(
             fwk_mm_calloc(128, sizeof(unsigned int));
         scmi_telemetry_ctx.group_enabled_array[i] =
             fwk_mm_calloc(64, sizeof(unsigned int));
-
-        //	if (config->info[i].num_configured_de)
-        //		fwk_telemetry_agent_preconfigure(i,
-        //config->info[i].num_preconfigured_de,
-        //				config->info[i].preconfigured_de);
     }
 
     return FWK_SUCCESS;

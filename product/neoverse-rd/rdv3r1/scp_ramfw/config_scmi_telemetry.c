@@ -34,70 +34,83 @@
 /*     }; */
 
 // Sensor [0] is Event ID 21, 0 - 20 are used in fwk_telemetry_evt.h
-static const struct mod_scmi_telemetry_sensor_config sensors[8] = {
+static const struct mod_scmi_telemetry_sensor_config sensors[10] = {
     [0] = { .sensor_id = FWK_ID_ELEMENT_INIT(FWK_MODULE_IDX_SENSOR, 0),
             .attr = DEFINE_TELEMETRY_SENSOR_EVT(
                 0,
                 sizeof(uint64_t),
                 1,
-                TELEMETRY_NO_GROUP,
-                sensor0_volt) },
+                MOD_SCMI_TELEMETRY_TYPE_INSTANTANEOUS_STATE,
+                sensor_cpu0_usage) },
     [1] = { .sensor_id = FWK_ID_ELEMENT_INIT(FWK_MODULE_IDX_SENSOR, 1),
             .attr = DEFINE_TELEMETRY_SENSOR_EVT(
                 1,
                 sizeof(uint64_t),
                 1,
-                TELEMETRY_NO_GROUP,
-                sensor1_temp) },
+                MOD_SCMI_TELEMETRY_TYPE_INSTANTANEOUS_STATE,
+                sensor_cpu0_freq) },
     [2] = { .sensor_id = FWK_ID_ELEMENT_INIT(FWK_MODULE_IDX_SENSOR, 2),
             .attr = DEFINE_TELEMETRY_SENSOR_EVT(
                 2,
                 sizeof(uint64_t),
                 1,
-                TELEMETRY_NO_GROUP,
-                sensor2_curr) },
+                MOD_SCMI_TELEMETRY_TYPE_INSTANTANEOUS_STATE,
+                sensor_cpu0_temp) },
     [3] = { .sensor_id = FWK_ID_ELEMENT_INIT(FWK_MODULE_IDX_SENSOR, 3),
             .attr = DEFINE_TELEMETRY_SENSOR_EVT(
                 3,
                 sizeof(uint64_t),
                 1,
-                TELEMETRY_NO_GROUP,
-                sensor3_power) },
+                MOD_SCMI_TELEMETRY_TYPE_INSTANTANEOUS_STATE,
+                sensor_cpu0_watt) },
     [4] = { .sensor_id = FWK_ID_ELEMENT_INIT(FWK_MODULE_IDX_SENSOR, 4),
             .attr = DEFINE_TELEMETRY_SENSOR_EVT(
                 4,
                 sizeof(uint64_t),
                 1,
-                TELEMETRY_NO_GROUP,
-                sensor4_volt) },
+                MOD_SCMI_TELEMETRY_TYPE_INSTANTANEOUS_STATE,
+                sensor_cpu0_voltage) },
     [5] = { .sensor_id = FWK_ID_ELEMENT_INIT(FWK_MODULE_IDX_SENSOR, 5),
             .attr = DEFINE_TELEMETRY_SENSOR_EVT(
                 5,
                 sizeof(uint64_t),
                 1,
-                TELEMETRY_NO_GROUP,
-                sensor5_temp) },
+                MOD_SCMI_TELEMETRY_TYPE_INSTANTANEOUS_STATE,
+                sensor_cpu1_usage) },
     [6] = { .sensor_id = FWK_ID_ELEMENT_INIT(FWK_MODULE_IDX_SENSOR, 6),
             .attr = DEFINE_TELEMETRY_SENSOR_EVT(
                 6,
                 sizeof(uint64_t),
                 1,
-                TELEMETRY_NO_GROUP,
-                sensor6_curr) },
+                MOD_SCMI_TELEMETRY_TYPE_INSTANTANEOUS_STATE,
+                sensor_cpu1_freq) },
     [7] = { .sensor_id = FWK_ID_ELEMENT_INIT(FWK_MODULE_IDX_SENSOR, 7),
             .attr = DEFINE_TELEMETRY_SENSOR_EVT(
                 7,
                 sizeof(uint64_t),
                 1,
-                TELEMETRY_NO_GROUP,
-                sensor7_power) },
-
+                MOD_SCMI_TELEMETRY_TYPE_INSTANTANEOUS_STATE,
+                sensor_cpu1_temp) },
+    [8] = { .sensor_id = FWK_ID_ELEMENT_INIT(FWK_MODULE_IDX_SENSOR, 8),
+            .attr = DEFINE_TELEMETRY_SENSOR_EVT(
+                8,
+                sizeof(uint64_t),
+                1,
+                MOD_SCMI_TELEMETRY_TYPE_INSTANTANEOUS_STATE,
+                sensor_cpu1_watt) },
+    [9] = { .sensor_id = FWK_ID_ELEMENT_INIT(FWK_MODULE_IDX_SENSOR, 9),
+            .attr = DEFINE_TELEMETRY_SENSOR_EVT(
+                9,
+                sizeof(uint64_t),
+                1,
+                MOD_SCMI_TELEMETRY_TYPE_INSTANTANEOUS_STATE,
+                sensor_cpu1_voltage) }
 };
 
 // 20 is a random temperature non-sensor event
 // Rest are the sensors initialised above
-static const uint32_t de_MCP[] = { 20, 21, 22, 23, 24, 25, 26, 27, 28 };
-static const bool de_flags[] = { 0, 1, 1, 1, 0, 0, 1, 0, 1 };
+static const uint32_t de_MCP[] = { 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30 };
+static const bool de_flags[] = { 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
 
 // Macro to initialise the info
 #define EVENT_INFO_INIT( \

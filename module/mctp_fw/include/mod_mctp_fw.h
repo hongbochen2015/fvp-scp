@@ -50,8 +50,12 @@ typedef struct mctp_fw_elem_config {
 /* type for exposing mctp_fw apis to be used by other modules */
 typedef struct mctp_fw_api_t {
     void (*mctp_fw_receive_from_app_layer)(
-        uint32_t bus, bool tag_owner, uint8_t msg_tag,
-        void *data, void *msg, size_t len);
+        uint32_t bus,
+        bool tag_owner,
+        uint8_t msg_tag,
+        void *data,
+        void *msg,
+        size_t len);
 } mctp_fw_api_t;
 
 typedef struct mod_mctp_fw_config {

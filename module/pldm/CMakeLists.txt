@@ -7,16 +7,19 @@
 
 add_library(${SCP_MODULE_TARGET} SCP_MODULE)
 
-target_include_directories(${SCP_MODULE_TARGET}
-                           PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/libpldm/include"
-                           PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/libpldm/src"
-                           PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include/internal"
-                           PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_include_directories(
+    ${SCP_MODULE_TARGET}
+    PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/libpldm/include"
+    PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/libpldm/src"
+    PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include/internal"
+    PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
-target_sources(${SCP_MODULE_TARGET}
-               PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/libpldm/src/dsp/pdr.c"
-               PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/libpldm/src/dsp/platform.c"
-               PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/libpldm/src/dsp/base.c"
-               PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/libpldm/src/dsp/fru.c"
-               PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/libpldm/src/utils.c"
-               PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/mod_pldm.c")
+target_sources(
+    ${SCP_MODULE_TARGET}
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/libpldm/src/dsp/pdr.c"
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/libpldm/src/dsp/platform.c"
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/libpldm/src/dsp/base.c"
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/libpldm/src/dsp/fru.c"
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/libpldm/src/dsp/file.c"
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/libpldm/src/utils.c"
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/mod_pldm.c")

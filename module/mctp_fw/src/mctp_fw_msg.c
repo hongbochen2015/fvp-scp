@@ -22,31 +22,29 @@ static int mctp_init_bus_register(uint32_t bus, mctp_eid_t eid)
     mctp_t *mctp = NULL;
     mctp_binding_t *binding = NULL;
 
-    switch(bus) {
-      case MCTP_FW_BIND_SERIAL_API_IDX:
-        mctp =
-          mctp_fw_ctx.elem_ctx_table[bus].mctp_fw_elem.serial_elem.mctp;
-        binding =
-          mctp_api->mctp_binding_serial_core(
-                mctp_fw_ctx.elem_ctx_table[bus].mctp_fw_elem.serial_elem.serial_mctp_binding);
+    switch (bus) {
+    case MCTP_FW_BIND_SERIAL_API_IDX:
+        mctp = mctp_fw_ctx.elem_ctx_table[bus].mctp_fw_elem.serial_elem.mctp;
+        binding = mctp_api->mctp_binding_serial_core(
+            mctp_fw_ctx.elem_ctx_table[bus]
+                .mctp_fw_elem.serial_elem.serial_mctp_binding);
         break;
 #ifdef BUILD_HAS_MOD_MCTP_PCC
-      case MCTP_FW_BIND_PCC_API_IDX:
-        mctp =
-          mctp_fw_ctx.elem_ctx_table[bus].mctp_fw_elem.pcc_elem.mctp;
-        binding =
-          mctp_api->mctp_binding_pcc_core(
-                mctp_fw_ctx.elem_ctx_table[bus].mctp_fw_elem.pcc_elem.pcc_mctp_binding);
+    case MCTP_FW_BIND_PCC_API_IDX:
+        mctp = mctp_fw_ctx.elem_ctx_table[bus].mctp_fw_elem.pcc_elem.mctp;
+        binding = mctp_api->mctp_binding_pcc_core(
+            mctp_fw_ctx.elem_ctx_table[bus]
+                .mctp_fw_elem.pcc_elem.pcc_mctp_binding);
         break;
 #endif
-      default:
+    default:
         FWK_LOG_ERR("Unknown MCTP bus - %ld ", bus);
         break;
     }
 
     if (mctp == NULL) {
-      FWK_LOG_ERR("No mctp bus found ... ");
-      return 0;
+        FWK_LOG_ERR("No mctp bus found ... ");
+        return 0;
     }
 
     // Unregister Bus
@@ -73,13 +71,17 @@ static int mctp_cmd_get_endpoint_uuid(
     return MCTP_GET_ENDPOINT_UUID_RESP_BYTES;
 }
 
-static int mctp_cmd_get_endpoint_id(uint32_t bus, void *buffer, size_t length, void *rspn_buf)
+static int mctp_cmd_get_endpoint_id(
+    uint32_t bus,
+    void *buffer,
+    size_t length,
+    void *rspn_buf)
 {
     struct mctp_ctrl_msg_hdr_t *rspn = rspn_buf;
 
     rspn->data[0] = MCTP_CTRL_CC_SUCCESS;
     if (bus >= MCTP_FW_BIND_API_IDX_COUNT) {
-      fwk_assert("Unknow MCTP Bus medium.");
+        fwk_assert("Unknow MCTP Bus medium.");
     }
     rspn->data[1] = mctp_fw_ctx.elem_ctx_table[bus].local_eid;
     rspn->data[2] = 0;
@@ -88,7 +90,11 @@ static int mctp_cmd_get_endpoint_id(uint32_t bus, void *buffer, size_t length, v
     return MCTP_GET_ENDPOINT_ID_RESP_BYTES;
 }
 
-static int mctp_cmd_set_endpoint_id(uint32_t bus, void *buffer, size_t length, void *rspn_buf)
+static int mctp_cmd_set_endpoint_id(
+    uint32_t bus,
+    void *buffer,
+    size_t length,
+    void *rspn_buf)
 {
     struct mctp_ctrl_msg_hdr_t *req = buffer;
     struct mctp_ctrl_msg_hdr_t *rspn = rspn_buf;
@@ -97,7 +103,7 @@ static int mctp_cmd_set_endpoint_id(uint32_t bus, void *buffer, size_t length, v
     if (eid == MCTP_EID_NULL || eid == MCTP_EID_BROADCAST) {
         rspn->data[0] = MCTP_CTRL_CC_ERROR_INVALID_DATA;
         if (bus >= MCTP_FW_BIND_API_IDX_COUNT) {
-          fwk_assert("Unknow MCTP Bus medium.");
+            fwk_assert("Unknow MCTP Bus medium.");
         }
         rspn->data[2] = mctp_fw_ctx.elem_ctx_table[bus].local_eid;
     } else {
@@ -145,7 +151,7 @@ int mctp_ctrl_cmd_handle(
 
         // Only Bus Owner can assign EID
         if (bus >= MCTP_FW_BIND_API_IDX_COUNT) {
-          fwk_assert("Unknow MCTP Bus medium.");
+            fwk_assert("Unknow MCTP Bus medium.");
         }
         mctp_fw_ctx.elem_ctx_table[bus].remote_eid = src;
         break;
@@ -171,7 +177,8 @@ int mctp_ctrl_cmd_handle(
         FWK_LOG_INFO(MOD_NAME "TODO: MCTP Endpoint Discovery");
         break;
     default:
-        FWK_LOG_INFO(MOD_NAME "MCTP 0x%02X Command Unsupported", msg_hdr->command_code);
+        FWK_LOG_INFO(
+            MOD_NAME "MCTP 0x%02X Command Unsupported", msg_hdr->command_code);
         break;
     }
 

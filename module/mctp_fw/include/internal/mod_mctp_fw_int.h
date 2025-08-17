@@ -9,8 +9,8 @@
 #define MOD_MCTP_FW_INT_H
 
 #include <mod_mctp.h>
-#include <mod_mctp_pcc.h>
 #include <mod_mctp_fw.h>
+#include <mod_mctp_pcc.h>
 #include <mod_mctp_serial.h>
 #include <mod_pldm_fw.h>
 

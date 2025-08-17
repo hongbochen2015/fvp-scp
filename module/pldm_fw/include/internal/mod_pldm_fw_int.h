@@ -28,6 +28,10 @@
 #define EVENT_QUEUE_SIZE      5
 #define EVENT_MAX_BUFFER_SIZE 32
 
+#define MULTIPART_RECEIVE_MAX_BTYES 256
+#define FILE_SIZE                   1024
+#define FILE_IDENTIFIER             1
+
 /* Platform Event Message Data */
 struct event {
     uint32_t size;

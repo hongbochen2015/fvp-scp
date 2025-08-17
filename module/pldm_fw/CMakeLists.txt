@@ -13,10 +13,12 @@ target_include_directories(${SCP_MODULE_TARGET}
 target_include_directories(
     ${SCP_MODULE_TARGET} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include/internal")
 
-target_sources(${SCP_MODULE_TARGET}
-               PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/mod_pldm_fw.c"
-                       "${CMAKE_CURRENT_SOURCE_DIR}/src/bmc.c"
-                       "${CMAKE_CURRENT_SOURCE_DIR}/src/mcp.c")
+target_sources(
+    ${SCP_MODULE_TARGET}
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/mod_pldm_fw.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/bmc.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/mcp.c")
 
 target_link_libraries(${SCP_MODULE_TARGET} PRIVATE module-pldm)
 target_link_libraries(${SCP_MODULE_TARGET} PRIVATE module-mctp_fw)
+target_link_libraries(${SCP_MODULE_TARGET} PRIVATE module-telemetry-agent)

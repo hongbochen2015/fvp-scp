@@ -16,9 +16,61 @@
 #include <fwk_status.h>
 #include <fwk_time.h>
 
-#include <math.h>
 #include <stddef.h>
 #include <stdint.h>
+
+const int f_min = 1000; // GHz
+const int f_max = 3000; // GHz
+const double V_min = 1; // Volts at idle
+const double V_max = 2; // Volts at full load (derived)
+const double C = 50.0; // Scaling constant for power calculation
+const double T_min = 20.0; // °C at idle (P = 32W)
+                           // Compute R_th so that T(u=1) becomes 70 °C:
+                           // 70 = 20 + R_th*(650 - 32)  ==>  R_th = 50/618
+const double R_th = 50.0 / 618.0;
+
+double soc0_usage = 0;
+double soc0_frequency;
+double soc0_voltage;
+double soc0_power;
+double soc0_temperature;
+double soc1_usage = 0;
+double soc1_frequency;
+double soc1_voltage;
+double soc1_power;
+double soc1_temperature;
+
+// Function that adds noise in the range [-amplitude, amplitude]
+double addNoise(double amplitude)
+{
+    return ((double)rand() / RAND_MAX) * 2 * amplitude - amplitude;
+}
+
+void calculate_sensor(uint8_t soc, uint64_t timestamp)
+{
+    srand(timestamp);
+
+    switch (soc) {
+    case 0:
+        soc0_usage = (rand() % 100) / 100.0; // re-new soc usage
+        soc0_frequency = f_min + rand() % (f_max - f_min);
+        soc0_voltage =
+            V_min + (V_max - V_min) * (soc0_frequency / f_max) + addNoise(0.5);
+        soc0_power = 100 + soc0_usage * 550;
+        soc0_temperature =
+            T_min * (soc0_frequency / f_max) + R_th * (soc0_power - 32.0);
+        break;
+    case 1:
+        soc1_usage = (rand() % 100) / 100.0; // re-new soc usage
+        soc1_frequency = f_min + rand() % (f_max - f_min);
+        soc1_voltage =
+            V_min + (V_max - V_min) * (soc1_frequency / f_max) + addNoise(0.5);
+        soc1_power = 100 + soc1_usage * 550;
+        soc1_temperature =
+            T_min * (soc1_frequency / f_max) + R_th * (soc1_power - 32.0);
+        break;
+    }
+}
 
 static struct mod_reg_sensor_dev_config **config_table;
 
@@ -36,61 +88,12 @@ static uint64_t get_time_ms(void)
     return ts_ms;
 }
 
-// ChatGPT random functions
-// Need to link math.h for sin() somewhere in build-scripts ...
-// time is in ms
-static int generate_voltage_data(uint64_t t)
-{
-    int base_voltage = 5;
-    float ripple = 0.2 * sin(0.2 * t); // small sine ripple
-    // float ripple = 0;
-    float noise = 0.005 * (rand() % 100); // light random noise
-
-    // Multiply by 1000 to mimic mV and use integers
-    return (int)(1000 * (base_voltage + ripple + noise));
-}
-
-static int generate_temperature_data(uint64_t t)
-{
-    float trend = 25 + 0.0000005 * t; // slow warming trend
-    // float fluctuation = 2 * sin(0.1 * t);
-    float fluctuation = 0;
-    float noise = 0.02 * (rand() % 100);
-
-    // Multiply by 1000 to have better accuracy
-    return (int)(1000 * (trend + fluctuation + noise));
-}
-
-static int generate_current_data(uint64_t t)
-{
-    // float base = 1.5 + 0.5 * sin(0.3 * t); // current varying with load
-    float base = 2.0;
-    float noise = 0.01 * (rand() % 100);
-
-    // Multiply by 1000 to mimic mA and use integers
-    return (int)(1000 * (base + noise));
-}
-
-static int generate_power_data(uint64_t t)
-{
-    return generate_voltage_data(t) * generate_current_data(t) /
-        1000; // keep in mW
-}
-
-static int (*fake_data_func_table[4])(uint64_t) = {
-    [0] = generate_voltage_data,
-    [1] = generate_temperature_data,
-    [2] = generate_current_data,
-    [3] = generate_power_data,
-};
-
 /*
  * Module API
  */
 static int get_value(fwk_id_t id, mod_sensor_value_t *value)
 {
     struct mod_reg_sensor_dev_config *config;
-    uint64_t t = get_time_ms();
 
     // FWK_LOG_CRIT("get value %u\n", fwk_id_get_element_idx(id));
 
@@ -101,13 +104,43 @@ static int get_value(fwk_id_t id, mod_sensor_value_t *value)
         return FWK_E_PARAM;
     }
 
-    // Use fake data function
-    *value =
-        fwk_id_get_element_idx(
-            id) + // Need to differentiate between sensor 1 and 5 for example
-        fake_data_func_table[fwk_id_get_element_idx(id) % 4](t);
-    // FWK_LOG_CRIT("Sensor %u has value %llu\n", fwk_id_get_element_idx(id),
-    // *value); *value = *(mod_sensor_value_t *)config->reg;
+    calculate_sensor(0, get_time_ms());
+    calculate_sensor(1, get_time_ms());
+    switch (*(mod_sensor_value_t *)config->reg) {
+    case FAKE_SOC0_USAGE_SENSOR_REG:
+        *value = (mod_sensor_value_t)(soc0_usage * 100);
+        break;
+    case FAKE_SOC0_FREQUENCY_SENSOR_REG:
+        *value = (mod_sensor_value_t)soc0_frequency;
+        break;
+    case FAKE_SOC0_TEMPERATURE_SENSOR_REG:
+        *value = (mod_sensor_value_t)soc0_temperature;
+        break;
+    case FAKE_SOC0_POWER_SENSOR_REG:
+        *value = (mod_sensor_value_t)soc0_power;
+        break;
+    case FAKE_SOC0_VOLTAGE_SENSOR_REG:
+        *value = (mod_sensor_value_t)(soc0_voltage * 10);
+        break;
+    case FAKE_SOC1_USAGE_SENSOR_REG:
+        *value = (mod_sensor_value_t)(soc1_usage * 100);
+        break;
+    case FAKE_SOC1_FREQUENCY_SENSOR_REG:
+        *value = (mod_sensor_value_t)soc1_frequency;
+        break;
+    case FAKE_SOC1_TEMPERATURE_SENSOR_REG:
+        *value = (mod_sensor_value_t)soc1_temperature;
+        break;
+    case FAKE_SOC1_POWER_SENSOR_REG:
+        *value = (mod_sensor_value_t)soc1_power;
+        break;
+    case FAKE_SOC1_VOLTAGE_SENSOR_REG:
+        *value = (mod_sensor_value_t)(soc1_voltage * 10);
+        break;
+    default:
+        *value = *(mod_sensor_value_t *)config->reg;
+        break;
+    }
 
     return FWK_SUCCESS;
 }
