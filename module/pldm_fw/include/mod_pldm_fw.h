@@ -9,6 +9,7 @@
 #define MOD_PLDM_FW_H
 
 #include <fwk_id.h>
+#include <stddef.h>
 
 enum {
     PLDM_FW_BIND_BASE_API_IDX,
@@ -24,6 +25,7 @@ enum {
 
 enum mod_pldm_fw_event_idx {
     PLDM_FW_EVENT_IDX_PLDM_EVENT_MESSAGE,
+    PLDM_FW_EVENT_IDX_PLDM_EVENT_CRASHDUMP,
     PLDM_FW_EVENT_IDX_COUNT,
 };
 
@@ -31,6 +33,11 @@ enum {
     PLDM_FW_BIND_REQ_API_IDX,
     PLDM_FW_BIND_REQ_API_IDX_COUNT,
 };
+
+typedef struct pldm_fw_data {
+    uint32_t crashdump_addr;
+    uint32_t crashdump_size;
+} pldm_fw_data_t;
 
 typedef struct pldm_fw_elem_config {
     fwk_id_t driver_id;
@@ -43,17 +50,5 @@ typedef struct pldm_fw_fw_api {
         void *pldm_packet,
         size_t len);
 } pldm_fw_api_t;
-
-enum {
-    // Numeric Sensor
-    PLDM_NUMERIC_SENSOR_ID_CPU0_TEMP = 2,
-    PLDM_COMPACT_NUMERIC_SENSOR_ID_FILE_SIZE = 10,
-
-    // State Sensor
-    PLDM_STATE_SENSOR_ID_HEALTH = 3,
-
-    // State Effecter
-    PLDM_STATE_EFFECTER_ID_TELEMETRY = 1,
-};
 
 #endif

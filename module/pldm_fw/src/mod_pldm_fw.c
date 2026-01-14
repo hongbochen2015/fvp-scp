@@ -44,13 +44,6 @@
 #define FWK_LOG_INFO_ALIGN_P2(fmt, p1, ...) \
     FWK_LOG_INFO(fmt, p1, ALIGN_SIZE - strlen(fmt), __VA_ARGS__)
 
-/* state setter and getter macros */
-#define pldm_fw_get_state() pldm_fw_state
-#define pldm_fw_set_state(s) \
-    do { \
-        pldm_fw_state = s; \
-    } while (0);
-
 /*
  * simple hash with 1 byte right shifted pldm_type (at 1'st byte position)
  * followed by command in the 0'th byte position.
@@ -58,161 +51,23 @@
 #define PLDM_HASH(type, cmd) \
     (uint16_t)((cmd | (type << BITS_PER_BYTE)) & 0xFFFF)
 
-/*
- * wrapper macro around assert to be used for checking if a pldm command was
- * successfully processed
- */
-#define PLDM_ASSERT(x) assert(PLDM_SUCCESS == (x))
-
-/* commonly used pldm struct sizes */
-#define PLDM_MSG_HDR_T_SIZE (sizeof(pldm_msg_hdr_t))
-#define PLDM_MSG_T_SIZE     (sizeof(pldm_msg_t))
-
-/* Helper macros to simplify nested access */
-#define PLDM_BASE_API  pldm_base_api
-#define PLDM_BASE_ELEM pldm_base_elem
-
-#define PLDM_PLATFORM_API  pldm_platform_api
-#define PLDM_PLATFORM_ELEM pldm_platform_elem
-
-#define PLDM_PDR_API  pldm_pdr_api
-#define PLDM_PDR_ELEM pldm_pdr_elem
-
-#define PLDM_FRU_API  pldm_fru_api
-#define PLDM_FRU_ELEM pldm_fru_elem
-
-#define PLDM_UTILS_API  pldm_utils_api
-#define PLDM_UTILS_ELEM pldm_utils_elem
-
-#define PLDM_FILE_TRANSFER_API  pldm_file_transfer_api
-#define PLDM_FILE_TRANSFER_ELEM pldm_file_transfer_elem
-
-#define MCTP_FW_API  mctp_fw_api
-#define MCTP_FW_ELEM mctp_fw_elem
-
-#define TELEMETRY_AGENT_API  telemetry_agent_api
-#define TELEMETRY_AGENT_ELEM telemetry_agent_elem
-
-#define PLDM_FW_ELEM pldm_fw_elem
-
-#define GET_PLDM_PDR_API(ctx) ctx->PLDM_FW_ELEM.PLDM_PDR_ELEM.PLDM_PDR_API
-
-#define GET_PLDM_PLATFORM_API(ctx) \
-    ctx->PLDM_FW_ELEM.PLDM_PLATFORM_ELEM.PLDM_PLATFORM_API
-
-#define GET_PLDM_BASE_API(ctx) ctx->PLDM_FW_ELEM.PLDM_BASE_ELEM.PLDM_BASE_API
-
-#define GET_PLDM_FRU_API(ctx) ctx->PLDM_FW_ELEM.PLDM_FRU_ELEM.PLDM_FRU_API
-
-#define GET_PLDM_UTILS_API(ctx) ctx->PLDM_FW_ELEM.PLDM_UTILS_ELEM.PLDM_UTILS_API
-
-#define GET_PLDM_FILE_TRANSFER_API(ctx) \
-    ctx->PLDM_FW_ELEM.PLDM_FILE_TRANSFER_ELEM.PLDM_FILE_TRANSFER_API
-
-#define GET_MCTP_FW_API(ctx) ctx->PLDM_FW_ELEM.MCTP_FW_ELEM.MCTP_FW_API
-
-#define GET_TELEMETRY_AGENT_API(ctx) \
-    ctx->PLDM_FW_ELEM.TELEMETRY_AGENT_ELEM.TELEMETRY_AGENT_API
-
-/* utility macros */
-#define BITS_PER_BYTE    (8U)
-#define PLDM_INSTANCE_ID (0U)
-#define PLDM_TYPES_COUNT (8U)
-
-/* type for pldm_base element */
-typedef struct pldm_base_elem {
-    pldm_base_api_t *pldm_base_api;
-} pldm_base_elem_t;
-
-/* type for telemetry_agent element */
-typedef struct telemetry_agent_elem {
-    telemetry_agent_api_t *telemetry_agent_api;
-} telemetry_agent_elem_t;
-
-/* type for mctp_fw element */
-typedef struct mctp_fw_elem {
-    mctp_fw_api_t *mctp_fw_api;
-} mctp_fw_elem_t;
-
-/* type for pldm_platform element */
-typedef struct pldm_platform_elem {
-    pldm_platform_api_t *pldm_platform_api;
-} pldm_platform_elem_t;
-
-/* type for pldm_pdr element */
-typedef struct pldm_pdr_elem {
-    pldm_pdr_api_t *pldm_pdr_api;
-} pldm_pdr_elem_t;
-
-/* type for pldm_fru element */
-typedef struct pldm_fru_elem {
-    pldm_fru_api_t *pldm_fru_api;
-} pldm_fru_elem_t;
-
-/* type for pldm utils element */
-typedef struct pldm_utils_elem {
-    pldm_utils_api_t *pldm_utils_api;
-} pldm_utils_elem_t;
-
-/* type for pldm utils element */
-typedef struct pldm_file_transfer_elem {
-    pldm_file_transfer_api_t *pldm_file_transfer_api;
-} pldm_file_transfer_elem_t;
-
-/* Generic type for pldm_fw elements */
-typedef struct pldm_fw_elem_ctx_t {
-    fwk_id_t id;
-    pldm_fw_elem_config_t *pldm_fw_config;
-    fwk_id_t driver_id;
-
-    union {
-        pldm_base_elem_t pldm_base_elem;
-        telemetry_agent_elem_t telemetry_agent_elem;
-        mctp_fw_elem_t mctp_fw_elem;
-        pldm_platform_elem_t pldm_platform_elem;
-        pldm_pdr_elem_t pldm_pdr_elem;
-        pldm_fru_elem_t pldm_fru_elem;
-        pldm_utils_elem_t pldm_utils_elem;
-        pldm_file_transfer_elem_t pldm_file_transfer_elem;
-    } pldm_fw_elem;
-} pldm_fw_elem_ctx_t;
-
-/* pldm_fw_ctx type */
-typedef struct pldm_fw_ctx {
-    pldm_fw_elem_ctx_t *elem_ctx_table;
-    /* Number of channels */
-    unsigned int elem_count;
-} pldm_fw_ctx_t;
-
-/*
- * enumeration to help with pldm_fw discovery states. Discovery has been
- * designed as a state machine.
- */
-typedef enum {
-    PLDM_FW_REQ_TID = 0,
-    PLDM_FW_SET_EVENT_RECEIVER,
-    PLDM_FW_GET_PDR,
-    PLDM_FW_REQ_TYPES,
-    PLDM_FW_REQ_VERSION,
-    PLDM_FW_REQ_CMDS,
-    PLDM_FW_DISCOVERY_DONE,
-} pldm_discovery_t;
-
 /* global object definitions */
-static pldm_fw_state_t pldm_fw_state;
 static pldm_fw_ctx_t pldm_fw_ctx;
 extern pldm_fw_terminus_ctx_t pldm_fw_mcp_ctx;
-extern pldm_fw_terminus_ctx_t pldm_fw_bmc_mcp_ctx;
 
-extern uint16_t file_descriptor;
+extern file_t fd_table[MAX_FD];
+extern uint8_t crashdump_ptr[];
 uint8_t *telemetry_ptr = NULL;
-size_t telemetry_size = 0;
+
+#ifdef BUILD_HAS_DEBUGGER
+extern cli_command_st pldm_commands[];
+#endif
 
 /* pldm requests and response needs to travel down the pldm<->mctp stack before
  * it reaches the corresponding terminal for decoding and preocessing. This api
  * helps in pushing packets down the stack.
  */
-static int send_pldm_packet(
+int send_pldm_packet(
     uint32_t bus,
     bool tag_owner,
     uint8_t msg_tag,
@@ -232,166 +87,10 @@ static int send_pldm_packet(
 }
 
 /* returns the elements ctx */
-static pldm_fw_elem_ctx_t *pldm_fw_get_elem_ctx(unsigned int elem_id)
+pldm_fw_elem_ctx_t *pldm_fw_get_elem_ctx(unsigned int elem_id)
 {
     return &pldm_fw_ctx.elem_ctx_table[elem_id];
 }
-
-int send_pldm_platform_event_message(
-    uint16_t tid,
-    uint32_t data_transfer_handle)
-{
-    size_t size = 0;
-    int rc = 0;
-    pldm_platform_api_t *api = NULL;
-    pldm_msg_t *request = NULL;
-    pldm_message_poll_event_data_t event_data;
-
-    size =
-        PLDM_PLATFORM_EVENT_MESSAGE_MIN_REQ_BYTES + PLDM_MSG_POLL_EVENT_LENGTH;
-    request = (pldm_msg_t *)fwk_mm_calloc(1, PLDM_MSG_HDR_T_SIZE + size);
-
-    api = GET_PLDM_PLATFORM_API(
-        pldm_fw_get_elem_ctx(PLDM_FW_BIND_PLATFORM_API_IDX));
-
-    event_data.format_version = 0x1;
-    event_data.event_id = tid;
-    event_data.data_transfer_handle = data_transfer_handle;
-
-    rc = api->encode_platform_event_message_req(
-        PLDM_INSTANCE_ID,
-        0x1,
-        tid,
-        PLDM_MESSAGE_POLL_EVENT,
-        (uint8_t *)&event_data,
-        sizeof(pldm_message_poll_event_data_t),
-        request,
-        size);
-
-    PLDM_ASSERT(rc);
-
-    send_pldm_packet(
-        MCTP_FW_BIND_SERIAL_API_IDX, 1, 0, request, PLDM_MSG_HDR_T_SIZE + size);
-    fwk_mm_free(request);
-
-    return FWK_SUCCESS;
-}
-
-int send_pldm_platform_event_message_cper(
-    uint16_t tid,
-    uint32_t data_transfer_handle)
-{
-    size_t size = 0;
-    int rc = 0;
-    pldm_platform_api_t *api = NULL;
-    pldm_msg_t *request = NULL;
-    pldm_cper_event_data_firmware_error_record_reference cper_event_data = {
-        .format_version = 0x01,
-        .format_type = 0x00,
-        .event_data_length = sizeof(EFI_COMMON_ERROR_RECORD_HEADER) + sizeof(EFI_ERROR_SECTION_DESCRIPTOR) + sizeof(EFI_FIRMWARE_ERROR_DATA),
-        .header = {
-            .SignatureStart = 0x52455043, //CPER
-            .Revision = 0x00,
-            .SignatureEnd = 0xFFFFFFFF,
-            .SectionCount = 1,
-            .ErrorSeverity = 2,
-            .ValidationBits = 3,
-            .RecordLength = 232,
-            .TimeStamp = {0x15, 0x1E, 0x10, 0x00, 0x19, 0x07, 0x25, 0x20},
-            .PlatformID = {0x00},
-            .PartitionID = {0x00},
-            .CreatorID = {0x00},
-            .NotificationType = {0x4e292f96, 0xd843, 0x4a55, {0xa8, 0xc2, 0xd4, 0x81, 0xf2, 0x7e, 0xbe, 0xee}},
-            .RecordID = 0x6b8b4567,
-            .Flags = 0x04,
-            .PersistenceInfo = 0x00,
-            .Resv1 = {0x00},
-        },
-        .section_descriptor = {
-            .SectionOffset = 200,
-            .SectionLength = sizeof(EFI_FIRMWARE_ERROR_DATA),
-            .Revision = 0x202c,
-            .SecValidMask = 0x3,
-            .Resv1 = 0x00,
-            .SectionFlags = 0x53,
-            .SectionType = {0x81212a96, 0x09ed, 0x4996, {0x94, 0x71, 0x8d, 0x72, 0x9c, 0x8e, 0x69, 0xed}},
-            .FruId = { 0xd56bcc48, 0x0f1d, 0x1894, {0x9b, 0x87, 0x56, 0x29, 0x1f, 0x79, 0x62, 0xad}},
-            .Severity = 0x01,
-            .FruString = "Arm MCP Firmware",
-        },
-        .section_data = {
-            .ErrorType = 2,
-            .Revision = 2,
-            .RecordIdGuid = {0xc121d261, 0x1f16, 0x4583, {0x88, 0x48, 0xe8, 0x89, 0xd9, 0x03, 0xbd, 0x19}},
-        },
-    };
-
-    size = PLDM_PLATFORM_EVENT_MESSAGE_MIN_REQ_BYTES +
-        sizeof(pldm_cper_event_data_firmware_error_record_reference);
-    request = (pldm_msg_t *)fwk_mm_calloc(1, PLDM_MSG_HDR_T_SIZE + size);
-
-    api = GET_PLDM_PLATFORM_API(
-        pldm_fw_get_elem_ctx(PLDM_FW_BIND_PLATFORM_API_IDX));
-
-    rc = api->encode_platform_event_message_req(
-        PLDM_INSTANCE_ID,
-        0x1,
-        tid,
-        PLDM_CPER_EVENT,
-        (uint8_t *)&cper_event_data,
-        sizeof(pldm_cper_event_data_firmware_error_record_reference),
-        request,
-        size);
-
-    PLDM_ASSERT(rc);
-
-    send_pldm_packet(
-        MCTP_FW_BIND_SERIAL_API_IDX, 1, 0, request, PLDM_MSG_HDR_T_SIZE + size);
-    fwk_mm_free(request);
-
-    return FWK_SUCCESS;
-}
-
-#ifdef BUILD_HAS_DEBUGGER
-static const char pldm_call[] = "pldm";
-static const char pldm_help[] =
-    "  Test pldm send platform event message request\n"
-    "    Usage: pldm event\n";
-
-static int32_t pldm_f(int32_t argc, char **argv)
-{
-    uint32_t i = 0;
-
-    if (argc == 1) {
-        cli_printf(NONE, "%s\n", pldm_help);
-        return FWK_SUCCESS;
-    } else if (argc != 2) {
-        return FWK_E_PARAM;
-    }
-
-    if (cli_strncmp(argv[1], "event", 5) == 0) {
-        cli_print("[PLDM FW] Send Platform Event Message Request ... \n");
-
-        return send_pldm_platform_event_message(1, 0);
-    } else if (cli_strncmp(argv[1], "cper", 4) == 0) {
-        cli_print("[PLDM FW] Send Platform Event Message - CPER ... \n");
-
-        return send_pldm_platform_event_message_cper(1, 0);
-    }
-
-    cli_print("CLI: Invalid command received:\n");
-    for (i = 0; i < (uint32_t)argc; i++) {
-        cli_printf(NONE, "Parameter %d is %s\n", i, argv[i]);
-    }
-
-    return FWK_E_PARAM;
-}
-
-static cli_command_st cli_commands[] = {
-    { pldm_call, pldm_help, &pldm_f, false },
-    { 0, 0, 0, 0 }
-};
-#endif
 
 /*
  * returns pldm request field which indicates if the packet is a request or
@@ -478,187 +177,6 @@ void pldm_fw_terminus_info(pldm_fw_terminus_ctx_t *ctx)
             FWK_LOG_INFO_ALIGN_P1(
                 MOD_NAME "%*lu ", (uint32_t)pdr_info->pdr[i].p[j]);
     }
-}
-
-/* api is designed based on DSP0240's discovery example.*/
-void pldm_fw_discovery(pldm_fw_terminus_ctx_t *ctx)
-{
-    static pldm_discovery_t pldm_discovery = PLDM_FW_REQ_TID;
-
-    uint8_t idx;
-    uint8_t version_idx;
-    int rc;
-    size_t size = 0;
-
-    pldm_info_t *info;
-    pldm_msg_t *request = NULL;
-
-    pldm_base_api_t *pldm_base_api;
-    pldm_platform_api_t *pldm_platform_api;
-
-    /* Fetch api object using GET_*_API macro */
-    pldm_base_api =
-        GET_PLDM_BASE_API(pldm_fw_get_elem_ctx(PLDM_FW_BIND_BASE_API_IDX));
-    pldm_platform_api = GET_PLDM_PLATFORM_API(
-        pldm_fw_get_elem_ctx(PLDM_FW_BIND_PLATFORM_API_IDX));
-
-    /* pre-set values */
-    idx = ctx->idx;
-    info = &ctx->pldm_info[idx];
-    version_idx = info->idx;
-
-    /* pldm discovery - handshake */
-    switch (pldm_discovery) {
-    case PLDM_FW_REQ_TID:
-
-        size = PLDM_MSG_T_SIZE;
-        request = (pldm_msg_t *)fwk_mm_calloc(1, size);
-
-        MM_ASSERT(request);
-
-        rc = pldm_base_api->encode_get_tid_req(PLDM_INSTANCE_ID, request);
-        pldm_discovery = PLDM_FW_SET_EVENT_RECEIVER;
-        break;
-
-    case PLDM_FW_SET_EVENT_RECEIVER:
-
-        size = PLDM_MSG_HDR_T_SIZE + PLDM_SET_EVENT_RECEIVER_REQ_BYTES;
-        request = (pldm_msg_t *)fwk_mm_calloc(1, size);
-        receiver_ev_state_t *ev_state;
-
-        ev_state = &ctx->receiver_ev_state;
-
-        uint8_t event_message_global_enable = ev_state->global_enable;
-        uint8_t transport_protocol_type = ev_state->transport_protocol_type;
-        uint8_t event_receiver_address_info = ev_state->receiver_addr;
-        uint16_t heartbeat_timer = ev_state->heartbeat_timer;
-
-        rc = pldm_platform_api->encode_set_event_receiver_req(
-            PLDM_INSTANCE_ID,
-            event_message_global_enable,
-            transport_protocol_type,
-            event_receiver_address_info,
-            heartbeat_timer,
-            request);
-        pldm_discovery = PLDM_FW_GET_PDR;
-        break;
-
-    case PLDM_FW_GET_PDR:
-
-        size = PLDM_GET_PDR_REQ_BYTES;
-        request = (pldm_msg_t *)fwk_mm_calloc(1, size);
-
-        MM_ASSERT(request);
-
-        /* transfer_op_flag denoting either FIRST_PART or NEXT_PART or the PDR
-         * to be retrieved. */
-        uint8_t transfer_op_flag = PLDM_GET_FIRSTPART;
-
-        /* The maximum number of record bytes requested to be returned in the
-         * response to this instance of the GetPDR command. */
-        uint16_t request_cnt = sizeof(pldm_state_sensor_pdr_t);
-
-        /* From pldm platform specification - "If the transferOperationFlag
-         * field is set to GetFirstPart, set this value to 0x0000" */
-        uint16_t record_chg_num = 0;
-
-        /* record_hndl value for the PDR to be retrieved. 0 is a special value
-         * denoting the first PDR from the repository*/
-        uint32_t record_hndl = 0;
-
-        /* data_transfer_hndl is used to identify multipart messages. 0 stands
-         * for the first part */
-        uint32_t data_transfer_hndl = 0;
-
-        /* form get_pdr request */
-        rc = pldm_platform_api->encode_get_pdr_req(
-            PLDM_INSTANCE_ID,
-            record_hndl,
-            data_transfer_hndl,
-            transfer_op_flag,
-            request_cnt,
-            record_chg_num,
-            request,
-            PLDM_GET_PDR_REQ_BYTES);
-
-        pldm_discovery = PLDM_FW_REQ_TYPES;
-        break;
-
-    case PLDM_FW_REQ_TYPES:
-
-        size = PLDM_MSG_T_SIZE;
-        request = (pldm_msg_t *)fwk_mm_calloc(1, size);
-
-        MM_ASSERT(request);
-
-        rc = pldm_base_api->encode_get_types_req(PLDM_INSTANCE_ID, request);
-        pldm_discovery = PLDM_FW_REQ_VERSION;
-        break;
-
-    case PLDM_FW_REQ_VERSION:
-
-        if (idx < ctx->types_count) {
-            uint32_t transfer_handle = 0;
-            size = PLDM_MSG_HDR_T_SIZE + PLDM_GET_VERSION_REQ_BYTES;
-
-            request = (pldm_msg_t *)fwk_mm_calloc(1, size);
-
-            MM_ASSERT(request);
-
-            rc = pldm_base_api->encode_get_version_req(
-                PLDM_INSTANCE_ID,
-                transfer_handle,
-                PLDM_GET_FIRSTPART,
-                info->type,
-                request);
-
-            pldm_discovery = PLDM_FW_REQ_CMDS;
-        } else {
-            pldm_discovery = PLDM_FW_DISCOVERY_DONE;
-        }
-        break;
-
-    case PLDM_FW_REQ_CMDS:
-
-        /* Request commands for each versions separately */
-        if (version_idx < info->version_count) {
-            size = PLDM_MSG_HDR_T_SIZE + PLDM_GET_COMMANDS_REQ_BYTES;
-
-            request = (pldm_msg_t *)fwk_mm_calloc(1, size);
-
-            MM_ASSERT(request);
-
-            rc = pldm_base_api->encode_get_commands_req(
-                PLDM_INSTANCE_ID,
-                info->type,
-                info->version[version_idx].version,
-                request);
-
-            if ((version_idx + 1) < info->version_count) {
-                pldm_discovery = PLDM_FW_REQ_CMDS;
-            } else {
-                if ((idx + 1) < ctx->types_count) {
-                    pldm_discovery = PLDM_FW_REQ_VERSION;
-                } else {
-                    pldm_discovery = PLDM_FW_DISCOVERY_DONE;
-                }
-            }
-        }
-        break;
-
-    case PLDM_FW_DISCOVERY_DONE:
-
-        pldm_fw_terminus_info(ctx);
-
-        return;
-
-    default:
-        PLDM_ASSERT(PLDM_ERROR_UNSUPPORTED_PLDM_CMD);
-    }
-
-    PLDM_ASSERT(rc);
-    send_pldm_packet(MCTP_FW_BIND_SERIAL_API_IDX, 1, 0, request, size);
-    fwk_mm_free(request);
 }
 
 /* pldm unsupport packet processing */
@@ -1401,6 +919,7 @@ void handle_pldm_get_state_sensor_reading_req(
     uint8_t reserved;
     int rc;
     get_sensor_state_field field;
+    uint32_t size;
 
     pldm_platform_api_t *pldm_platform_api;
 
@@ -1426,15 +945,16 @@ void handle_pldm_get_state_sensor_reading_req(
     MM_ASSERT(*pldm_resp_ptr);
 
     /* TODO: state sensor reading */
-    field.sensor_op_state = PLDM_SENSOR_ENABLED;
-    field.present_state = PLDM_STATE_SET_HEALTH_STATE_NORMAL;
-    field.previous_state = PLDM_STATE_SET_HEALTH_STATE_NON_CRITICAL;
-    field.event_state = PLDM_SENSOR_NORMAL;
+    rc = state_sensor_dispatch_call(
+        SENSOR_HANDLE_OPERATION_GET, sensor_id, &field, &size);
+    if (rc != 0) {
+        PLDM_ASSERT(rc);
+    }
 
     /* form get_state_sensor_reading response to send to the requesting terminus
      */
     rc = pldm_platform_api->encode_get_state_sensor_readings_resp(
-        pldm_req->hdr.instance_id, PLDM_SUCCESS, 1, &field, *pldm_resp_ptr);
+        pldm_req->hdr.instance_id, PLDM_SUCCESS, size, &field, *pldm_resp_ptr);
 
     PLDM_ASSERT(rc);
 }
@@ -1451,9 +971,9 @@ void handle_pldm_get_state_effecter_states_req(
     uint16_t effecter_id = 0;
     pldm_get_state_effecter_states_resp_t resp_fields;
     int rc;
+    uint32_t size;
 
     pldm_platform_api_t *pldm_platform_api;
-    telemetry_agent_api_t *telemetry_agent_api;
 
     /* get pldm platform api to access required api */
     pldm_platform_api = GET_PLDM_PLATFORM_API(
@@ -1468,27 +988,16 @@ void handle_pldm_get_state_effecter_states_req(
     /* TODO : Handle State Effecter states */
     memset(&resp_fields, 0, sizeof(resp_fields));
 
-    /* get telemetry_agent api to access required api*/
-    telemetry_agent_api = GET_TELEMETRY_AGENT_API(
-        pldm_fw_get_elem_ctx(PLDM_FW_BIND_TELEMETRY_AGENT_API_IDX));
-
-    if (effecter_id == PLDM_STATE_EFFECTER_ID_TELEMETRY) {
-        resp_fields.completion_code = PLDM_SUCCESS;
-        resp_fields.comp_effecter_count = 1;
-
-        resp_fields.field[0].effecter_op_state =
-            EFFECTER_OPER_STATE_ENABLED_NOUPDATEPENDING;
-        resp_fields.field[0].pending_state = 0;
-        resp_fields.field[0].present_state =
-            telemetry_agent_api->get_telemetry_state();
-    } else {
+    rc = state_effecter_dispatch_call(
+        SENSOR_HANDLE_OPERATION_GET, effecter_id, (void *)&resp_fields, &size);
+    if (rc != 0) {
+        FWK_LOG_DEBUG("Effecter ID %d not support\n", effecter_id);
         resp_fields.completion_code = PLDM_PLATFORM_INVALID_EFFECTER_ID;
         resp_fields.comp_effecter_count = 1;
         resp_fields.field[0].effecter_op_state =
             EFFECTER_OPER_STATE_UNAVAILABLE;
         resp_fields.field[0].pending_state = 0;
         resp_fields.field[0].present_state = 0;
-        FWK_LOG_DEBUG("Effecter ID %d not support\n", effecter_id);
     }
 
     /* populate size for response packet and allocate memory */
@@ -1521,11 +1030,10 @@ void handle_pldm_set_state_effecter_states_req(
     pldm_fw_terminus_ctx_t *ctx)
 {
     uint16_t effecter_id = 0;
-    uint8_t composite_effecter_count = 0;
+    uint32_t composite_effecter_count = 0;
     set_effecter_state_field fields[8];
     int rc;
-    struct fwk_event event;
-    uint8_t cc;
+    uint8_t cc = PLDM_SUCCESS;
 
     pldm_platform_api_t *pldm_platform_api;
 
@@ -1538,38 +1046,18 @@ void handle_pldm_set_state_effecter_states_req(
         pldm_req,
         req_len - PLDM_MSG_HDR_T_SIZE,
         &effecter_id,
-        &composite_effecter_count,
+        (uint8_t *)&composite_effecter_count,
         &fields[0]);
 
     PLDM_ASSERT(rc);
 
     /* TODO : Handle State Effecter states */
-    if (effecter_id == PLDM_STATE_EFFECTER_ID_TELEMETRY) {
-        for (int idx = 0; idx < composite_effecter_count; idx++) {
-            if (fields[idx].set_request == PLDM_REQUEST_SET) {
-                uint8_t event_id = fields[idx].effecter_state == 1 ?
-                    TELEMETRY_AGENT_EVENT_SEND_SCMI_INBAND_ENABLE :
-                    TELEMETRY_AGENT_EVENT_SEND_SCMI_INBAND_DISABLE;
-
-                // Send a PLDM event to notify receiver
-                event = (struct fwk_event){
-                    .target_id = FWK_ID_MODULE(FWK_MODULE_IDX_TELEMETRY_AGENT),
-                    .source_id = FWK_ID_MODULE(FWK_MODULE_IDX_PLDM_FW),
-                    .id = FWK_ID_EVENT_INIT(
-                        FWK_MODULE_IDX_TELEMETRY_AGENT, event_id),
-                };
-
-                rc = fwk_put_event(&event);
-                if (rc != FWK_SUCCESS) {
-                    FWK_LOG_CRIT(
-                        "Event Failed - "
-                        "telemetry_agent_EVENT_SEND_SCMI_INBAND");
-                }
-            }
-        }
-
-        cc = PLDM_SUCCESS;
-    } else {
+    rc = state_effecter_dispatch_call(
+        SENSOR_HANDLE_OPERATION_SET,
+        effecter_id,
+        (void *)&fields[0],
+        &composite_effecter_count);
+    if (rc != 0) {
         cc = PLDM_PLATFORM_INVALID_EFFECTER_ID;
         FWK_LOG_DEBUG("Effecter ID %d not support\n", effecter_id);
     }
@@ -1607,7 +1095,6 @@ void handle_pldm_get_sensor_reading_req(
     int rc;
 
     pldm_platform_api_t *pldm_platform_api;
-    telemetry_agent_api_t *telemetry_agent_api;
 
     /* get pldm platform api to access required fps */
     pldm_platform_api = GET_PLDM_PLATFORM_API(
@@ -1619,32 +1106,16 @@ void handle_pldm_get_sensor_reading_req(
         PLDM_GET_SENSOR_READING_REQ_BYTES,
         &sensor_id,
         &rearm_event_state);
-
     PLDM_ASSERT(rc);
 
-    /* get telemetry_agent api to access sensor data */
-    telemetry_agent_api = GET_TELEMETRY_AGENT_API(
-        pldm_fw_get_elem_ctx(PLDM_FW_BIND_TELEMETRY_AGENT_API_IDX));
-
     /* TODO: Design Sensor Reading per System Design */
-    switch (sensor_id) {
-    case PLDM_NUMERIC_SENSOR_ID_CPU0_TEMP:
-        rc = telemetry_agent_api->telemetry_agent_process_get_sensor(
-            &sensor_id, &sensor_value);
-        FWK_LOG_DEBUG("sensor value: %llu\n", sensor_value);
-        if (rc != 0) {
-            FWK_LOG_CRIT("telemetry_agent_process_get_sensor error.\n");
-        }
-        sensor_size = PLDM_SENSOR_DATA_SIZE_UINT32;
-        resp_cnt = sizeof(uint32_t) - 1;
-        break;
-    case PLDM_COMPACT_NUMERIC_SENSOR_ID_FILE_SIZE:
-        telemetry_agent_api->get_telemetry_payload_length(&telemetry_size);
-        sensor_value = telemetry_size;
-        sensor_size = PLDM_SENSOR_DATA_SIZE_UINT32;
-        resp_cnt = sizeof(uint32_t) - 1;
-        break;
+    rc = numeric_sensor_dispatch_call(
+        SENSOR_HANDLE_OPERATION_GET, sensor_id, &sensor_value, &sensor_size);
+    if (rc != 0) {
+        PLDM_ASSERT(rc);
     }
+
+    resp_cnt = sensor_size - 1;
 
     /* populate size for response packet and allocate memory */
     *resp_len_ptr =
@@ -2033,7 +1504,6 @@ void handle_pldm_get_fru_record_table(
     int rc = 0;
     const uint8_t *fru_record_table = NULL;
     int fru_record_table_size = 0;
-    int pad = 4 - (sizeof(fru_record_table) % 4); // pad
     pldm_get_fru_record_table_resp_t *resp;
     int ret = 0;
 
@@ -2053,12 +1523,10 @@ void handle_pldm_get_fru_record_table(
     /* get fru record information */
     fru_record_table = get_fru_record_table_data();
     fru_record_table_size = get_fru_record_table_size();
-    pad = 4 - (fru_record_table_size % 4);
 
     /* populate size for response packet and allocate memory */
     *resp_len_ptr = PLDM_MSG_HDR_T_SIZE +
-        sizeof(pldm_get_fru_record_table_resp_t) - 1 + fru_record_table_size +
-        pad + 4; // 4 for crc
+        sizeof(pldm_get_fru_record_table_resp_t) - 1 + fru_record_table_size;
     *pldm_resp_ptr = (pldm_msg_t *)fwk_mm_calloc(1, *resp_len_ptr);
 
     MM_ASSERT(*pldm_resp_ptr);
@@ -2076,17 +1544,6 @@ void handle_pldm_get_fru_record_table(
     memcpy(
         resp->fru_record_table_data, fru_record_table, fru_record_table_size);
     ret += fru_record_table_size;
-
-    /* Pad */
-    memset(&resp->fru_record_table_data[ret], 0x0, pad);
-    ret += pad;
-
-    /* TODO: Calculate CRC */
-    resp->fru_record_table_data[ret++] = 0x1;
-    resp->fru_record_table_data[ret++] = 0x2;
-    resp->fru_record_table_data[ret++] = 0x3;
-    resp->fru_record_table_data[ret++] = 0x4;
-    ret += 4;
 
     PLDM_ASSERT(rc);
 }
@@ -2106,14 +1563,14 @@ void handle_pldm_base_multipart_receive_req(
     uint32_t section_length;
 
     uint8_t completion_code = PLDM_SUCCESS;
-    static uint8_t transfer_flag;
-    static uint32_t next_data_transfer_handle = 0;
-    static uint32_t sendingBytes = 0;
     uint32_t data_length_bytes = MULTIPART_RECEIVE_MAX_BTYES -
         PLDM_BASE_MULTIPART_RECEIVE_RESP_MIN_BYTES;
     uint32_t transfer_crc = 0xFF11FF11;
 
     uint8_t *buffer = NULL;
+    uint8_t *file_ptr = NULL;
+    uint64_t file_size = 0;
+    uint32_t data_size = 0;
 
     pldm_base_api_t *pldm_base_api;
     pldm_base_api =
@@ -2138,10 +1595,36 @@ void handle_pldm_base_multipart_receive_req(
         return;
     }
 
-    (void)transfer_ctx; // fileIdentifier
+    // fileDescriptor
+    if (transfer_ctx >= MAX_FD) {
+        FWK_LOG_ERR(MOD_NAME "PLDM Error File Descriptor");
+        return;
+    }
+
+    switch (fd_table[transfer_ctx].file_identifier) {
+    case PLDM_FILE_IDENTIFIER_TELEMETRY:
+        file_ptr = telemetry_ptr;
+        numeric_sensor_dispatch_call(
+            SENSOR_HANDLE_OPERATION_GET,
+            PLDM_COMPACT_NUMERIC_SENSOR_ID_TELEMETRY_FILE_SIZE,
+            &file_size,
+            &data_size);
+        break;
+    case PLDM_FILE_IDENTIFIER_CRASHDUMP:
+        file_ptr = crashdump_ptr;
+        numeric_sensor_dispatch_call(
+            SENSOR_HANDLE_OPERATION_GET,
+            PLDM_COMPACT_NUMERIC_SENSOR_ID_CRASHDUMP_FILE_SIZE,
+            &file_size,
+            &data_size);
+        break;
+    default:
+        FWK_LOG_ERR(MOD_NAME "PLDM Unsupport File Identifier");
+        return;
+    }
 
     // start from 0
-    if ((section_offset + section_length) > telemetry_size) {
+    if ((section_offset + section_length) > file_size) {
         FWK_LOG_ERR(MOD_NAME "PLDM Section offset and length over file size");
         FWK_LOG_ERR(
             MOD_NAME "Section offset %lu, length %lu",
@@ -2151,39 +1634,41 @@ void handle_pldm_base_multipart_receive_req(
     }
 
     if (transfer_operation == PLDM_XFER_FIRST_PART) {
-        transfer_flag = PLDM_START;
-        sendingBytes = 0;
-        next_data_transfer_handle++;
+        fd_table[transfer_ctx].transfer_flag = PLDM_START;
+        fd_table[transfer_ctx].sendingBytes = 0;
+        fd_table[transfer_ctx].next_data_transfer_handle++;
     } else if (transfer_operation == PLDM_XFER_NEXT_PART) {
-        if (next_data_transfer_handle != transfer_handle) {
-            next_data_transfer_handle = 0;
-            transfer_flag = 0;
-            sendingBytes = 0;
+        if (fd_table[transfer_ctx].next_data_transfer_handle !=
+            transfer_handle) {
+            fd_table[transfer_ctx].next_data_transfer_handle = 0;
+            fd_table[transfer_ctx].transfer_flag = 0;
+            fd_table[transfer_ctx].sendingBytes = 0;
             FWK_LOG_ERR(
                 MOD_NAME
                 "PLDM data handle doesn't match (%lu : %lu). Reset all state.",
-                next_data_transfer_handle,
+                fd_table[transfer_ctx].next_data_transfer_handle,
                 transfer_handle);
             return;
         }
 
-        if ((data_length_bytes + sendingBytes) >= telemetry_size) {
-            data_length_bytes = telemetry_size - sendingBytes;
-            transfer_flag = PLDM_END;
-            next_data_transfer_handle = 0;
+        if ((data_length_bytes + fd_table[transfer_ctx].sendingBytes) >=
+            file_size) {
+            data_length_bytes = file_size - fd_table[transfer_ctx].sendingBytes;
+            fd_table[transfer_ctx].transfer_flag = PLDM_END;
+            fd_table[transfer_ctx].next_data_transfer_handle = 0;
         } else {
-            transfer_flag = PLDM_MIDDLE;
-            next_data_transfer_handle++;
+            fd_table[transfer_ctx].transfer_flag = PLDM_MIDDLE;
+            fd_table[transfer_ctx].next_data_transfer_handle++;
         }
     } else if (transfer_operation == PLDM_XFER_COMPLETE) {
-        next_data_transfer_handle = 0;
-        transfer_flag = PLDM_ACKNOWLEDGEMENT_ONLY;
+        fd_table[transfer_ctx].next_data_transfer_handle = 0;
+        fd_table[transfer_ctx].transfer_flag = PLDM_ACKNOWLEDGEMENT_ONLY;
+        fd_table[transfer_ctx].sendingBytes = 0;
         data_length_bytes = 0;
-        sendingBytes = 0;
         FWK_LOG_INFO(MOD_NAME "PLDM Acknowledge");
     } else {
-        FWK_LOG_ERR(MOD_NAME
-                    "transfer_operation not support for multipart receive");
+        FWK_LOG_ERR(
+            MOD_NAME "transfer_operation not support for multipart receive");
         return;
     }
 
@@ -2192,14 +1677,15 @@ void handle_pldm_base_multipart_receive_req(
         PLDM_BASE_MULTIPART_RECEIVE_RESP_MIN_BYTES + data_length_bytes;
 
     if (transfer_operation != PLDM_XFER_COMPLETE) {
-        buffer = (telemetry_ptr + sendingBytes);
+        buffer = (file_ptr + fd_table[transfer_ctx].sendingBytes);
         FWK_LOG_DEBUG(MOD_NAME "telemetry offset: %p", buffer);
     } else {
         buffer = (uint8_t *)&data_length_bytes;
         data_length_bytes = 0;
     }
 
-    if (transfer_flag == PLDM_END || transfer_flag == PLDM_START_AND_END) {
+    if (fd_table[transfer_ctx].transfer_flag == PLDM_END ||
+        fd_table[transfer_ctx].transfer_flag == PLDM_START_AND_END) {
         *resp_len_ptr += sizeof(uint32_t); // Include CRC
     }
 
@@ -2211,8 +1697,9 @@ void handle_pldm_base_multipart_receive_req(
     pldm_multipart_receive_resp_t resp_data;
 
     resp_data.completion_code = completion_code;
-    resp_data.transfer_flag = transfer_flag;
-    resp_data.next_transfer_handle = next_data_transfer_handle;
+    resp_data.transfer_flag = fd_table[transfer_ctx].transfer_flag;
+    resp_data.next_transfer_handle =
+        fd_table[transfer_ctx].next_data_transfer_handle;
     resp_data.data.ptr = buffer;
     resp_data.data.length = data_length_bytes;
 
@@ -2225,7 +1712,7 @@ void handle_pldm_base_multipart_receive_req(
 
     PLDM_ASSERT(rc);
     *resp_len_ptr += PLDM_MSG_HDR_T_SIZE;
-    sendingBytes += data_length_bytes;
+    fd_table[transfer_ctx].sendingBytes += data_length_bytes;
 }
 
 void handle_pldm_file_transfer_open_req(
@@ -2236,6 +1723,7 @@ void handle_pldm_file_transfer_open_req(
     pldm_fw_terminus_ctx_t *ctx)
 {
     int rc;
+    int fd;
     pldm_file_df_open_req_t req;
     pldm_file_df_open_resp_t resp;
 
@@ -2249,8 +1737,16 @@ void handle_pldm_file_transfer_open_req(
 
     PLDM_ASSERT(rc);
 
-    (void)req.file_identifier;
     (void)req.file_attribute;
+
+    fd = get_available_file_table();
+    if (fd == -1) {
+        FWK_LOG_ERR(MOD_NAME "Cannot get file descriptor");
+        PLDM_ASSERT(fd);
+    }
+
+    fd_table[fd].file_identifier = req.file_identifier;
+    fd_table[fd].file_used = true;
 
     /* populate size for response packet and allocate memory */
     *resp_len_ptr = PLDM_DF_OPEN_RESP_BYTES;
@@ -2259,9 +1755,8 @@ void handle_pldm_file_transfer_open_req(
 
     MM_ASSERT(*pldm_resp_ptr);
 
-    file_descriptor = 1;
     resp.completion_code = PLDM_SUCCESS;
-    resp.file_descriptor = file_descriptor;
+    resp.file_descriptor = fd;
 
     /* encode response packet */
     rc = pldm_file_transfer_api->encode_pldm_file_df_open_resp(
@@ -2297,19 +1792,18 @@ void handle_pldm_file_transfer_close_req(
 
     PLDM_ASSERT(rc);
 
-    if (req.file_descriptor != file_descriptor) {
-        resp.completion_code = PLDM_FILE_CC_INVALID_FILE_DESCRIPTOR;
-    } else {
+    if (req.file_descriptor < MAX_FD) {
+        fd_table[req.file_descriptor].file_used = false;
+        fd_table[req.file_descriptor].file_identifier = 0;
+        resp.completion_code = PLDM_SUCCESS;
+
         // Check ZeroLength request
         if (req.df_close_options.bits.bit0) {
             telemetry_agent_api->set_telemetry_payload_length(0);
         }
-
-        file_descriptor = 0;
-        resp.completion_code = PLDM_SUCCESS;
+    } else {
+        resp.completion_code = PLDM_FILE_CC_INVALID_FILE_DESCRIPTOR;
     }
-
-    file_descriptor = 0;
 
     /* populate size for response packet and allocate memory */
     *resp_len_ptr = PLDM_DF_CLOSE_RESP_BYTES;
@@ -2324,21 +1818,6 @@ void handle_pldm_file_transfer_close_req(
     PLDM_ASSERT(rc);
 
     *resp_len_ptr += PLDM_MSG_HDR_T_SIZE;
-}
-
-/*
- * identify the current state machine being used by pldm_fw and call into the
- * right procedure. If states other than discovery is under process, the
- * function that handles this particular state machine needs to be invoked to
- * carry on with the next state/command within the state machine.
- */
-void pldm_fw_send_next_request(pldm_fw_terminus_ctx_t *ctx)
-{
-    switch (pldm_fw_get_state()) {
-    case PLDM_FW_DISCOVERY:
-        pldm_fw_discovery(ctx);
-        break;
-    }
 }
 
 /*
@@ -2580,7 +2059,7 @@ static void pldm_fw_receive_from_transport_layer(
         fwk_mm_free(pldm_resp);
     } else {
         process_pldm_packet(
-            pldm_packet, len, NULL, hash, &size, &pldm_fw_bmc_mcp_ctx);
+            pldm_packet, len, NULL, hash, &size, &pldm_fw_mcp_ctx);
     }
 }
 
@@ -2613,14 +2092,12 @@ static int pldm_fw_start(fwk_id_t id)
 {
     int status;
     uint32_t index;
+    size_t telemetry_size = 0;
 
     if (fwk_id_is_type(id, FWK_ID_TYPE_ELEMENT) &&
         fwk_id_get_element_idx(id) == PLDM_FW_BIND_BASE_API_IDX) {
         pldm_fw_elem_ctx_t *elem_ctx =
             &pldm_fw_ctx.elem_ctx_table[PLDM_FW_BIND_PDR_API_IDX];
-
-        /* Fwk initially starts off with discovery */
-        pldm_fw_set_state(PLDM_FW_DISCOVERY);
 
         /*
          * mcp needs to be initialized first as bmc init would start off the
@@ -2635,8 +2112,8 @@ static int pldm_fw_start(fwk_id_t id)
         status = telemetry_agent_api->get_telemetry_shmti(
             &telemetry_ptr, &telemetry_size);
         if (status != FWK_SUCCESS)
-            FWK_LOG_ERR(MOD_NAME
-                        "Get telemetry_agent shared memory region failed");
+            FWK_LOG_ERR(
+                MOD_NAME "Get telemetry_agent shared memory region failed");
 
         FWK_LOG_INFO(
             MOD_NAME "telemetry_agent shared memory region : %p",
@@ -2647,8 +2124,8 @@ static int pldm_fw_start(fwk_id_t id)
 
 #ifdef BUILD_HAS_DEBUGGER
         // Debugger command
-        for (index = 0; cli_commands[index].command != 0; index++) {
-            status = cli_command_register(cli_commands[index]);
+        for (index = 0; pldm_commands[index].command != 0; index++) {
+            status = cli_command_register(pldm_commands[index]);
             if (status != FWK_SUCCESS) {
                 FWK_LOG_ERR(MOD_NAME "Debugger command register failed.");
                 return status;
@@ -2747,6 +2224,8 @@ static int pldm_fw_init(
     unsigned int elem_count,
     const void *config)
 {
+    pldm_fw_ctx.data = (struct pldm_fw_data *)config;
+
     pldm_fw_ctx.elem_ctx_table =
         fwk_mm_calloc(elem_count, sizeof(pldm_fw_ctx.elem_ctx_table[0]));
 
@@ -2788,6 +2267,19 @@ static int pldm_fw_process_event(
                 MOD_NAME "Sending pldm platform event message failed : %d.",
                 rc);
         }
+        return FWK_SUCCESS;
+    case PLDM_FW_EVENT_IDX_PLDM_EVENT_CRASHDUMP:
+        /* Store system crashdump log */
+        memcpy(
+            (void *)crashdump_ptr,
+            (void *)pldm_fw_ctx.data->crashdump_addr,
+            pldm_fw_ctx.data->crashdump_size);
+
+        /* Send out health state event */
+        rc = send_pldm_platform_event_message_state_sensor(
+            1, 0, PLDM_STATE_SENSOR_ID_HEALTH, 0, 2);
+        FWK_LOG_ERR(MOD_NAME "Sending pldm platform event crashdump : %d.", rc);
+
         return FWK_SUCCESS;
     default:
         FWK_LOG_ERR(

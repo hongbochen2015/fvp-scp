@@ -83,7 +83,7 @@ struct telemetry_agent_ctx {
     size_t telemetry_buffer_size;
     size_t telemetry_position;
     bool telemetry_been_read;
-    size_t telemetry_max_size;
+    bool telemetry_buffer_full;
 };
 
 struct telemetry_agent_ctx *ctx;
@@ -267,7 +267,7 @@ static int mod_telemetry_agent_init(
     ctx->telemetry_buffer_size = 0;
     ctx->telemetry_position = 0;
     ctx->telemetry_been_read = false;
-    ctx->telemetry_max_size = TELEMETRY_BUFFER_SIZE;
+    ctx->telemetry_buffer_full = false;
 
     if (ctx->telemetry_buffer == NULL) {
         FWK_LOG_ERR(MOD_NAME "Failed to allocate telemetry buffer\n");
@@ -521,8 +521,8 @@ static int send_scmi_inband_command(bool tele_enable)
     pdbcw_reg[8].PDBCW_SET = 0; // Group identifier -- unused
     pdbcw_reg[9].PDBCW_SET = tele_enable | (1 << 1); // Telemetry Enable + Mode
     // 16 Bit Seconds + 5 Bit Exponent
-    // 2000 msec sampling time
-    pdbcw_reg[10].PDBCW_SET = (2000 << 5) | 0x1D; // Sampling Rate
+    // 500 msec sampling time
+    pdbcw_reg[10].PDBCW_SET = (500 << 5) | 0x1D; // Sampling Rate
 
     /* Ring doorbell */
     pdbcw_reg[0].PDBCW_SET = 1;
@@ -689,25 +689,28 @@ void update_telemetry_data(void *payload, uint32_t payload_size)
         ctx->telemetry_been_read = false;
         ctx->telemetry_position = 0;
         ctx->telemetry_buffer_size = 0;
+        ctx->telemetry_buffer_full = false;
         FWK_LOG_DEBUG(MOD_NAME "Reset telemetry buffer after BMC read\n");
     }
 
-    if (payload_size > (ctx->telemetry_max_size - ctx->telemetry_position)) {
+    if (payload_size > (TELEMETRY_BUFFER_SIZE - ctx->telemetry_position)) {
         ctx->telemetry_buffer_size = ctx->telemetry_position;
         ctx->telemetry_position = 0;
-        ctx->telemetry_buffer_size = 0;
+        ctx->telemetry_buffer_full = true;
         FWK_LOG_DEBUG(
             MOD_NAME "Telemetry buffer wrap-around: old_size=%zu\n",
             ctx->telemetry_buffer_size);
     }
 
-    if (ctx->telemetry_position + payload_size <= ctx->telemetry_max_size) {
+    if (ctx->telemetry_position + payload_size <= TELEMETRY_BUFFER_SIZE) {
         memcpy(
             (void *)ctx->telemetry_buffer + ctx->telemetry_position,
             (void *)payload,
             payload_size);
         ctx->telemetry_position += payload_size;
-        ctx->telemetry_buffer_size = ctx->telemetry_position;
+        if (!ctx->telemetry_buffer_full) {
+            ctx->telemetry_buffer_size = ctx->telemetry_position;
+        }
 
         FWK_LOG_DEBUG(
             MOD_NAME
@@ -721,7 +724,7 @@ void update_telemetry_data(void *payload, uint32_t payload_size)
             MOD_NAME
             "Telemetry buffer overflow: payload_size=%lu, available=%zu\n",
             payload_size,
-            ctx->telemetry_max_size - ctx->telemetry_position);
+            TELEMETRY_BUFFER_SIZE - ctx->telemetry_position);
     }
 }
 

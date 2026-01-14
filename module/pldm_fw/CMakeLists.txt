@@ -16,8 +16,10 @@ target_include_directories(
 target_sources(
     ${SCP_MODULE_TARGET}
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/mod_pldm_fw.c"
-            "${CMAKE_CURRENT_SOURCE_DIR}/src/bmc.c"
-            "${CMAKE_CURRENT_SOURCE_DIR}/src/mcp.c")
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/mcp.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/sensor.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/debugger_cli.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/crashdump.c")
 
 target_link_libraries(${SCP_MODULE_TARGET} PRIVATE module-pldm)
 target_link_libraries(${SCP_MODULE_TARGET} PRIVATE module-mctp_fw)

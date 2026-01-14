@@ -140,7 +140,19 @@ const uint8_t fru_record_table[] = {
     '1',
 };
 
-uint16_t file_descriptor = 0;
+file_t fd_table[MAX_FD] = { 0 };
+
+int get_available_file_table(void)
+{
+    int i;
+    for (i = 0; i < MAX_FD; i++) {
+        if (fd_table[i].file_used == 0) {
+            return i;
+        }
+    }
+
+    return -1;
+}
 
 int get_fru_record_table_size()
 {
@@ -332,41 +344,86 @@ void mcp_set_ctx(pldm_fw_terminus_ctx_t *ctx)
     ctx->event_receiver_max_buffer_size = EVENT_MAX_BUFFER_SIZE;
 }
 
-void init_pldm_file_descriptor_pdr(
+void init_pldm_file_descriptor_pdr_telemetry_data(
     pldm_file_descriptor_pdr_t **file_desc_pdr,
+    uint16_t rec_handle,
     uint32_t *file_desc_pdr_size)
 {
     pldm_file_descriptor_pdr_t *pdr;
     pldm_file_descriptor_file_name_t *file_ptr;
-    uint8_t file_name[10] = {
-        't', 'e', 'l', 'e', 'm', 'e', 't', 'r', 'y', 0x0
-    };
+    uint8_t file_name[14] = { 'T', 'e', 'l', 'e', 'm', 'e', 't',
+                              'r', 'y', 'D', 'a', 't', 'a', 0x0 };
     uint32_t pdr_size = sizeof(pldm_file_descriptor_pdr_t) -
         sizeof(pdr->file_name) + sizeof(file_ptr->file_name_length) +
         sizeof(file_name);
 
     pdr = (pldm_file_descriptor_pdr_t *)fwk_mm_calloc(1, pdr_size);
 
-    pdr->hdr.record_handle = 0x01;
+    pdr->hdr.record_handle = rec_handle;
     pdr->hdr.version = 0x01;
     pdr->hdr.type = PLDM_FILE_DESCRIPTOR_PDR;
     pdr->hdr.record_change_num = 0x0;
     pdr->hdr.length = pdr_size - sizeof(struct pldm_pdr_hdr);
 
     pdr->terminus_handle = 0x1;
-    pdr->file_identifier = FILE_IDENTIFIER;
+    pdr->file_identifier = PLDM_FILE_IDENTIFIER_TELEMETRY;
     pdr->entity_type = PLDM_ENTITY_DEVICE_FILE; // entity id - device file 0x09
     pdr->entity_instance_num = 0x1;
     pdr->entity_container_id = 0x0;
     pdr->superior_directory_file_identifier = 0xFFFF; // Device File
     pdr->file_classification = 8; // TelemetryDataFile
     pdr->oem_file_classification = 0x0;
-    pdr->file_capabilities.value = 0; // TODO
+    pdr->file_capabilities.value = 0x150; // TODO
     pdr->file_version.alpha = 0x0;
     pdr->file_version.update = 0x0;
     pdr->file_version.minor = 0x0;
     pdr->file_version.major = 0xF1;
     pdr->file_maximum_size = 4096; // 4KB
+    pdr->file_maximum_file_descriptor_count = 1;
+
+    file_ptr = (pldm_file_descriptor_file_name_t *)pdr->file_name;
+    file_ptr->file_name_length = sizeof(file_name);
+    memcpy(file_ptr->file_name, file_name, sizeof(file_name));
+
+    *file_desc_pdr = pdr;
+    *file_desc_pdr_size = pdr_size;
+}
+
+void init_pldm_file_descriptor_pdr_crashdump_file(
+    pldm_file_descriptor_pdr_t **file_desc_pdr,
+    uint16_t rec_handle,
+    uint32_t *file_desc_pdr_size)
+{
+    pldm_file_descriptor_pdr_t *pdr;
+    pldm_file_descriptor_file_name_t *file_ptr;
+    uint8_t file_name[11] = { 'C', 'r', 'a', 's', 'h', 'D',
+                              'u', 'm', 'p', '0', 0x0 };
+    uint32_t pdr_size = sizeof(pldm_file_descriptor_pdr_t) -
+        sizeof(pdr->file_name) + sizeof(file_ptr->file_name_length) +
+        sizeof(file_name);
+
+    pdr = (pldm_file_descriptor_pdr_t *)fwk_mm_calloc(1, pdr_size);
+
+    pdr->hdr.record_handle = rec_handle;
+    pdr->hdr.version = 0x01;
+    pdr->hdr.type = PLDM_FILE_DESCRIPTOR_PDR;
+    pdr->hdr.record_change_num = 0x0;
+    pdr->hdr.length = pdr_size - sizeof(struct pldm_pdr_hdr);
+
+    pdr->terminus_handle = 0x1;
+    pdr->file_identifier = PLDM_FILE_IDENTIFIER_CRASHDUMP;
+    pdr->entity_type = PLDM_ENTITY_DEVICE_FILE; // entity id - device file 0x09
+    pdr->entity_instance_num = 0x2;
+    pdr->entity_container_id = 0x0;
+    pdr->superior_directory_file_identifier = 0xFFFF; // Device File
+    pdr->file_classification = 5; // CrashDumpFile
+    pdr->oem_file_classification = 0x0;
+    pdr->file_capabilities.value = 0x50; // TODO
+    pdr->file_version.alpha = 0x0;
+    pdr->file_version.update = 0x0;
+    pdr->file_version.minor = 0x0;
+    pdr->file_version.major = 0xF1;
+    pdr->file_maximum_size = 65536; // 64KB
     pdr->file_maximum_file_descriptor_count = 1;
 
     file_ptr = (pldm_file_descriptor_file_name_t *)pdr->file_name;
@@ -387,7 +444,7 @@ void init_pldm_state_sensor_pdr(
     uint32_t *pdr_size)
 {
     pldm_state_sensor_pdr_t *pdr;
-    uint8_t possible_states[5];
+    uint8_t possible_states[4];
     uint32_t size = sizeof(pldm_state_sensor_pdr_t) -
         sizeof(pdr->possible_states) + sizeof(possible_states);
 
@@ -401,7 +458,7 @@ void init_pldm_state_sensor_pdr(
 
     pdr->terminus_handle = 0x1;
     pdr->sensor_id = PLDM_STATE_SENSOR_ID_HEALTH;
-    pdr->entity_type = PLDM_ENTITY_PROC;
+    pdr->entity_type = PLDM_ENTITY_PROC_MODULE;
     pdr->entity_instance = 0x0;
     pdr->container_id = 0x0;
     pdr->sensor_init = 0x0; // noInit
@@ -409,11 +466,10 @@ void init_pldm_state_sensor_pdr(
     pdr->composite_sensor_count = 0x1;
 
     // Health State
-    possible_states[0] = PLDM_STATE_SET_HEALTH_STATE & 0xFF;
-    possible_states[1] = (PLDM_STATE_SET_HEALTH_STATE >> 8) & 0xFF;
-    possible_states[2] = 0x02; /* 1 ~ 10 */
-    possible_states[3] = 0xff;
-    possible_states[4] = 0x03;
+    possible_states[0] = PLDM_STATE_SET_PROC_ERROR_STATUS & 0xFF;
+    possible_states[1] = (PLDM_STATE_SET_PROC_ERROR_STATUS >> 8) & 0xFF;
+    possible_states[2] = 0x02; /* 1 ~ 2 */
+    possible_states[3] = 0x07;
 
     memcpy(pdr->possible_states, possible_states, sizeof(possible_states));
 
@@ -655,14 +711,17 @@ void init_pldm_compact_numeric_sensor_pdr(
     pldm_compact_numeric_sensor_pdr_t **compact_numeric_sensor_pdr,
     uint16_t rec_handle,
     uint16_t sensor_id,
+    uint16_t entity_type,
+    uint16_t entity_instance,
+    uint16_t container_id,
+    char *aux_name,
+    uint32_t aux_name_size,
     uint32_t *pdr_size)
 {
-    unsigned char aux_name[] = "FileSize";
-
     pldm_compact_numeric_sensor_pdr_t *pdr;
     uint32_t size;
 
-    size = sizeof(pldm_compact_numeric_sensor_pdr_t) + sizeof(aux_name) - 1;
+    size = sizeof(pldm_compact_numeric_sensor_pdr_t) + aux_name_size - 1;
     pdr = (pldm_compact_numeric_sensor_pdr_t *)fwk_mm_calloc(1, size);
 
     /* setup pdr object with dummy values */
@@ -674,10 +733,10 @@ void init_pldm_compact_numeric_sensor_pdr(
 
     pdr->terminus_handle = 1;
     pdr->sensor_id = sensor_id;
-    pdr->entity_type = PLDM_ENTITY_DEVICE_FILE;
-    pdr->entity_instance = 0x01;
-    pdr->container_id = 0x0;
-    pdr->sensor_name_length = sizeof(aux_name);
+    pdr->entity_type = entity_type;
+    pdr->entity_instance = entity_instance;
+    pdr->container_id = container_id;
+    pdr->sensor_name_length = aux_name_size;
     pdr->base_unit = 61; // Bytes
     pdr->unit_modifier = 0;
     pdr->occurrence_rate = 0;
@@ -689,7 +748,7 @@ void init_pldm_compact_numeric_sensor_pdr(
     pdr->fatal_high = 0;
     pdr->fatal_low = 0;
 
-    memcpy(&pdr->sensor_name[0], aux_name, sizeof(aux_name));
+    memcpy(&pdr->sensor_name[0], aux_name, aux_name_size);
 
     *compact_numeric_sensor_pdr = pdr;
     *pdr_size = size;
@@ -782,22 +841,36 @@ void init_pldm_entity_auxiliary_names_pdr(
 }
 
 void init_pldm_fru_record_set_pdr(
-    pldm_pdr_fru_record_set_t *pdr,
+    uint8_t **pdr,
     uint16_t rec_handle,
-    uint16_t fru_id)
+    uint16_t fru_id,
+    uint32_t *pdr_size)
 {
-    // pdr->hdr.record_handle = rec_handle;
-    // pdr->hdr.version = 0x01;
-    // pdr->hdr.type = PLDM_PDR_FRU_RECORD_SET;
-    // pdr->hdr.record_change_num = 0x0;
-    // pdr->hdr.length =
-    //     sizeof(pldm_pdr_fru_record_set_t) - sizeof(struct pldm_pdr_hdr);
+    uint32_t size =
+        sizeof(struct pldm_pdr_hdr) + sizeof(pldm_pdr_fru_record_set_t);
 
-    pdr->terminus_handle = 0x01;
-    pdr->fru_rsi = fru_id;
-    pdr->entity_type = PLDM_ENTITY_PROC;
-    pdr->entity_instance_num = 0;
-    pdr->container_id = 0;
+    uint8_t *fru_record_set_pdr = (uint8_t *)fwk_mm_calloc(1, size);
+
+    struct pldm_pdr_hdr *hdr = (struct pldm_pdr_hdr *)(&fru_record_set_pdr[0]);
+
+    hdr->record_handle = rec_handle;
+    hdr->version = 0x01;
+    hdr->type = PLDM_PDR_FRU_RECORD_SET;
+    hdr->record_change_num = 0x0;
+    hdr->length = size - sizeof(struct pldm_pdr_hdr);
+
+    pldm_pdr_fru_record_set_t *ptr =
+        (pldm_pdr_fru_record_set_t
+             *)(fru_record_set_pdr + sizeof(struct pldm_pdr_hdr));
+
+    ptr->terminus_handle = 0x01;
+    ptr->fru_rsi = fru_id;
+    ptr->entity_type = PLDM_ENTITY_PROC;
+    ptr->entity_instance_num = 0;
+    ptr->container_id = 0;
+
+    *pdr = fru_record_set_pdr;
+    *pdr_size = size;
 }
 
 void mcp_setup_pdr(pldm_pdr_api_t *api)
@@ -812,7 +885,7 @@ void mcp_setup_pdr(pldm_pdr_api_t *api)
     pldm_sensor_auxiliary_names_pdr_t *sensor_aux_name_pdr;
     pldm_entity_auxiliary_names_pdr_t *entity_aux_name_pdr;
     pldm_file_descriptor_pdr_t *file_descriptor_pdr;
-    pldm_pdr_fru_record_set_t fru_record_set_pdr;
+    uint8_t *fru_record_set_pdr;
 
     /* create master repository which would hold all pdrs */
     repo = api->pldm_pdr_init();
@@ -839,7 +912,32 @@ void mcp_setup_pdr(pldm_pdr_api_t *api)
     init_pldm_compact_numeric_sensor_pdr(
         &pldm_compact_numeric_sensor_pdr,
         record_handle,
-        PLDM_COMPACT_NUMERIC_SENSOR_ID_FILE_SIZE,
+        PLDM_COMPACT_NUMERIC_SENSOR_ID_TELEMETRY_FILE_SIZE,
+        PLDM_ENTITY_DEVICE_FILE,
+        1,
+        0,
+        "TelemetryFileSize",
+        sizeof("TelemetryFileSize"),
+        &pdr_size);
+    api->pldm_pdr_add(
+        repo,
+        (uint8_t *)pldm_compact_numeric_sensor_pdr,
+        pdr_size,
+        false,
+        1,
+        &record_handle);
+    record_handle++;
+    fwk_mm_free(pldm_compact_numeric_sensor_pdr);
+
+    init_pldm_compact_numeric_sensor_pdr(
+        &pldm_compact_numeric_sensor_pdr,
+        record_handle,
+        PLDM_COMPACT_NUMERIC_SENSOR_ID_CRASHDUMP_FILE_SIZE,
+        PLDM_ENTITY_DEVICE_FILE,
+        2,
+        0,
+        "CrashDumpFileSize",
+        sizeof("CrashDumpFileSize"),
         &pdr_size);
     api->pldm_pdr_add(
         repo,
@@ -864,8 +962,22 @@ void mcp_setup_pdr(pldm_pdr_api_t *api)
     record_handle++;
     fwk_mm_free(pldm_state_sensor_pdr);
 
-    // File Descriptor PDR
-    init_pldm_file_descriptor_pdr(&file_descriptor_pdr, &pdr_size);
+    // File Descriptor PDR for TelemetryDataFile
+    init_pldm_file_descriptor_pdr_telemetry_data(
+        &file_descriptor_pdr, record_handle, &pdr_size);
+    api->pldm_pdr_add(
+        repo,
+        (uint8_t *)file_descriptor_pdr,
+        pdr_size,
+        false,
+        1,
+        &record_handle);
+    record_handle++;
+    fwk_mm_free(file_descriptor_pdr);
+
+    // File Descriptor PDR for CrashDumpFile
+    init_pldm_file_descriptor_pdr_crashdump_file(
+        &file_descriptor_pdr, record_handle, &pdr_size);
     api->pldm_pdr_add(
         repo,
         (uint8_t *)file_descriptor_pdr,
@@ -916,15 +1028,17 @@ void mcp_setup_pdr(pldm_pdr_api_t *api)
     fwk_mm_free(pldm_state_effecter_pdr);
 
     // Fru Record Set PDR
-    init_pldm_fru_record_set_pdr(&fru_record_set_pdr, record_handle, 1);
+    init_pldm_fru_record_set_pdr(
+        &fru_record_set_pdr, record_handle, 1, &pdr_size);
     api->pldm_pdr_add(
         repo,
-        (uint8_t *)&fru_record_set_pdr,
-        sizeof(pldm_pdr_fru_record_set_t),
+        (uint8_t *)fru_record_set_pdr,
+        pdr_size,
         false,
         1,
         &record_handle);
     record_handle++;
+    fwk_mm_free(fru_record_set_pdr);
 }
 
 /*
