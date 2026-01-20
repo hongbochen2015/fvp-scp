@@ -38,6 +38,10 @@ typedef enum IRQn {
 
     /* SCP REFCLK Physical Timer */
     REFCLK_GTIMER_IRQ = 32,
+
+    /* Watchdog reset interrupt */
+    WDG_RST_RQST_IRQ = 68,
+
     /* MHUv3 secure IRQ between SCP and AP */
     MHU3_AP2SCP_IRQ_S = 83,
     /* MHU Non-secure IRQ between SCP and MCP */

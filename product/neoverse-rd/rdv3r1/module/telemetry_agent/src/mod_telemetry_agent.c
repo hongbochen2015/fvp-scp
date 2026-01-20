@@ -7,6 +7,7 @@
 #include <internal/telemetry_agent.h>
 #include <mcp_cfgd_timer.h>
 
+#include <mod_pldm_fw.h>
 #include <mod_telemetry_agent.h>
 #include <mod_timer.h>
 
@@ -416,6 +417,19 @@ static void __attribute__((unused)) clear_channels(void)
                 MOD_NAME "SCMI sensor reading failed: status=%lu\n",
                 message->payload[0]);
         }
+    } else if (
+        message->message_header ==
+        MESSAGE_HEADER_CRASHDUMP_EVENT) // Receive watchdog interrupt
+    {
+        FWK_LOG_DEBUG(MOD_NAME "Send PLDM Health State Event - Crashdump\n");
+        struct fwk_event event = {
+            .target_id = FWK_ID_MODULE(FWK_MODULE_IDX_PLDM_FW),
+            .source_id = FWK_ID_MODULE(FWK_MODULE_IDX_TELEMETRY_AGENT),
+            .id = FWK_ID_EVENT_INIT(
+                FWK_MODULE_IDX_PLDM_FW, PLDM_FW_EVENT_IDX_PLDM_EVENT_CRASHDUMP),
+        };
+
+        fwk_put_event(&event);
     }
 }
 
@@ -829,6 +843,7 @@ void notification_ready_callback(void)
     if (ctx->message != NULL) {
         uint32_t msg_header = ctx->message->message_header;
 
+        FWK_LOG_DEBUG(MOD_NAME "message header - 0x%x\n", msg_header);
         switch (msg_header) {
         case 0x5406: // SCMI_SENSOR_READING_GET
             handle_sensor_reading_response();

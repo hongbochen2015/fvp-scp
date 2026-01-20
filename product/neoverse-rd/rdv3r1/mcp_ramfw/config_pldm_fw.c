@@ -5,6 +5,8 @@
  * SPDX-License-Identifier: BSD-3-Clause
  */
 
+#include "mcp_css_mmap.h"
+
 #include <mod_mctp_fw.h>
 #include <mod_pldm.h>
 #include <mod_pldm_fw.h>
@@ -121,6 +123,11 @@ static const struct fwk_element *pldm_fw_get_elem_table(fwk_id_t module_id)
 }
 
 struct fwk_module_config config_pldm_fw = {
+    .data =
+        &(struct pldm_fw_data){
+            .crashdump_addr = CRASHDUMP_PAYLOAD_NS_A2P_BASE,
+            .crashdump_size = CRASHDUMP_PAYLOAD_SIZE,
+        },
     .elements = FWK_MODULE_DYNAMIC_ELEMENTS(pldm_fw_get_elem_table),
 
 };

@@ -37,6 +37,7 @@ list(
     PREPEND
     SCP_MODULE_PATHS
     "${CMAKE_CURRENT_LIST_DIR}/module/scp_platform"
+    "${CMAKE_CURRENT_LIST_DIR}/module/system_crashdump_collector"
     "${CMAKE_CURRENT_LIST_DIR}/module/system_pik"
     "${CMAKE_CURRENT_LIST_DIR}/../module/io_block"
     "${CMAKE_SOURCE_DIR}/module/pcie_discovery"
@@ -78,3 +79,4 @@ list(APPEND SCP_MODULES "pcie_discovery")
 list(APPEND SCP_MODULES "pcie-setup")
 list(APPEND SCP_MODULES "scp-platform")
 list(APPEND SCP_MODULES "scmi-sensor")
+list(APPEND SCP_MODULES "system-crashdump-collector")

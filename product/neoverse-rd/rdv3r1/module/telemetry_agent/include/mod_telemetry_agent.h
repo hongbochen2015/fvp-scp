@@ -34,6 +34,9 @@
 
 #define SHMTI_CACHE_SIZE 1024
 
+/* Protocol Id : OEM (0x80), Message Id : 0x3 */
+#define MESSAGE_HEADER_CRASHDUMP_EVENT 0x20003
+
 typedef struct {
     uint16_t sensor_id;
     uint64_t val;
