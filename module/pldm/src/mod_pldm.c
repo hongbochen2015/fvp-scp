@@ -83,7 +83,7 @@ static pldm_base_api_t pldm_base_api = {
     .encode_get_types_req = encode_get_types_req,
     .decode_multipart_receive_req = decode_multipart_receive_req,
     .encode_base_multipart_receive_resp = encode_base_multipart_receive_resp,
-    .decode_base_multipart_receive_resp = decode_base_multipart_receive_resp,
+    .decode_base_multipart_receive_resp = decode_pldm_base_multipart_receive_resp,
 };
 
 static pldm_platform_api_t pldm_platform_api = {

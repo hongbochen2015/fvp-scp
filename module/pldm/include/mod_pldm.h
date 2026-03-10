@@ -16,6 +16,7 @@
 #include <libpldm/pdr.h>
 #include <libpldm/platform.h>
 #include <libpldm/state_set.h>
+#include <libpldm/edac.h>
 
 #define MCTP_MSG_TYPE_PLDM 1
 
@@ -66,8 +67,8 @@ typedef struct pldm_get_fru_record_table_resp pldm_get_fru_record_table_resp_t;
 typedef struct pldm_get_fru_record_table_metadata_resp
     pldm_get_fru_record_table_metadata_resp_t;
 
-typedef struct pldm_multipart_receive_req pldm_multipart_receive_req_t;
-typedef struct pldm_multipart_receive_resp pldm_multipart_receive_resp_t;
+typedef struct pldm_base_multipart_receive_req pldm_base_multipart_receive_req_t;
+typedef struct pldm_base_multipart_receive_resp pldm_base_multipart_receive_resp_t;
 
 typedef struct pldm_file_df_open_req pldm_file_df_open_req_t;
 typedef struct pldm_file_df_open_resp pldm_file_df_open_resp_t;
@@ -392,7 +393,7 @@ typedef struct pldm_base_api {
 
     int (*encode_base_multipart_receive_resp)(
         uint8_t instance_id,
-        const struct pldm_multipart_receive_resp *resp,
+        const struct pldm_base_multipart_receive_resp *resp,
         uint32_t checksum,
         struct pldm_msg *msg,
         size_t *payload_length);
@@ -400,7 +401,7 @@ typedef struct pldm_base_api {
     int (*decode_base_multipart_receive_resp)(
         const struct pldm_msg *msg,
         size_t payload_length,
-        struct pldm_multipart_receive_resp *resp,
+        struct pldm_base_multipart_receive_resp *resp,
         uint32_t *data_integrity_checksum);
 
 } pldm_base_api_t;
@@ -694,7 +695,7 @@ typedef struct pldm_file_transfer_api {
         uint8_t instance_id,
         const struct pldm_file_df_open_req *req,
         struct pldm_msg *msg,
-        size_t payload_length);
+        size_t *payload_length);
 
     int (*decode_pldm_file_df_open_req)(
         const struct pldm_msg *msg,
@@ -716,7 +717,7 @@ typedef struct pldm_file_transfer_api {
         uint8_t instance_id,
         const struct pldm_file_df_close_req *req,
         struct pldm_msg *msg,
-        size_t payload_length);
+        size_t *payload_length);
 
     int (*decode_pldm_file_df_close_req)(
         const struct pldm_msg *msg,

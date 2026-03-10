@@ -22,4 +22,5 @@ target_sources(
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/libpldm/src/dsp/fru.c"
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/libpldm/src/dsp/file.c"
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/libpldm/src/utils.c"
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/libpldm/src/edac.c"
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/mod_pldm.c")

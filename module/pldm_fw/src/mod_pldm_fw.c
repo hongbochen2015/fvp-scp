@@ -1579,7 +1579,7 @@ void handle_pldm_base_multipart_receive_req(
     /* decode request packet */
     int rc = pldm_base_api->decode_multipart_receive_req(
         pldm_req,
-        sizeof(pldm_multipart_receive_req_t),
+        PLDM_MULTIPART_RECEIVE_REQ_BYTES,
         &pldm_type,
         &transfer_operation,
         &transfer_ctx,
@@ -1662,7 +1662,7 @@ void handle_pldm_base_multipart_receive_req(
         }
     } else if (transfer_operation == PLDM_XFER_COMPLETE) {
         fd_table[transfer_ctx].next_data_transfer_handle = 0;
-        fd_table[transfer_ctx].transfer_flag = PLDM_ACKNOWLEDGEMENT_ONLY;
+        fd_table[transfer_ctx].transfer_flag = PLDM_ACKNOWLEDGE_COMPLETION;
         fd_table[transfer_ctx].sendingBytes = 0;
         data_length_bytes = 0;
         FWK_LOG_INFO(MOD_NAME "PLDM Acknowledge");
@@ -1684,8 +1684,7 @@ void handle_pldm_base_multipart_receive_req(
         data_length_bytes = 0;
     }
 
-    if (fd_table[transfer_ctx].transfer_flag == PLDM_END ||
-        fd_table[transfer_ctx].transfer_flag == PLDM_START_AND_END) {
+    if (fd_table[transfer_ctx].transfer_flag != PLDM_ACKNOWLEDGE_COMPLETION) {
         *resp_len_ptr += sizeof(uint32_t); // Include CRC
     }
 
@@ -1694,7 +1693,7 @@ void handle_pldm_base_multipart_receive_req(
 
     MM_ASSERT(*pldm_resp_ptr);
 
-    pldm_multipart_receive_resp_t resp_data;
+    pldm_base_multipart_receive_resp_t resp_data;
 
     resp_data.completion_code = completion_code;
     resp_data.transfer_flag = fd_table[transfer_ctx].transfer_flag;
